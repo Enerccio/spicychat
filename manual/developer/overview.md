@@ -31,6 +31,18 @@ A persona (`Joi` in the core) has one conversation that needs no row, and any nu
 `chatService.chat(joi, input.in(conversation), listener)`. Its history, summaries, watchers and cache session are its own. Services that take only a `Joi` mean the conversation without a row. Memories are the
 persona's, limited by the scope that `ConversationContext.memoryScope` gives. Turns of one persona run one at a time, whichever conversation they are in.
 
+## Files
+
+The core gives every scope of memories a workspace of its own (`JoiWorkspaceService.open(joi, scope, access)`), so a persona has one for each profile. They are folders in `<data>/joi-workspaces`, named by
+the persona's uuid and a name made from the scope; the texts of PDFs are kept in `<data>/joi-documents`.
+
+- `WorkspaceTools` offers her the file functions in every turn. An application adds functions of its own with a `WorkspaceFunctions` bean, and limits how much of a PDF is read with a `DocumentLimit` bean.
+- **Sent:** `receive` puts a file into `/inbox` and returns its path, which goes with the message (`TurnInput.withFiles`). She is told of it after the words, by the template `SENT_FILES_NOTE`, the same in every later prompt.
+- **Made:** the turn notes what is written (`MadeFiles`). The message keeps the paths (`ChatMessage.madeFilePaths`) and which of them are new.
+- **Taken back:** `SummarizerService.takeBack` deletes the sent files and the new ones.
+- `ChatView` keeps an uploaded file on the disk until she has answered. When nothing of the turn is stored, it takes the file out of `/inbox` and puts words, images and files back into the field.
+- Deleting a profile clears the workspaces of its chats.
+
 ## Story time
 
 What a model reads says "Day 12, 14:20", counted from `ConversationContext.storyStart`. Weeks, months and years are blocks of 7, 30 and 360 days. A template uses `{{moment}}` for the time of a message;

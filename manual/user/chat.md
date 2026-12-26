@@ -2,13 +2,25 @@
 
 A click on a persona opens her chat in a tab beside the overview. Drag tabs to put chats side by side. The open chats are there again when you come back.
 
-- **Enter** sends, **Shift+Enter** begins a new line. Images can be chosen, pasted or dropped when her model can look at them.
+- **Enter** sends, **Shift+Enter** begins a new line. Files can be chosen with the paperclip, pasted or dropped, with or without words ([Files](#files)).
 - **Typing…** shows that she thinks or writes. Open it to read what she thinks.
 - **Stop** ends her reply. What she had written so far stays.
 - **Undo the last exchange** (above the chat) takes back what you said last and her answer. Your words are in the field again when it is empty.
 - **Roll back to here** (under a message) takes back everything after that message, after asking.
 
-What is taken back is forgotten: the memories and summaries made of it go too.
+What is taken back is forgotten: the memories and summaries made of it go too, and the files you sent and she made in it. A file she only changed stays as it is. If you say it again, attach the files again.
 
-The person button above the chat opens a panel with what you wrote about her, what she remembers with this profile, and the summaries of this chat. With more than one profile, the list above the chat opens
+The person button above the chat opens a panel with what you wrote about her, what she remembers with this profile, the summaries of this chat and its files. With more than one profile, the list above the chat opens
 the chat with another one.
+
+## Files
+
+- **Images** go with your words when her model can look at images. When it can't, they are refused with a message.
+- **Any other file** goes into her folder `/inbox`, and she is told of it. She can read texts (also Markdown, CSV and code) and the text of PDFs. She can keep and pass on other files, but not read them.
+- **What she writes** as a file, such as a letter you asked for, is under her message. A click downloads it. A struck out name is a file that is no longer there.
+- When a message can't be sent, or you stop her before she says anything, your words and files are back in the field.
+
+*Files* in the panel beside the chat shows everything she has in this chat: look at a file, download it, add or delete some. She sees what you put there. A persona has files of her own with each of your
+profiles, and knows nothing of the others.
+
+How large a file may be, and how many she keeps, is set under *Administration → App settings*. Up to 10 files and 4 images go with a message.

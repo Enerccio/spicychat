@@ -7,6 +7,7 @@ import com.github.enerccio.joi.domain.model.impl.Joi;
 import com.github.enerccio.joi.domain.model.impl.Memory;
 import com.github.enerccio.joi.domain.service.ChatMessageService;
 import com.github.enerccio.joi.domain.service.ConversationService;
+import com.github.enerccio.joi.domain.service.JoiWorkspaceService;
 import com.github.enerccio.joi.domain.service.MemoryService;
 import com.github.enerccio.joi.domain.service.PersonaService;
 import com.github.enerccio.joi.domain.service.SummarizerService;
@@ -35,6 +36,8 @@ public class PrivateChatServiceImpl extends ExtendableServiceImpl<PrivateChat, P
     private ChatMessageService chatMessageService;
     @Autowired
     private MemoryService memoryService;
+    @Autowired
+    private JoiWorkspaceService workspaceService;
     @Autowired
     private PersonaService personaService;
     @Autowired
@@ -109,6 +112,7 @@ public class PrivateChatServiceImpl extends ExtendableServiceImpl<PrivateChat, P
             Joi joi = chat.getConversation().getJoi();
             List<Long> memories = memoryService.findAll(joi).stream().filter(memory -> scope.equals(memory.getScope())).map(Memory::getId).toList();
             memoryService.deleteMemories(joi, memories);
+            workspaceService.clear(joi, scope);
             conversationService.delete(chat.getConversation(), false);
             delete(chat, false);
         }

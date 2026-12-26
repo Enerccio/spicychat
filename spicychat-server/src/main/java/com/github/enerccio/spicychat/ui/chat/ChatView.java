@@ -1,5 +1,17 @@
 package com.github.enerccio.spicychat.ui.chat;
 
+import com.github.enerccio.joi.domain.service.JoiWorkspaceService;
+import com.github.enerccio.joi.ui.dialogs.joi.JoiFilesPart;
+import com.github.enerccio.llm.commons.domain.service.agent.VirtualEntry;
+import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileException;
+import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileSystem;
+import com.github.enerccio.llm.commons.domain.service.agent.VirtualPath;
+import com.github.enerccio.llm.commons.domain.service.agent.WorkspaceLimits;
+import com.vaadin.flow.server.streams.DownloadResponse;
+import com.vaadin.flow.server.streams.InputStreamDownloadCallback;
+import com.vaadin.flow.server.streams.InputStreamDownloadHandler;
+import org.apache.commons.io.FileUtils;
+import java.io.IOException;
 import com.flowingcode.vaadin.addons.fontawesome.FontAwesome.Solid;
 import com.github.enerccio.joi.domain.chat.ChatImages;
 import com.github.enerccio.joi.domain.chat.ChatService;
@@ -102,6 +114,8 @@ public class ChatView extends VerticalLayout {
     private static final long LIVE_MS = 100;
     /** How much of an argument or a result of a function is shown at first. */
     private static final int TOOL_TEXT = 1500;
+    /** How many files other than images go with a message. */
+    static final int MAX_FILES = 10;
 
     @Autowired
     private Localization loc;
@@ -111,6 +125,8 @@ public class ChatView extends VerticalLayout {
     private ChatMessageService chatMessageService;
     @Autowired
     private ChatImageService chatImageService;
+    @Autowired
+    private JoiWorkspaceService workspaceService;
     @Autowired
     private PrivateChatService privateChatService;
     @Autowired
@@ -143,6 +159,10 @@ public class ChatView extends VerticalLayout {
     private final Element audio = new Element("audio");
 
     private final List<ChatImageService.Image> pending = new ArrayList<>();
+    private final List<PendingFile> pendingFiles = new ArrayList<>();
+    /** The scope of the persona's files and memories in this chat. */
+    private final String scope;
+    private boolean canSee;
     private final List<ChatMessage> shown = new ArrayList<>();
     private final Map<Long, Div> rows = new HashMap<>();
     private boolean hasEarlier;
@@ -150,6 +170,10 @@ public class ChatView extends VerticalLayout {
     private final Map<String, Waiting> waiting = new LinkedHashMap<>();
     private final Map<String, Pieces> live = new ConcurrentHashMap<>();
     private Registration watching;
+
+    /** A file that goes with the next message, on the disk until she has answered. */
+    private record PendingFile(String name, File file) {
+    }
 
     /** The rows of a turn that is not answered yet. */
     private static final class Waiting {
@@ -179,6 +203,7 @@ public class ChatView extends VerticalLayout {
         this.chat = chat;
         this.conversation = chat.getConversation();
         this.onProfile = onProfile;
+        this.scope = PrivateChatService.memoryScope(chat.getProfile());
         this.name = personaCardService.name(card);
         addClassName(SpicyCssStyles.CHAT_VIEW);
         setSizeFull();
@@ -209,7 +234,13 @@ public class ChatView extends VerticalLayout {
             load();
             watch(e.getUI());
         });
-        addDetachListener(e -> unwatch());
+        addDetachListener(e -> {
+            unwatch();
+            if (e.getUI().isClosing()) {
+                pendingFiles.forEach(ChatView::discard);
+                pendingFiles.clear();
+            }
+        });
     }
 
     private Component head() throws Exception {
@@ -249,7 +280,7 @@ public class ChatView extends VerticalLayout {
         return button;
     }
 
-    /** The row under the transcript where the user writes, with the images that go along (chosen, pasted or dropped). */
+    /** The row under the transcript where the user writes, with the images and files that go along (chosen, pasted or dropped). */
     private Component compose() {
         messageField = new TextArea();
         messageField.setPlaceholder(String.format(loc.getValue(S_L.PLACEHOLDER_MESSAGE), name));
@@ -264,7 +295,7 @@ public class ChatView extends VerticalLayout {
         Div field = new Div(pendingImages, messageField);
         field.addClassName(JoiCssStyles.CHAT_COMPOSE_FIELD);
 
-        UploadHandler handler = UploadHandler.toFile((metadata, file) -> imageUploaded(UI.getCurrent(), file), metadata -> {
+        UploadHandler handler = UploadHandler.toFile((metadata, file) -> uploaded(UI.getCurrent(), metadata.fileName(), metadata.contentType(), file), metadata -> {
             try {
                 return chatImageService.newUploadFile();
             } catch (Exception e) {
@@ -273,16 +304,16 @@ public class ChatView extends VerticalLayout {
         });
         attach = new Upload(handler);
         attach.addClassName(JoiCssStyles.CHAT_COMPOSE_UPLOAD);
-        attach.setAcceptedFileTypes("image/*");
-        attach.setMaxFiles(ChatImageService.MAX_IMAGES);
-        attach.setMaxFileSize((int) ChatImages.MAX_BYTES);
+        attach.setMaxFiles(ChatImageService.MAX_IMAGES + MAX_FILES);
+        attach.setMaxFileSize((int) Math.min(Integer.MAX_VALUE, Math.max(ChatImages.MAX_BYTES, maxFileBytes())));
         attach.setDropAllowed(false);
-        Button choose = new Button(Solid.IMAGE.create());
-        choose.setAriaLabel(loc.getValue(J_L.LABEL_ATTACH_IMAGE));
+        Button choose = new Button(Solid.PAPERCLIP.create());
+        choose.setAriaLabel(loc.getValue(S_L.LABEL_ATTACH_FILE));
+        choose.setTooltipText(loc.getValue(S_L.LABEL_ATTACH_FILE));
         attach.setUploadButton(choose);
         attach.addAllFinishedListener(e -> attach.clearFileList());
-        attach.addFileRejectedListener(e -> Notification.warning(String.format(loc.getValue(J_L.MSG_CHAT_IMAGE_FAILED), e.getErrorMessage())));
-        JoiJavascriptLibrary.takeImages(messageField, attach);
+        attach.addFileRejectedListener(e -> Notification.warning(String.format(loc.getValue(S_L.MSG_FILE_FAILED), e.getErrorMessage())));
+        JoiJavascriptLibrary.takeFiles(messageField, attach);
 
         stopButton = new Button(loc.getValue(L.LABEL_STOP), Solid.STOP.create(), e -> stop());
         stopButton.setVisible(false);
@@ -293,6 +324,46 @@ public class ChatView extends VerticalLayout {
         Div compose = new Div(field, attach, stopButton, send);
         compose.addClassName(JoiCssStyles.CHAT_COMPOSE);
         return compose;
+    }
+
+    /** The largest file her workspace takes. */
+    private long maxFileBytes() {
+        try {
+            return workspaceService.limits().maxAnyFileBytes();
+        } catch (Exception e) {
+            return WorkspaceLimits.DEFAULT.maxAnyFileBytes();
+        }
+    }
+
+    /** An image goes with the words for her to see, any other file into her workspace when the message is sent. */
+    private void uploaded(UI ui, String fileName, String mimeType, File file) {
+        if (StringUtils.startsWith(mimeType, "image/") && !"image/svg+xml".equals(mimeType)) {
+            if (canSee) {
+                imageUploaded(ui, file);
+            } else {
+                discard(new PendingFile(fileName, file));
+                ui.access(() -> Notification.warning(loc.getValue(J_L.MSG_CHAT_NO_VISION)));
+            }
+            return;
+        }
+        PendingFile added = new PendingFile(fileName, file);
+        ui.access(() -> {
+            if (pendingFiles.size() >= MAX_FILES) {
+                discard(added);
+                Notification.warning(String.format(loc.getValue(S_L.MSG_FILES_FULL), MAX_FILES));
+                return;
+            }
+            pendingFiles.add(added);
+            showPending();
+        });
+    }
+
+    private static void discard(PendingFile pending) {
+        try {
+            Files.deleteIfExists(pending.file().toPath());
+        } catch (IOException e) {
+            LoggerFactory.getLogger(ChatView.class).warn("The uploaded file {} could not be deleted", pending.file(), e);
+        }
     }
 
     private void imageUploaded(UI ui, File file) {
@@ -325,6 +396,16 @@ public class ChatView extends VerticalLayout {
             thumb.addClassName(JoiCssStyles.CHAT_COMPOSE_IMAGE);
             pendingImages.add(thumb);
         }
+        for (PendingFile file : pendingFiles) {
+            Button remove = button(Solid.XMARK.create(), L.LABEL_REMOVE, () -> {
+                pendingFiles.remove(file);
+                discard(file);
+                showPending();
+            });
+            Div chip = new Div(Solid.FILE.create(), new Span(file.name()), remove);
+            chip.addClassName(SpicyCssStyles.TALK_FILE);
+            pendingImages.add(chip);
+        }
     }
 
     private Image image(String uuid) {
@@ -353,6 +434,46 @@ public class ChatView extends VerticalLayout {
             images.add(link);
         }
         return images;
+    }
+
+    /** Files of her workspace, each to download; one that is gone is only named. */
+    private Component files(List<String> paths) {
+        Div list = new Div();
+        list.addClassName(SpicyCssStyles.TALK_FILES);
+        try {
+            VirtualFileSystem files = workspaceService.open(card.getJoi(), scope, JoiWorkspaceService.Access.ALL);
+            for (String text : paths) {
+                VirtualPath path = files.parse(text);
+                VirtualEntry entry = files.stat(path);
+                Span name = new Span(path.getName());
+                if (entry == null || entry.directory()) {
+                    name.addClassNames(SpicyCssStyles.TALK_FILE, SpicyCssStyles.TALK_FILE_GONE);
+                    name.setTitle(loc.getValue(S_L.LABEL_FILE_GONE));
+                    list.add(name);
+                    continue;
+                }
+                Anchor link = new Anchor(new InputStreamDownloadHandler((InputStreamDownloadCallback) event -> download(path)), "");
+                link.getElement().setAttribute("download", true);
+                link.add(Solid.FILE_ARROW_DOWN.create(), name);
+                link.setTitle(path + ", " + FileUtils.byteCountToDisplaySize(entry.size()));
+                link.addClassName(SpicyCssStyles.TALK_FILE);
+                list.add(link);
+            }
+        } catch (Exception e) {
+            UIUtils.internalServerError(loc, e);
+        }
+        return list;
+    }
+
+    private DownloadResponse download(VirtualPath path) throws IOException {
+        try {
+            VirtualFileSystem files = workspaceService.open(card.getJoi(), scope, JoiWorkspaceService.Access.ALL);
+            VirtualEntry entry = files.stat(path);
+            // never shown as a page: a file of hers may be HTML
+            return entry == null ? DownloadResponse.error(404) : new DownloadResponse(files.open(path), path.getName(), "application/octet-stream", entry.size());
+        } catch (Exception e) {
+            throw new IOException(e);
+        }
     }
 
     // --- the transcript ---
@@ -385,8 +506,7 @@ public class ChatView extends VerticalLayout {
                 draw(turn);
             });
             busyChanged();
-            boolean canSee = chatImageService.canSee(card.getJoi(), chatService.chatModel(card.getJoi()));
-            attach.setVisible(canSee);
+            canSee = chatImageService.canSee(card.getJoi(), chatService.chatModel(card.getJoi()));
             settle(false);
             JavascriptLibrary.scrollToBottomAfterLayout(panel.getElement());
             privateChatService.seen(chat);
@@ -434,8 +554,8 @@ public class ChatView extends VerticalLayout {
             row.add(note);
             return row;
         }
-        if (message.getType() == ChatMessageType.USER && (StringUtils.isNotBlank(message.getInput()) || !message.imageUuids().isEmpty())) {
-            row.add(mine(message.getInput(), message.imageUuids()));
+        if (message.getType() == ChatMessageType.USER && (StringUtils.isNotBlank(message.getInput()) || !message.imageUuids().isEmpty() || !message.sentFilePaths().isEmpty())) {
+            row.add(mine(message.getInput(), message.imageUuids(), message.sentFilePaths()));
         }
         Div bubble = new Div();
         if (StringUtils.isNotBlank(message.getResponseReasoning())) {
@@ -453,6 +573,9 @@ public class ChatView extends VerticalLayout {
         if (StringUtils.isNotBlank(message.getResponse())) {
             bubble.add(markdown(message.getResponse()));
         }
+        if (!message.madeFilePaths().isEmpty()) {
+            bubble.add(files(message.madeFilePaths()));
+        }
         Div foot = new Div();
         foot.addClassName(SpicyCssStyles.TALK_FOOT);
         if (message.getSentAt() != null) {
@@ -468,11 +591,14 @@ public class ChatView extends VerticalLayout {
         return row;
     }
 
-    private Component mine(String text, List<String> images) {
+    private Component mine(String text, List<String> images, List<String> files) {
         Div bubble = new Div();
         bubble.addClassName(SpicyCssStyles.TALK_BUBBLE);
         if (!images.isEmpty()) {
             bubble.add(images(images));
+        }
+        if (!files.isEmpty()) {
+            bubble.add(files(files));
         }
         bubble.add(new Text(StringUtils.defaultString(text)));
         Div line = new Div(bubble, icon(chat.getProfile().getPicture(), chat.getProfile().getName()));
@@ -534,7 +660,7 @@ public class ChatView extends VerticalLayout {
             StreamResource resource = new StreamResource("voice-" + message.getId() + (file.getName().endsWith(".mp3") ? ".mp3" : ".wav"), () -> {
                 try {
                     return Files.newInputStream(file.toPath());
-                } catch (java.io.IOException e) {
+                } catch (IOException e) {
                     return InputStream.nullInputStream();
                 }
             });
@@ -625,7 +751,7 @@ public class ChatView extends VerticalLayout {
         w.row = new Div();
         w.row.addClassName(SpicyCssStyles.TALK_ROW);
         if (!w.input.isEvent()) {
-            w.row.add(mine(w.input.text(), w.input.images()));
+            w.row.add(mine(w.input.text(), w.input.images(), w.input.files()));
         }
         w.reasoning = markdown("");
         w.typing = new Details(loc.getValue(S_L.MSG_TYPING), w.reasoning);
@@ -726,7 +852,8 @@ public class ChatView extends VerticalLayout {
     private void send() {
         String text = StringUtils.strip(StringUtils.defaultString(messageField.getValue()));
         List<String> images = pending.stream().map(ChatImageService.Image::id).toList();
-        if (text.isEmpty() && images.isEmpty()) {
+        List<PendingFile> files = List.copyOf(pendingFiles);
+        if (text.isEmpty() && images.isEmpty() && files.isEmpty()) {
             return;
         }
         Joi joi;
@@ -746,31 +873,85 @@ public class ChatView extends VerticalLayout {
             UIUtils.internalServerError(loc, e);
             return;
         }
+        List<String> paths = new ArrayList<>();
+        try {
+            for (PendingFile file : files) {
+                paths.add(workspaceService.receive(joi, scope, file.name(), file.file().toPath()).toString());
+            }
+        } catch (Exception e) {
+            takeOut(joi, paths);
+            if (e instanceof VirtualFileException) {
+                Notification.warning(String.format(loc.getValue(S_L.MSG_FILE_FAILED), e.getMessage()));
+            } else {
+                UIUtils.internalServerError(loc, e);
+            }
+            return;
+        }
+        Unsent unsent = new Unsent(text, List.copyOf(pending), files, new Date());
         messageField.clear();
         pending.clear();
+        pendingFiles.clear();
         showPending();
-        ask(joi, owner, new TurnInput(text, null, true, false, null, images).in(conversation));
+        ask(joi, owner, new TurnInput(text, null, true, false, null, images).in(conversation).withFiles(paths), unsent);
+    }
+
+    /** What the user sent, as it was in the field: it comes back when nothing of the turn is stored. */
+    private record Unsent(String text, List<ChatImageService.Image> images, List<PendingFile> files, Date at) {
+    }
+
+    private void takeOut(Joi joi, List<String> paths) {
+        try {
+            workspaceService.delete(joi, scope, paths);
+        } catch (Exception e) {
+            LoggerFactory.getLogger(ChatView.class).warn("The files of a message that was not sent could not be deleted", e);
+        }
+    }
+
+    /** Whether the message is in the chat, though its turn failed or was stopped. */
+    private boolean stored(Joi joi, TurnInput input, Unsent unsent) {
+        try {
+            return chatMessageService.findLatest(joi, conversation, 10).stream().anyMatch(message -> message.getType() == ChatMessageType.USER
+                    && !message.getSentAt().before(unsent.at()) && StringUtils.defaultString(message.getInput()).endsWith(input.text())
+                    && message.sentFilePaths().equals(input.files()));
+        } catch (Exception e) {
+            LoggerFactory.getLogger(ChatView.class).warn("The chat could not be read", e);
+            return true;
+        }
     }
 
     /** Asks in a request scope of the user that outlives this request; the view is told as every view of the chat is ({@link #watch}). */
-    private void ask(Joi joi, User owner, TurnInput input) {
+    private void ask(Joi joi, User owner, TurnInput input, Unsent unsent) {
         UI ui = UI.getCurrent();
         Thread.ofVirtual().name("private-chat").start(() -> {
             try (ApiRequestAttributes attributes = new ApiRequestAttributes(owner, new SessionPoint()); InRequestScope _ = new InRequestScope(attributes)) {
-                chatService.chat(joi, input, null).get();
-            } catch (CancellationException | InterruptedException e) {
-                // stopped
-            } catch (Exception e) {
-                Throwable cause = e instanceof ExecutionException && e.getCause() != null ? e.getCause() : e;
-                if (cause instanceof CancellationException) {
-                    return;
+                Throwable failure = null;
+                try {
+                    chatService.chat(joi, input, null).get();
+                } catch (ExecutionException e) {
+                    failure = e.getCause() == null ? e : e.getCause();
+                } catch (Exception e) {
+                    failure = e;
                 }
-                onPage(ui, () -> {
-                    Notification.warning(String.format(loc.getValue(J_L.MSG_CHAT_SEND_FAILED), StringUtils.defaultIfBlank(cause.getMessage(), cause.getClass().getSimpleName())));
-                    putBack(input.text());
-                });
+                if (failure == null || stored(joi, input, unsent)) {
+                    unsent.files().forEach(ChatView::discard);
+                } else {
+                    takeOut(joi, input.files());
+                    onPage(ui, () -> putBack(unsent));
+                }
+                if (failure != null && !(failure instanceof CancellationException) && !(failure instanceof InterruptedException)) {
+                    String why = StringUtils.defaultIfBlank(failure.getMessage(), failure.getClass().getSimpleName());
+                    onPage(ui, () -> Notification.warning(String.format(loc.getValue(J_L.MSG_CHAT_SEND_FAILED), why)));
+                }
             }
         });
+    }
+
+    /** Puts what was not sent back, before what the user has added since. */
+    private void putBack(Unsent unsent) {
+        putBack(unsent.text());
+        pending.addAll(0, unsent.images());
+        pendingFiles.addAll(0, unsent.files());
+        showPending();
     }
 
     /** Puts the words back into the field, unless the user has written others. */
@@ -841,15 +1022,21 @@ public class ChatView extends VerticalLayout {
             Div persona = new Div(picture, title, markdown(StringUtils.defaultString(card.getAbout()).replace("{{char}}", name).replace("{{user}}", chat.getProfile().getName())));
             persona.addClassName(SpicyCssStyles.PERSONA_INFO);
             side.add(persona, section(J_L.LABEL_MEMORIES, new JoiMemoriesPart(PrivateChatService.memoryScope(chat.getProfile())), joi),
-                    section(J_L.LABEL_SUMMARIES, new JoiSummariesPart(conversation), joi));
+                    section(J_L.LABEL_SUMMARIES, new JoiSummariesPart(conversation), joi), files(joi));
             side.setVisible(true);
         } catch (Exception e) {
             UIUtils.internalServerError(loc, e);
         }
     }
 
+    private Component files(Joi joi) throws Exception {
+        Details section = section(J_L.LABEL_FILES, new JoiFilesPart(scope, true), joi);
+        section.addClassName(SpicyCssStyles.SIDE_FILES);
+        return section;
+    }
+
     /** A folded part, loaded each time it is opened. */
-    private Component section(LocalizationKey label, JoiDialogPart part, Joi joi) throws Exception {
+    private Details section(LocalizationKey label, JoiDialogPart part, Joi joi) throws Exception {
         Details details = new Details(loc.getValue(label), part.create());
         details.setWidthFull();
         details.addOpenedChangeListener(e -> {
@@ -891,6 +1078,15 @@ public class ChatView extends VerticalLayout {
     public void sendForTest(String text) {
         messageField.setValue(text);
         send();
+    }
+
+    /** A file as the user attaches it, for tests. */
+    public void attachForTest(String fileName, String mimeType, File file) {
+        uploaded(UI.getCurrent(), fileName, mimeType, file);
+    }
+
+    public int getAttached() {
+        return pending.size() + pendingFiles.size();
     }
 
     public void undoForTest() {

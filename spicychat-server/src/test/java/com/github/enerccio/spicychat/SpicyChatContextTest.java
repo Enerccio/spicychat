@@ -88,7 +88,7 @@ class SpicyChatContextTest extends PlatformTestBase {
     /** The keys whose fields the core hides without privacy mode and with one model; every other text is seen and names neither. */
     @Test
     void theTextsNameNoHiddenFeature() {
-        Pattern hidden = Pattern.compile("PRIVATE|PRIVACY|REASONING|AUXILIARY|SUMMARY_MODEL|TEXT_LLM_TYPE|SUMMARY_FULL_TEXT|SUMMARY_PUBLIC_TEXT");
+        Pattern hidden = Pattern.compile("PRIVATE|PRIVACY|REASONING|AUXILIARY|SUMMARY_MODEL|TEXT_LLM_TYPE|SUMMARY_FULL_TEXT|SUMMARY_PUBLIC_TEXT|FILE_MAKE_PUBLIC");
         assertThat(J_L.values()).filteredOn(key -> !hidden.matcher(key.name()).find()).allSatisfy(key -> assertThat(loc.getValue(key)).as(key.name())
                 .doesNotContainIgnoringCase("privacy", "private model", "reasoning model", "auxiliary model", "summary model", "marked for this use"));
     }

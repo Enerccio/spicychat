@@ -1,5 +1,10 @@
 package com.github.enerccio.spicychat;
 
+import com.vaadin.flow.function.DeploymentConfiguration;
+import java.lang.reflect.Proxy;
+import com.vaadin.flow.server.VaadinSession;
+import com.github.enerccio.joi.domain.service.JoiWorkspaceService;
+import java.nio.file.Files;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.ThrowableProxyUtil;
@@ -66,6 +71,8 @@ class PagesTest extends PlatformTestBase {
     private JoiService joiService;
     @Autowired
     private ChatService chatService;
+    @Autowired
+    private JoiWorkspaceService workspaceService;
 
     private UI ui;
     /** What the pages show as an unexpected failure, which they log: a test with one fails. */
@@ -73,10 +80,24 @@ class PagesTest extends PlatformTestBase {
 
     /** A UI that runs what is sent to it at once, one command at a time (a test has no session to queue it in). */
     private static final class AtOnce extends UI {
+        /** Only where a test needs one: the address of a file to download is kept in it. */
+        private VaadinSession files;
+
+        @Override
+        public VaadinSession getSession() {
+            return files == null ? super.getSession() : files;
+        }
+
         @Override
         public Future<Void> access(Command command) {
             synchronized (this) {
-                command.execute();
+                UI before = UI.getCurrent();
+                UI.setCurrent(this);
+                try {
+                    command.execute();
+                } finally {
+                    UI.setCurrent(before);
+                }
             }
             return CompletableFuture.completedFuture(null);
         }
@@ -297,6 +318,85 @@ class PagesTest extends PlatformTestBase {
         assertThat(llm.getCompletionRequests().getLast().getPromptText()).contains("question 1").doesNotContain("question 2", "answer 3");
     }
 
+    /** The addresses of files to download are kept in a session, which a test has none of. */
+    private void keepDownloads() {
+        ((AtOnce) ui).files = new VaadinSession(null) {
+            @Override
+            public boolean hasLock() {
+                return true;
+            }
+
+            @Override
+            public void checkHasLock() {
+                // there is no server
+            }
+
+            @Override
+            public DeploymentConfiguration getConfiguration() {
+                return (DeploymentConfiguration) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{DeploymentConfiguration.class},
+                        (_, method, _) -> method.getReturnType() == boolean.class ? method.getName().equals("isProductionMode") : null);
+            }
+        };
+    }
+
+    private static File upload(String text) throws Exception {
+        return Files.writeString(Files.createTempFile("upload", ".tmp"), text).toFile();
+    }
+
+    @Test
+    void filesAreSentShownAndTakenBack() throws Exception {
+        keepDownloads();
+        PersonaCard mira = persona("Mira", null);
+        PersonasPart part = part();
+        open(part, mira, null);
+        ChatView view = part.getChats().getFirst();
+        String scope = PrivateChatService.memoryScope(view.getChat().getProfile());
+        var files = workspaceService.open(mira.getJoi(), scope, JoiWorkspaceService.Access.ALL);
+
+        File sent = upload("The tide turns at six.");
+        view.attachForTest("tides.txt", "text/plain", sent);
+        assertThat(view.getAttached()).isEqualTo(1);
+        assertThat(text(view)).contains("tides.txt");
+        llm.enqueue(MockLLMResponse.toolCall("read_file", "{\"path\":\"/inbox/tides.txt\"}"),
+                MockLLMResponse.toolCall("write_file", "{\"path\":\"/reply.md\",\"content\":\"At six then.\"}"), MockLLMResponse.text("See my note."));
+        view.sendForTest("Look at this");
+        until(() -> view.getShown().size() == 1 && !view.isWaiting());
+        assertThat(llm.getCompletionRequests().getLast().getPromptText()).contains("/inbox/tides.txt", "The tide turns at six.");
+        assertThat(view.getAttached()).isZero();
+        assertThat(text(view)).contains("tides.txt").contains("reply.md").doesNotContain("spicy-talk-file-gone");
+        until(() -> !sent.exists());
+
+        until(() -> !chatService.busy(mira.getJoi(), view.getChat().getConversation()));
+        on(() -> {
+            view.undoForTest();
+            return null;
+        });
+        assertThat(files.stat(files.parse("/inbox/tides.txt"))).isNull();
+        assertThat(files.stat(files.parse("/reply.md"))).isNull();
+    }
+
+    @Test
+    void whatCouldNotBeSentComesBack() throws Exception {
+        keepDownloads();
+        PersonaCard mira = persona("Mira", null);
+        PersonasPart part = part();
+        open(part, mira, null);
+        ChatView view = part.getChats().getFirst();
+        File sent = upload("words");
+        view.attachForTest("a.txt", "text/plain", sent);
+        // her model takes no images
+        view.attachForTest("cat.png", "image/png", upload("no image"));
+        assertThat(view.getAttached()).isEqualTo(1);
+        llm.enqueue(MockLLMResponse.error(400, "no"));
+        view.sendForTest("Read it");
+        until(() -> !view.isWaiting() && view.getAttached() == 1);
+        assertThat(view.getMessageField().getValue()).isEqualTo("Read it");
+        assertThat(view.getShown()).isEmpty();
+        assertThat(sent).exists();
+        var files = workspaceService.open(mira.getJoi(), PrivateChatService.memoryScope(view.getChat().getProfile()), JoiWorkspaceService.Access.ALL);
+        assertThat(files.stat(files.parse("/inbox/a.txt"))).isNull();
+    }
+
     @Test
     void aFirstMessageIsOnlyHersAndTheSidePanelOpens() throws Exception {
         PersonaCard mira = persona("Mira", null);
@@ -310,7 +410,7 @@ class PagesTest extends PlatformTestBase {
         // not on a page: a grid that is needs a session, which a test has none of
         ChatView loose = new ChatView(mira, view.getChat(), null);
         loose.toggleSideForTest();
-        assertThat(text(loose)).contains("Mira runs the bar.").contains("Memories").contains("Summaries");
+        assertThat(text(loose)).contains("Mira runs the bar.").contains("Memories").contains("Summaries").contains("Files");
         view.undoForTest();
         assertThat(view.getShown()).as("her first message stays").hasSize(1);
     }

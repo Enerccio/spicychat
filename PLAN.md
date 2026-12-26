@@ -16,7 +16,7 @@ This file is the design and the source of truth until the code exists. Statement
 | Bodies, outfits, animations, voices, viewer, lip sync | `joi-core` | the video chat screen (4.8) |
 | Summaries | `joi-core` | relative time and one set per conversation (3.2, 3.3) |
 | Images in messages | `joi-core` | none |
-| Workspace and other files | **Joi's assistant** (`joi-server`), not the core | move to the core (3.4) |
+| Workspace and other files | the core, since phase 3 (3.4) | one workspace per profile, files with a message |
 | Groups, persona card, user profiles | nobody | new (4.1 to 4.3) |
 | Several conversations of one character, group chats | nobody: the core has exactly one conversation per character | core change (3.2) and new (4.4, 4.5) |
 | Wake-ups | nobody (Joi's alerts are the assistant's and at fixed times) | new (4.6) |
@@ -75,8 +75,13 @@ every default and looks for a real date. A template the user writes can still us
 
 ### 3.4 Workspace into the core
 
-Move `JoiWorkspaceService` and the file functions of `WorkspaceTools` from `joi-server` to `joi-core`, with their limits. Joi keeps `offer_file` and
-`offer_file_to_clipboard`, which need nodes. The order number 200 and the function texts stay the same.
+Done in phase 3. `JoiWorkspaceService`, the file functions (`WorkspaceTools`, order 200), the PDF reader, the limits and the files page are in the core.
+
+- **A workspace per scope of memories,** so a persona has files of her own with each profile, as she has memories.
+- A message carries sent files (`TurnInput.files`) and keeps what the turn made; taking it back deletes both.
+- An application adds functions between the core's (`WorkspaceFunctions`), as Joi does for `offer_file` and `offer_file_to_clipboard`, which need nodes.
+- **When Joi takes this core,** it needs `notes/joi-workspace.patch`: its own copies of the moved classes go, and its two functions become a `WorkspaceFunctions` bean. Joi's suite passes with it and its
+  `ToolsGoldenTest` is unchanged. Its manual pages on tools and files need the new places.
 
 ### 3.5 Swift packages and the renderer page
 
@@ -204,8 +209,8 @@ A screen for a private chat with a persona that has a 3D body: the core's viewer
 ### 4.9 Files
 
 - Images go with a message as in the core.
-- Any other file goes to the persona's workspace under `/inbox`, and the message names it. In a group chat it goes to a folder of the chat that all present members can read.
-- Files a persona makes are shown under her message to download.
+- Any other file goes to the persona's workspace under `/inbox`, and the message names it. She has a workspace for each profile. In a group chat it goes to a folder of the chat that all present members can read.
+- Files a persona makes are shown under her message to download. Undo and roll back delete sent and new files; one she only changed stays changed.
 
 ### 4.10 UI and API
 
@@ -263,7 +268,7 @@ Each ends with tests, its manual page and something to try.
 | 0 (done) | **Skeleton:** repository, submodules, shell, database, `SpicyDefaults`, `CoreFeatures` (3.1) | login, add an AI, chat with one character; no privacy anywhere; Joi's tests pass |
 | 1 (done) | **Core conversations and story time** (3.2, 3.3) | one character has two conversations with separate summaries and cache sessions; "Day N" everywhere; three characters taking turns are measured on the real server; Joi's tests pass with its migration |
 | 2 (done) | **Groups, personas and their wizard, profiles, chat view** (4.1 to 4.3, 4.10) | nested groups shape the prompt; the same persona knows two profiles apart; two chats are open side by side; a rolled back exchange is forgotten; the wizard makes a persona from an idea and a few answers |
-| 3 | **Files and workspace** (3.4, 4.9) | she reads a sent PDF or text file and writes one back |
+| 3 (done) | **Files and workspace** (3.4, 4.9) | she reads a sent PDF or text file and writes one back |
 | 4 | **Group chats** (4.4, 4.5) | three personas talk with the user; one leaves by herself; one uses what she knows from her private chat; rules and AI director are compared on the real server |
 | 5 | **Wake-ups and web notifications** (4.6) | a persona writes first within the limits, survives a restart, stays quiet at night |
 | 6 | **Video chat on the web** (4.8) | body, voice, lip sync and expressions in a private chat |

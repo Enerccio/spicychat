@@ -315,6 +315,36 @@
     font-size: var(--lumo-font-size-xs);
 }
 
+.spicy-talk-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-xs);
+    margin: var(--lumo-space-xs) 0;
+}
+
+.spicy-talk-file {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lumo-space-xs);
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: var(--lumo-space-xs) var(--lumo-space-s);
+    overflow-wrap: anywhere;
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--lumo-contrast-10pct);
+    color: inherit;
+    font-size: var(--lumo-font-size-s);
+}
+
+.spicy-talk-file-gone {
+    opacity: 0.6;
+    text-decoration: line-through;
+}
+
+.spicy-side-files > vaadin-vertical-layout {
+    height: 38rem;
+}
+
 .spicy-talk-note {
     align-self: center;
     color: var(--lumo-secondary-text-color);

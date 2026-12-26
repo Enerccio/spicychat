@@ -39,6 +39,11 @@ public class SpicyLocalizationOverride extends LocalizationOverride {
         text("en", J_L.HELP_ACTOR_DESCRIPTION, "How the voice sounds, in words (\"low and warm, a little husky\"). The persona reads it: it is in her system prompt.");
         text("en", J_L.MSG_NO_PREVIEW_BODIES, "No body to preview on yet: give a persona a body with a model.");
         text("en", J_L.DESC_TEMPLATE_MEMORIES, "What the persona remembers that matters now: facts and past episodes.");
+        text("en", J_L.LABEL_WORKSPACE_LIMITS, "Files of a persona");
+        text("en", J_L.HELP_WORKSPACE_LIMITS, "Each persona has files of her own with each profile: what the user sends her and what she writes. These limits are the same for all "
+                + "of them (a size is in kilobytes). A value of 0 is the default.");
+        text("en", J_L.LABEL_WORKSPACE_MAX_ARCHIVE, "Largest zip file, PDF or other file (KB)");
+        text("en", J_L.HELP_FILES_TAB, "What you sent her in this chat and what she wrote. You can look at the files, download, add and delete them; she sees what you put here.");
         // one model does everything, and there is no privacy mode
         text("en", J_L.LABEL_CHAT_MODEL, "Model");
         text("en", J_L.HELP_CHAT_MODEL, "Does everything: the chat, the summaries, looking at images. Models are set up in the Models tab.");

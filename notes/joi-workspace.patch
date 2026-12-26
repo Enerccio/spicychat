@@ -1,0 +1,2219 @@
+--- /dev/null
++++ b/joi-server/src/main/java/com/github/enerccio/joi/domain/chat/FileOfferFunctions.java
+@@ -0,0 +1,164 @@
++package com.github.enerccio.joi.domain.chat;
++
++import com.github.enerccio.joi.domain.node.FileOffers;
++import com.github.enerccio.joi.domain.service.JoiAppSettingsService;
++import com.github.enerccio.joi.domain.settings.AssistantAppSettings;
++import com.github.enerccio.joi.protocol.node.FileOffer;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.fasterxml.jackson.databind.node.ObjectNode;
++import com.github.enerccio.joi.domain.model.impl.Joi;
++import com.github.enerccio.joi.domain.node.NodeSession;
++import com.github.enerccio.joi.domain.service.JoiWorkspaceService;
++import com.github.enerccio.joi.domain.service.JoiWorkspaceService.Access;
++import com.github.enerccio.joi.domain.service.NodeService;
++import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileException;
++import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileSystem;
++import com.github.enerccio.llm.commons.domain.service.function.FunctionContinuation;
++import com.github.enerccio.llm.commons.domain.service.function.FunctionDefinition;
++import com.google.gson.JsonObject;
++import org.apache.commons.lang3.StringUtils;
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++import org.springframework.beans.factory.annotation.Autowired;
++import java.util.List;
++import java.util.Map;
++import java.util.stream.Collectors;
++
++/**
++ * What hands a file of her workspace to the user on one of her nodes, among the core's functions for her files ({@link WorkspaceFunctions}).
++ * {@code offer_file_to_clipboard} hands a text file to the clipboard: the text does not pass through her, the server reads the file and calls the
++ * node's {@code offer_to_clipboard} tool with it, where the user decides. {@code offer_file} offers a file of any kind on a node that can save files
++ * (its tool {@code offer_file}, protocol 1.22): the server makes an offer ({@link FileOffers}) and calls the node with its name, size and the
++ * address the node downloads it from with its own credentials when the user takes it. Both are offered in every turn, with or without such a node.
++ */
++public class FileOfferFunctions implements WorkspaceFunctions {
++
++    private static final Logger log = LoggerFactory.getLogger(FileOfferFunctions.class);
++
++    public static final String OFFER = "offer_file_to_clipboard";
++    /** The tool of a node that puts text on the user's clipboard, when the user agrees ({@code joi-node}: {@code ClipboardOffers}). */
++    public static final String NODE_TOOL = "offer_to_clipboard";
++    /** Her function that offers a file to the user's device, and the node tool it calls ({@link FileOffer#TOOL}). */
++    public static final String OFFER_FILE = "offer_file";
++
++    @Autowired
++    private NodeService nodeService;
++    @Autowired
++    private JoiWorkspaceService workspaceService;
++    @Autowired
++    private FileOffers fileOffers;
++    @Autowired
++    private JoiAppSettingsService appSettingsService;
++
++    private final ObjectMapper jackson = new ObjectMapper();
++
++    @Override
++    public List<FunctionDefinition> functions(Joi joi, Access access) {
++        return List.of(offer(joi, access), offerFile(joi, access));
++    }
++
++    private FunctionDefinition offer(Joi joi, Access access) {
++        ObjectNode schema = jackson.createObjectNode();
++        schema.put("type", "object");
++        ObjectNode properties = schema.putObject("properties");
++        properties.putObject("path").put("type", "string").put("description", "The path of the file in your workspace, for example /notes/command.sh.");
++        properties.putObject("node").put("type", "string").put("description",
++                "The name of the node whose clipboard it is for; the one you are talking through when left out.");
++        schema.putArray("required").add("path");
++        return FunctionDefinition.dynamic(OFFER, "Puts a text file of your workspace on the user's clipboard on their machine (on some machines they see the "
++                + "text first and decide whether it is copied), so say what you are offering and why. Use it for what they are to paste "
++                + "somewhere (a script, a command, a text). It does not show them the text in the chat. For a short text of your own, use "
++                + "the clipboard tool of the node directly.", schema,
++                (continuation, arguments) -> offer(joi, access, text(arguments, "path"), text(arguments, "node"), continuation));
++    }
++
++    private FunctionDefinition offerFile(Joi joi, Access access) {
++        ObjectNode schema = jackson.createObjectNode();
++        schema.put("type", "object");
++        ObjectNode properties = schema.putObject("properties");
++        properties.putObject("path").put("type", "string").put("description", "The path of the file in your workspace, for example /downloads/study.pdf.");
++        properties.putObject("note").put("type", "string").put("description", "What the file is, in a few words, shown with the offer.");
++        properties.putObject("node").put("type", "string").put("description",
++                "The name of the device to offer it on; the one you are talking through when left out.");
++        schema.putArray("required").add("path");
++        return FunctionDefinition.dynamic(OFFER_FILE, "Offers a file of your workspace (of any kind: a PDF, a table, an image, a text) to the user "
++                + "on their device (a phone, a computer): they see its name and size and save it where they want, or dismiss it. Use it when "
++                + "they ask for a file or want to keep one. The file does not pass through you and is not shown in the chat; say what you "
++                + "offered.", schema, (continuation, arguments) -> offerFile(joi, access, text(arguments, "path"), text(arguments, "note"),
++                text(arguments, "node"), continuation));
++    }
++
++    private void offerFile(Joi joi, Access access, String path, String note, String node, FunctionContinuation<Object> continuation) {
++        if (path == null) {
++            continuation.fail("Give the path of the file");
++            return;
++        }
++        try {
++            List<NodeSession> sessions = nodeService.sessionsWithTool(joi, FileOffer.TOOL);
++            NodeSession session = node == null ? sessions.stream().findFirst().orElse(null)
++                    : sessions.stream().filter(s -> node.equalsIgnoreCase(s.name())).findFirst().orElse(null);
++            if (session == null) {
++                continuation.fail(node == null ? "No device of the user that can save a file is connected now."
++                        : "The device " + node + " cannot take a file: " + (sessions.isEmpty() ? "none can now"
++                        : "these can: " + sessions.stream().map(NodeSession::name).collect(Collectors.joining(", "))));
++                return;
++            }
++            VirtualFileSystem files = workspaceService.open(joi, access);
++            var file = files.parse(path);
++            var entry = files.stat(file);
++            if (entry == null || entry.directory()) {
++                continuation.fail((entry == null ? "There is no file " + file : file + " is a folder") + ". Look at your files with list_files");
++                return;
++            }
++            int hours = appSettingsService.part(AssistantAppSettings.class, AssistantAppSettings.DEFAULT).fileOfferHoursOrDefault();
++            FileOffers.Offer offer = fileOffers.offer(joi.getUuid(), file.toString(), access == Access.PRIVATE_TURN, hours, java.time.Instant.now());
++            FileOffer arguments = new FileOffer(offer.id(), file.getName(), entry.size(), java.net.URLConnection.guessContentTypeFromName(file.getName()),
++                    "/api/v1/jois/" + joi.getUuid() + "/offers/" + offer.id(), offer.expires().toString(), note);
++            nodeService.callTool(session, FileOffer.TOOL, com.google.gson.JsonParser.parseString(new com.google.gson.Gson().toJson(arguments))
++                    .getAsJsonObject(), continuation);
++        } catch (VirtualFileException e) {
++            continuation.fail(e.getMessage());
++        } catch (Exception e) {
++            log.warn("The offer of the file {} failed: {}", path, e.getMessage(), e);
++            continuation.fail("It failed: " + StringUtils.defaultIfBlank(e.getMessage(), e.getClass().getSimpleName()));
++        }
++    }
++
++    private void offer(Joi joi, Access access, String path, String node, FunctionContinuation<Object> continuation) {
++        if (path == null) {
++            continuation.fail("Give the path of the file");
++            return;
++        }
++        try {
++            List<NodeSession> sessions = nodeService.sessionsWithTool(joi, NODE_TOOL);
++            NodeSession session = node == null ? sessions.stream().findFirst().orElse(null)
++                    : sessions.stream().filter(s -> node.equalsIgnoreCase(s.name())).findFirst().orElse(null);
++            if (session == null) {
++                continuation.fail(node == null ? "No node of yours can take a clipboard offer now: the user has not allowed it on any."
++                        : "The node " + node + " cannot take a clipboard offer: " + (sessions.isEmpty() ? "none can now"
++                        : "these can: " + sessions.stream().map(NodeSession::name).collect(Collectors.joining(", "))));
++                return;
++            }
++            String text;
++            try {
++                VirtualFileSystem files = workspaceService.open(joi, access);
++                text = files.readText(files.parse(path));
++            } catch (VirtualFileException e) {
++                continuation.fail(e.getMessage() + ". Look at your files with list_files");
++                return;
++            }
++            JsonObject arguments = new JsonObject();
++            arguments.addProperty("title", path.substring(path.lastIndexOf('/') + 1));
++            arguments.addProperty("text", text);
++            nodeService.callTool(session, NODE_TOOL, arguments, continuation);
++        } catch (Exception e) {
++            log.warn("The offer of {} to the clipboard failed: {}", path, e.getMessage(), e);
++            continuation.fail("It failed: " + StringUtils.defaultIfBlank(e.getMessage(), e.getClass().getSimpleName()));
++        }
++    }
++
++    private static String text(Map<String, Object> arguments, String name) {
++        Object value = arguments == null ? null : arguments.get(name);
++        return value instanceof String string && !string.isBlank() ? string.strip() : null;
++    }
++}
+--- a/joi-server/src/main/java/com/github/enerccio/joi/domain/chat/WorkspaceTools.java
++++ /dev/null
+@@ -1,369 +0,0 @@
+-package com.github.enerccio.joi.domain.chat;
+-
+-import com.github.enerccio.joi.domain.chat.turn.TurnController;
+-import com.github.enerccio.joi.domain.chat.turn.TurnControllerEvent;
+-import com.github.enerccio.joi.domain.node.FileOffers;
+-import com.github.enerccio.joi.domain.service.JoiAppSettingsService;
+-import com.github.enerccio.joi.domain.settings.AssistantAppSettings;
+-import com.github.enerccio.joi.protocol.node.FileOffer;
+-import com.fasterxml.jackson.databind.ObjectMapper;
+-import com.fasterxml.jackson.databind.node.ObjectNode;
+-import com.github.enerccio.joi.domain.chat.turn.TurnProperties;
+-import com.github.enerccio.joi.domain.chat.turn.TurnToolProvider;
+-import com.github.enerccio.joi.domain.model.impl.ChatMessage;
+-import com.github.enerccio.joi.domain.model.impl.Joi;
+-import com.github.enerccio.joi.domain.node.NodeSession;
+-import com.github.enerccio.joi.domain.service.ChatImageService;
+-import com.github.enerccio.joi.domain.service.ChatMessageService;
+-import com.github.enerccio.joi.domain.service.JoiWorkspaceService;
+-import com.github.enerccio.joi.domain.service.JoiWorkspaceService.Access;
+-import com.github.enerccio.joi.domain.service.NodeService;
+-import com.github.enerccio.joi.domain.tools.AssistantToolOrder;
+-import com.github.enerccio.llm.commons.domain.service.agent.ShownImages;
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileException;
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileSystem;
+-import com.github.enerccio.llm.commons.domain.service.function.FunctionContinuation;
+-import com.github.enerccio.llm.commons.domain.service.function.FunctionDefinition;
+-import com.github.enerccio.llm.commons.domain.service.function.FunctionSet;
+-import com.github.enerccio.llm.commons.domain.service.inference.LLMChatMessage;
+-import com.github.enerccio.llm.commons.utils.AppClock;
+-import com.google.gson.JsonObject;
+-import org.apache.commons.lang3.StringUtils;
+-import org.slf4j.Logger;
+-import org.slf4j.LoggerFactory;
+-import org.springframework.beans.factory.annotation.Autowired;
+-
+-import java.io.File;
+-import java.nio.file.Files;
+-import java.time.format.DateTimeFormatter;
+-import java.util.ArrayList;
+-import java.util.Collections;
+-import java.util.Date;
+-import java.util.HashSet;
+-import java.util.List;
+-import java.util.Map;
+-import java.util.Set;
+-import java.util.stream.Collectors;
+-
+-/**
+- * Her files: her own workspace ({@link JoiWorkspaceService}), a folder of files she keeps between her turns and that her tasks write
+- * into too. The platform's file functions (list, read, write, append, replace, grep, move, copy, unzip, merge, delete; paths are
+- * virtual, {@code /notes/plot.md}) work on it, and {@code offer_file_to_clipboard} hands a file to the user's clipboard on one of her
+- * nodes: the text does not pass through her, the server reads the file and calls the node's {@code offer_to_clipboard} tool with it,
+- * where the user decides (the node's harness: the tool is only there when the user allowed it on that machine, and each offer is
+- * asked about). All of it is offered in every turn, with or without a file or a node that has the clipboard tool: the model renders the
+- * functions before the history, so one that comes and goes makes the server's cache of the prompt start over. They only touch her own
+- * files, so they need no permission of the chain ({@code ServerTool}).
+- * <p>
+- * {@code offer_file} offers a file of any kind (a PDF a task downloaded, a table she wrote) to the user on a node that can save files (its
+- * tool {@code offer_file}, protocol 1.22): the server makes an offer ({@link FileOffers}) and calls the node with its name, size and the
+- * address the node downloads it from with its own credentials when the user takes it. The file never passes through her.
+- */
+-public class WorkspaceTools implements TurnToolProvider {
+-
+-    private static final Logger log = LoggerFactory.getLogger(WorkspaceTools.class);
+-
+-    public static final String OFFER = "offer_file_to_clipboard";
+-    /** The tool of a node that puts text on the user's clipboard, when the user agrees ({@code joi-node}: {@code ClipboardOffers}). */
+-    public static final String NODE_TOOL = "offer_to_clipboard";
+-    /** Her function that offers a file to the user's device, and the node tool it calls ({@link FileOffer#TOOL}). */
+-    public static final String OFFER_FILE = "offer_file";
+-    public static final String LIST_IMAGES = "list_chat_images";
+-    public static final String SAVE_IMAGE = "save_chat_image";
+-    /** The function of the platform that shows her an image of her workspace; offered when her chat model sees images. */
+-    public static final String VIEW_IMAGE = "view_image";
+-    /** The file functions that look and change nothing (see {@link ToolEffects}). */
+-    public static final Set<String> READ_ONLY = Set.of("list_files", "read_file", "grep_files", LIST_IMAGES, VIEW_IMAGE);
+-
+-    /** The property of the turn with the images she asked to look at in this round ({@link ShownImages}); there when her chat model sees images. */
+-    private static final String SHOWN_IMAGES = "joi.shownImages";
+-
+-    /** How many of the latest messages are searched for images, and how many images are listed to her. */
+-    private static final int SEARCHED_MESSAGES = 200;
+-    private static final int LISTED_IMAGES = 12;
+-
+-    @Autowired
+-    private NodeService nodeService;
+-    @Autowired
+-    private JoiWorkspaceService workspaceService;
+-    @Autowired
+-    private ChatImageService chatImageService;
+-    @Autowired
+-    private ChatMessageService chatMessageService;
+-    @Autowired
+-    private FileOffers fileOffers;
+-    @Autowired
+-    private JoiAppSettingsService appSettingsService;
+-
+-    private final ObjectMapper jackson = new ObjectMapper();
+-
+-    @Override
+-    public int order() {
+-        return AssistantToolOrder.WORKSPACE;
+-    }
+-
+-    @Override
+-    public void collect(TurnControllerEvent event) throws Exception {
+-        Joi joi = event.getJoi();
+-        List<String> now = event.getInput() == null ? List.of() : event.getInput().images();
+-        // only a private turn sees her private files (outside one her reply is public); in it what she writes is private
+-        Access access = Access.of(event.getAi(), Boolean.TRUE.equals(event.getProperties().get(TurnProperties.PRIVATE)));
+-        FunctionSet functions = event.getFunctions().and(workspaceService.fileTools(joi, access))
+-                .and(FunctionSet.bind(List.of(offer(joi, access), offerFile(joi, access), listImages(joi, access, now),
+-                saveImage(joi, access, now)), this));
+-        if (event.getAi() != null && event.getAi().isMultimodal()) {
+-            // a model that does not see images is not offered the function, the model is known: the pictures come in a message after
+-            // the results of the round (afterRound)
+-            ShownImages shown = new ShownImages();
+-            event.getProperties().put(SHOWN_IMAGES, shown);
+-            functions = functions.and(workspaceService.imageTools(joi, access, shown));
+-        }
+-        event.setFunctions(functions);
+-    }
+-
+-    @Override
+-    public boolean readOnly(String function) {
+-        return READ_ONLY.contains(function);
+-    }
+-
+-    /** The pictures she asked for with {@code view_image}: a tool result is text only, so they come in a message of their own. */
+-    @Override
+-    public LLMChatMessage afterRound(TurnController controller) throws Exception {
+-        return controller.getProperties().get(SHOWN_IMAGES) instanceof ShownImages shown
+-                ? workspaceService.shownImages(controller.getJoi(), Access.of(controller.getAi(),
+-                        Boolean.TRUE.equals(controller.getProperties().get(TurnProperties.PRIVATE))), shown)
+-                : null;
+-    }
+-
+-    private FunctionDefinition offer(Joi joi, Access access) {
+-        ObjectNode schema = jackson.createObjectNode();
+-        schema.put("type", "object");
+-        ObjectNode properties = schema.putObject("properties");
+-        properties.putObject("path").put("type", "string").put("description", "The path of the file in your workspace, for example /notes/command.sh.");
+-        properties.putObject("node").put("type", "string").put("description",
+-                "The name of the node whose clipboard it is for; the one you are talking through when left out.");
+-        schema.putArray("required").add("path");
+-        return FunctionDefinition.dynamic(OFFER, "Puts a text file of your workspace on the user's clipboard on their machine (on some machines they see the "
+-                + "text first and decide whether it is copied), so say what you are offering and why. Use it for what they are to paste "
+-                + "somewhere (a script, a command, a text). It does not show them the text in the chat. For a short text of your own, use "
+-                + "the clipboard tool of the node directly.", schema,
+-                (continuation, arguments) -> offer(joi, access, text(arguments, "path"), text(arguments, "node"), continuation));
+-    }
+-
+-    private FunctionDefinition offerFile(Joi joi, Access access) {
+-        ObjectNode schema = jackson.createObjectNode();
+-        schema.put("type", "object");
+-        ObjectNode properties = schema.putObject("properties");
+-        properties.putObject("path").put("type", "string").put("description", "The path of the file in your workspace, for example /downloads/study.pdf.");
+-        properties.putObject("note").put("type", "string").put("description", "What the file is, in a few words, shown with the offer.");
+-        properties.putObject("node").put("type", "string").put("description",
+-                "The name of the device to offer it on; the one you are talking through when left out.");
+-        schema.putArray("required").add("path");
+-        return FunctionDefinition.dynamic(OFFER_FILE, "Offers a file of your workspace (of any kind: a PDF, a table, an image, a text) to the user "
+-                + "on their device (a phone, a computer): they see its name and size and save it where they want, or dismiss it. Use it when "
+-                + "they ask for a file or want to keep one. The file does not pass through you and is not shown in the chat; say what you "
+-                + "offered.", schema, (continuation, arguments) -> offerFile(joi, access, text(arguments, "path"), text(arguments, "note"),
+-                text(arguments, "node"), continuation));
+-    }
+-
+-    private void offerFile(Joi joi, Access access, String path, String note, String node, FunctionContinuation<Object> continuation) {
+-        if (path == null) {
+-            continuation.fail("Give the path of the file");
+-            return;
+-        }
+-        try {
+-            List<NodeSession> sessions = nodeService.sessionsWithTool(joi, FileOffer.TOOL);
+-            NodeSession session = node == null ? sessions.stream().findFirst().orElse(null)
+-                    : sessions.stream().filter(s -> node.equalsIgnoreCase(s.name())).findFirst().orElse(null);
+-            if (session == null) {
+-                continuation.fail(node == null ? "No device of the user that can save a file is connected now."
+-                        : "The device " + node + " cannot take a file: " + (sessions.isEmpty() ? "none can now"
+-                        : "these can: " + sessions.stream().map(NodeSession::name).collect(Collectors.joining(", "))));
+-                return;
+-            }
+-            VirtualFileSystem files = workspaceService.open(joi, access);
+-            var file = files.parse(path);
+-            var entry = files.stat(file);
+-            if (entry == null || entry.directory()) {
+-                continuation.fail((entry == null ? "There is no file " + file : file + " is a folder") + ". Look at your files with list_files");
+-                return;
+-            }
+-            int hours = appSettingsService.part(AssistantAppSettings.class, AssistantAppSettings.DEFAULT).fileOfferHoursOrDefault();
+-            FileOffers.Offer offer = fileOffers.offer(joi.getUuid(), file.toString(), access == Access.PRIVATE_TURN, hours, java.time.Instant.now());
+-            FileOffer arguments = new FileOffer(offer.id(), file.getName(), entry.size(), java.net.URLConnection.guessContentTypeFromName(file.getName()),
+-                    "/api/v1/jois/" + joi.getUuid() + "/offers/" + offer.id(), offer.expires().toString(), note);
+-            nodeService.callTool(session, FileOffer.TOOL, com.google.gson.JsonParser.parseString(new com.google.gson.Gson().toJson(arguments))
+-                    .getAsJsonObject(), continuation);
+-        } catch (VirtualFileException e) {
+-            continuation.fail(e.getMessage());
+-        } catch (Exception e) {
+-            log.warn("The offer of the file {} failed: {}", path, e.getMessage(), e);
+-            continuation.fail("It failed: " + StringUtils.defaultIfBlank(e.getMessage(), e.getClass().getSimpleName()));
+-        }
+-    }
+-
+-    /**
+-     * An image the user sent: the words with it, when (null: with the message being answered), and what was written about it for a
+-     * model that does not see.
+-     */
+-    public record SentImage(String uuid, Date sentAt, String words, String note) {
+-    }
+-
+-    private FunctionDefinition listImages(Joi joi, Access access, List<String> now) {
+-        ObjectNode schema = jackson.createObjectNode();
+-        schema.put("type", "object");
+-        schema.putObject("properties");
+-        return FunctionDefinition.dynamic(LIST_IMAGES, "Lists the images the user sent you in the chat, the newest first, each with a number, when "
+-                + "it was sent and the words it came with. Use it to find an image they sent earlier; save_chat_image puts one of them in your "
+-                + "workspace.", schema, (continuation, arguments) -> {
+-            try {
+-                List<SentImage> images = sentImages(joi, access, now);
+-                if (images.isEmpty()) {
+-                    continuation.complete("The user has sent you no images.");
+-                    return;
+-                }
+-                StringBuilder text = new StringBuilder("The images the user sent you, newest first:");
+-                for (int i = 0; i < images.size(); i++) {
+-                    SentImage image = images.get(i);
+-                    text.append('\n').append(i + 1).append(". ").append(image.sentAt() == null ? "in this message" : "sent " + STAMP.format(
+-                            image.sentAt().toInstant().atZone(AppClock.INSTANCE.getZone())));
+-                    if (StringUtils.isNotBlank(image.words())) {
+-                        text.append(", with the words \"").append(StringUtils.abbreviate(image.words().strip(), 120)).append('"');
+-                    }
+-                    if (StringUtils.isNotBlank(image.note())) {
+-                        text.append(", showing: ").append(StringUtils.abbreviate(image.note().strip(), 200));
+-                    }
+-                }
+-                continuation.complete(text.toString());
+-            } catch (Exception e) {
+-                fail(continuation, "She could not list the images of the user", e);
+-            }
+-        });
+-    }
+-
+-    private FunctionDefinition saveImage(Joi joi, Access access, List<String> now) {
+-        ObjectNode schema = jackson.createObjectNode();
+-        schema.put("type", "object");
+-        ObjectNode properties = schema.putObject("properties");
+-        properties.putObject("path").put("type", "string").put("description",
+-                "Where to save it in your workspace, a JPEG file name, for example /images/cat.jpg.");
+-        properties.putObject("image").put("type", "integer").put("description",
+-                "The number of the image in list_chat_images; the newest one when left out.");
+-        schema.putArray("required").add("path");
+-        return FunctionDefinition.dynamic(SAVE_IMAGE, "Saves an image the user sent you in the chat (the one they just sent, or an earlier one, "
+-                + "see list_chat_images) as a file in your workspace, so you keep it. It is a JPEG, scaled down if it was large.", schema, (continuation, arguments) -> {
+-            String path = text(arguments, "path");
+-            if (path == null) {
+-                continuation.fail("Give the path of the file");
+-                return;
+-            }
+-            try {
+-                int number = arguments != null && arguments.get("image") instanceof Number n ? n.intValue() : 1;
+-                List<SentImage> images = sentImages(joi, access, now);
+-                if (images.isEmpty()) {
+-                    continuation.fail("The user has sent you no images");
+-                    return;
+-                }
+-                if (number < 1 || number > images.size()) {
+-                    continuation.fail("There is no image " + number + ": the numbers are 1 to " + images.size() + " (list_chat_images)");
+-                    return;
+-                }
+-                String lower = path.toLowerCase(java.util.Locale.ROOT);
+-                if (lower.indexOf('.', lower.lastIndexOf('/') + 1) < 0) {
+-                    path += ".jpg";
+-                } else if (!lower.endsWith(".jpg") && !lower.endsWith(".jpeg")) {
+-                    continuation.fail("The image is a JPEG: name the file .jpg");
+-                    return;
+-                }
+-                File file = chatImageService.file(images.get(number - 1).uuid());
+-                if (file == null) {
+-                    continuation.fail("That image is gone");
+-                    return;
+-                }
+-                VirtualFileSystem files = workspaceService.open(joi, access);
+-                var target = files.parse(path);
+-                files.writeImage(target, Files.readAllBytes(file.toPath()));
+-                continuation.complete("Saved the image as " + target + " (" + file.length() + " bytes).");
+-            } catch (VirtualFileException e) {
+-                continuation.fail(e.getMessage());
+-            } catch (Exception e) {
+-                fail(continuation, "She could not save an image of the user", e);
+-            }
+-        });
+-    }
+-
+-    /**
+-     * The images of the user, the newest first: those of the message being answered, then those of the messages before; none that are gone,
+-     * and outside a private turn none of a private message; at most 12. Their numbers in {@code list_chat_images} are their places here,
+-     * from 1, and the extensions number them the same ({@code ExtensionTurn}). Call it in the request scope of her user.
+-     */
+-    public List<SentImage> sentImages(Joi joi, Access access, List<String> now) throws Exception {
+-        List<SentImage> found = new ArrayList<>();
+-        java.util.Set<String> seen = new HashSet<>();
+-        for (String uuid : now) {
+-            if (seen.add(uuid) && chatImageService.file(uuid) != null) {
+-                found.add(new SentImage(uuid, null, null, null));
+-            }
+-        }
+-        List<ChatMessage> messages = new ArrayList<>(chatMessageService.findLatest(joi, SEARCHED_MESSAGES));
+-        Collections.reverse(messages);
+-        for (ChatMessage message : messages) {
+-            if (access == Access.PUBLIC && message.isPrivateMode()) {
+-                continue;
+-            }
+-            List<String> ids = message.imageUuids();
+-            List<String> notes = message.imageNoteTexts();
+-            for (int i = 0; i < ids.size() && found.size() < LISTED_IMAGES; i++) {
+-                if (seen.add(ids.get(i)) && chatImageService.file(ids.get(i)) != null) {
+-                    found.add(new SentImage(ids.get(i), message.getSentAt(), message.getInput(), i < notes.size() ? notes.get(i) : null));
+-                }
+-            }
+-        }
+-        return found.size() > LISTED_IMAGES ? found.subList(0, LISTED_IMAGES) : found;
+-    }
+-
+-    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+-
+-    private static void fail(FunctionContinuation<?> continuation, String what, Exception e) {
+-        log.warn("{}: {}", what, e.getMessage(), e);
+-        continuation.fail("It failed: " + StringUtils.defaultIfBlank(e.getMessage(), e.getClass().getSimpleName()));
+-    }
+-
+-    private void offer(Joi joi, Access access, String path, String node, FunctionContinuation<Object> continuation) {
+-        if (path == null) {
+-            continuation.fail("Give the path of the file");
+-            return;
+-        }
+-        try {
+-            List<NodeSession> sessions = nodeService.sessionsWithTool(joi, NODE_TOOL);
+-            NodeSession session = node == null ? sessions.stream().findFirst().orElse(null)
+-                    : sessions.stream().filter(s -> node.equalsIgnoreCase(s.name())).findFirst().orElse(null);
+-            if (session == null) {
+-                continuation.fail(node == null ? "No node of yours can take a clipboard offer now: the user has not allowed it on any."
+-                        : "The node " + node + " cannot take a clipboard offer: " + (sessions.isEmpty() ? "none can now"
+-                        : "these can: " + sessions.stream().map(NodeSession::name).collect(Collectors.joining(", "))));
+-                return;
+-            }
+-            String text;
+-            try {
+-                VirtualFileSystem files = workspaceService.open(joi, access);
+-                text = files.readText(files.parse(path));
+-            } catch (VirtualFileException e) {
+-                continuation.fail(e.getMessage() + ". Look at your files with list_files");
+-                return;
+-            }
+-            JsonObject arguments = new JsonObject();
+-            arguments.addProperty("title", path.substring(path.lastIndexOf('/') + 1));
+-            arguments.addProperty("text", text);
+-            nodeService.callTool(session, NODE_TOOL, arguments, continuation);
+-        } catch (Exception e) {
+-            log.warn("The offer of {} to the clipboard failed: {}", path, e.getMessage(), e);
+-            continuation.fail("It failed: " + StringUtils.defaultIfBlank(e.getMessage(), e.getClass().getSimpleName()));
+-        }
+-    }
+-
+-    private static String text(Map<String, Object> arguments, String name) {
+-        Object value = arguments == null ? null : arguments.get(name);
+-        return value instanceof String string && !string.isBlank() ? string.strip() : null;
+-    }
+-}
+--- a/joi-server/src/main/java/com/github/enerccio/joi/domain/documents/PdfDocuments.java
++++ /dev/null
+@@ -1,180 +0,0 @@
+-package com.github.enerccio.joi.domain.documents;
+-
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualEntry;
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileException;
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileSystem;
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualPath;
+-import org.slf4j.Logger;
+-import org.slf4j.LoggerFactory;
+-
+-import java.io.IOException;
+-import java.io.InputStream;
+-import java.nio.charset.StandardCharsets;
+-import java.nio.file.AtomicMoveNotSupportedException;
+-import java.nio.file.FileVisitResult;
+-import java.nio.file.Files;
+-import java.nio.file.Path;
+-import java.nio.file.SimpleFileVisitor;
+-import java.nio.file.StandardCopyOption;
+-import java.nio.file.attribute.BasicFileAttributes;
+-import java.util.Locale;
+-import java.util.concurrent.ConcurrentHashMap;
+-import java.util.concurrent.ConcurrentMap;
+-import java.util.function.LongSupplier;
+-
+-/**
+- * Her PDFs read as text ({@link VirtualFileSystem#withDocuments}): {@code read_file}, {@code grep_files} and the task's file functions
+- * read a {@code .pdf} of her workspace as its text. The text is made once and kept in a cache folder of the assistant, outside her
+- * workspace (it counts against none of its limits): {@code <cache>/<path of the PDF>/<size>-<modified>-<limit>.txt}, so a changed file
+- * or another limit makes a new text and the old one is deleted. The PDF is copied out of the workspace as a stream into a temporary file
+- * and converted page by page ({@link PdfText}): a large PDF never sits in memory. The {@link #listener} drops the text of a PDF that is
+- * deleted, moved or overwritten.
+- */
+-public final class PdfDocuments implements VirtualFileSystem.DocumentReader {
+-
+-    private static final Logger log = LoggerFactory.getLogger(PdfDocuments.class);
+-
+-    /** One conversion of a file at a time (her turn and a task may read the same PDF at once). */
+-    private static final ConcurrentMap<Path, Object> CONVERTING = new ConcurrentHashMap<>();
+-
+-    private final Path cache;
+-    private final LongSupplier maxChars;
+-
+-    /**
+-     * @param cache    the cache folder of the assistant
+-     * @param maxChars how much of a document's text is kept (the page options, read when a document is converted)
+-     */
+-    public PdfDocuments(Path cache, LongSupplier maxChars) {
+-        this.cache = cache.toAbsolutePath().normalize();
+-        this.maxChars = maxChars;
+-    }
+-
+-    @Override
+-    public boolean reads(VirtualPath file) {
+-        return !file.isRoot() && file.getName().toLowerCase(Locale.ROOT).endsWith(".pdf");
+-    }
+-
+-    @Override
+-    public String text(VirtualFileSystem files, VirtualPath file) {
+-        VirtualEntry entry = files.stat(file);
+-        if (entry == null || entry.directory()) {
+-            throw new VirtualFileException(entry == null ? "There is no file " + file : file + " is a folder, not a file");
+-        }
+-        long limit = maxChars.getAsLong();
+-        Path folder = folder(file);
+-        Path text = folder.resolve(entry.size() + "-" + (entry.modified() == null ? 0 : entry.modified().toEpochMilli()) + "-" + limit + ".txt");
+-        Object lock = CONVERTING.computeIfAbsent(folder, _ -> new Object());
+-        synchronized (lock) {
+-            try {
+-                if (!Files.isRegularFile(text)) {
+-                    convert(files, file, folder, text, limit);
+-                }
+-                return Files.readString(text, StandardCharsets.UTF_8);
+-            } catch (IOException e) {
+-                log.warn("The text of {} could not be made: {}", file, e.getMessage(), e);
+-                throw new VirtualFileException("The text of " + file + " can't be made now", e);
+-            }
+-        }
+-    }
+-
+-    private void convert(VirtualFileSystem files, VirtualPath file, Path folder, Path text, long limit) throws IOException {
+-        Files.createDirectories(folder);
+-        Path pdf = Files.createTempFile(folder, "pdf-", ".tmp");
+-        Path made = Files.createTempFile(folder, "text-", ".tmp");
+-        try {
+-            try (InputStream in = files.open(file)) {
+-                Files.copy(in, pdf, StandardCopyOption.REPLACE_EXISTING);
+-            }
+-            try {
+-                PdfText.convert(pdf, made, limit, file.toString());
+-            } catch (PdfText.DocumentException e) {
+-                throw new VirtualFileException(e.getMessage());
+-            }
+-            // the text of an older version of the file, or of another limit, is no longer needed
+-            try (var old = Files.list(folder)) {
+-                for (Path other : old.filter(p -> p.getFileName().toString().endsWith(".txt")).toList()) {
+-                    Files.deleteIfExists(other);
+-                }
+-            }
+-            try {
+-                Files.move(made, text, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+-            } catch (AtomicMoveNotSupportedException e) {
+-                Files.move(made, text, StandardCopyOption.REPLACE_EXISTING);
+-            }
+-        } finally {
+-            Files.deleteIfExists(pdf);
+-            Files.deleteIfExists(made);
+-        }
+-    }
+-
+-    /** The cache folder of a path: its names below the cache, in lower case (her workspace's names do not differ in case only). */
+-    private Path folder(VirtualPath path) {
+-        Path folder = cache;
+-        for (String name : path.getSegments()) {
+-            folder = folder.resolve(name.toLowerCase(Locale.ROOT));
+-        }
+-        if (!folder.startsWith(cache)) {
+-            throw new VirtualFileException("The path is not in the workspace");
+-        }
+-        return folder;
+-    }
+-
+-    /** Drops what is kept of a path and what is below it. */
+-    public void forget(VirtualPath path) {
+-        delete(path.isRoot() ? cache : folder(path));
+-    }
+-
+-    /** Keeps the cache with the files: a PDF written over, moved or deleted (a folder with what is in it) loses its text. */
+-    public VirtualFileSystem.Listener listener() {
+-        return new VirtualFileSystem.Listener() {
+-            @Override
+-            public void written(VirtualPath file) {
+-                forget(file);
+-            }
+-
+-            @Override
+-            public void moved(VirtualPath from, VirtualPath to) {
+-                forget(from);
+-                forget(to);
+-            }
+-
+-            @Override
+-            public void copied(VirtualPath from, VirtualPath to) {
+-                forget(to);
+-            }
+-
+-            @Override
+-            public void deleted(VirtualPath path) {
+-                forget(path);
+-            }
+-
+-            @Override
+-            public void cleared() {
+-                delete(cache);
+-            }
+-        };
+-    }
+-
+-    private static void delete(Path folder) {
+-        if (!Files.exists(folder)) {
+-            return;
+-        }
+-        try {
+-            Files.walkFileTree(folder, new SimpleFileVisitor<>() {
+-                @Override
+-                public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
+-                    Files.deleteIfExists(file);
+-                    return FileVisitResult.CONTINUE;
+-                }
+-
+-                @Override
+-                public FileVisitResult postVisitDirectory(Path dir, IOException e) throws IOException {
+-                    Files.deleteIfExists(dir);
+-                    return FileVisitResult.CONTINUE;
+-                }
+-            });
+-        } catch (IOException e) {
+-            log.warn("The kept text of {} could not be deleted: {}", folder, e.getMessage());
+-        }
+-    }
+-}
+--- a/joi-server/src/main/java/com/github/enerccio/joi/domain/documents/PdfText.java
++++ /dev/null
+@@ -1,104 +0,0 @@
+-package com.github.enerccio.joi.domain.documents;
+-
+-import org.apache.pdfbox.Loader;
+-import org.apache.pdfbox.io.IOUtils;
+-import org.apache.pdfbox.pdmodel.PDDocument;
+-import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
+-import org.apache.pdfbox.text.PDFTextStripper;
+-
+-import java.io.BufferedWriter;
+-import java.io.IOException;
+-import java.io.InputStream;
+-import java.nio.charset.StandardCharsets;
+-import java.nio.file.Files;
+-import java.nio.file.Path;
+-
+-/**
+- * The text of a PDF, written page by page into a text file: the PDF is read from a file of the disk with PDFBox's stream cache in
+- * temporary files (never the whole document in memory), each page goes out as soon as it is read, and the text stops at a number of
+- * characters. Each page starts with a line {@code --- page N of M ---}, so a search finds the page of a match.
+- */
+-public final class PdfText {
+-
+-    /** The first bytes of every PDF. */
+-    private static final byte[] MAGIC = "%PDF-".getBytes(StandardCharsets.US_ASCII);
+-
+-    private PdfText() {
+-    }
+-
+-    /** What the conversion found. */
+-    public record Converted(int pages, long chars, boolean cut, boolean noText) {
+-    }
+-
+-    /** Whether the stream starts like a PDF (it reads at most five bytes). */
+-    public static boolean isPdf(InputStream in) throws IOException {
+-        byte[] head = in.readNBytes(MAGIC.length);
+-        return java.util.Arrays.equals(head, MAGIC);
+-    }
+-
+-    /** Whether the file starts like a PDF. */
+-    public static boolean isPdf(Path file) {
+-        try (InputStream in = Files.newInputStream(file)) {
+-            return isPdf(in);
+-        } catch (IOException e) {
+-            return false;
+-        }
+-    }
+-
+-    /**
+-     * Writes the text of the PDF into {@code out} (replaced), at most {@code maxChars} characters of it.
+-     *
+-     * @param name the name of the document for the messages
+-     * @throws DocumentException when it is not a PDF, is protected with a password or can't be read (a message for the model)
+-     */
+-    public static Converted convert(Path pdf, Path out, long maxChars, String name) throws DocumentException {
+-        if (!isPdf(pdf)) {
+-            throw new DocumentException(name + " is not a PDF");
+-        }
+-        try (PDDocument document = Loader.loadPDF(pdf.toFile(), "", null, null, IOUtils.createTempFileOnlyStreamCache());
+-             BufferedWriter writer = Files.newBufferedWriter(out, StandardCharsets.UTF_8)) {
+-            if (document.isEncrypted() && !document.getCurrentAccessPermission().canExtractContent()) {
+-                throw new DocumentException(name + " does not allow its text to be read (its permissions)");
+-            }
+-            int pages = document.getNumberOfPages();
+-            PDFTextStripper stripper = new PDFTextStripper();
+-            stripper.setSortByPosition(true);
+-            long written = 0;
+-            long text = 0;
+-            boolean cut = false;
+-            for (int page = 1; page <= pages; page++) {
+-                stripper.setStartPage(page);
+-                stripper.setEndPage(page);
+-                String content = stripper.getText(document).strip();
+-                text += content.length();
+-                String block = "--- page " + page + " of " + pages + " ---\n" + content + "\n\n";
+-                if (written + block.length() > maxChars) {
+-                    long room = Math.max(0, maxChars - written);
+-                    writer.write(block, 0, (int) Math.min(room, block.length()));
+-                    writer.write("\n[The text is cut here, at page " + page + " of " + pages + ": the limit of a document's text is reached.]\n");
+-                    cut = true;
+-                    break;
+-                }
+-                writer.write(block);
+-                written += block.length();
+-            }
+-            boolean noText = text == 0;
+-            if (noText) {
+-                writer.write("[The PDF has " + pages + (pages == 1 ? " page" : " pages")
+-                        + " but no text in it: it is probably scanned images.]\n");
+-            }
+-            return new Converted(pages, written, cut, noText);
+-        } catch (InvalidPasswordException e) {
+-            throw new DocumentException(name + " is protected with a password");
+-        } catch (IOException e) {
+-            throw new DocumentException(name + " can't be read as a PDF: " + e.getMessage());
+-        }
+-    }
+-
+-    /** A document that can't be read, with a message for the model. */
+-    public static final class DocumentException extends Exception {
+-        public DocumentException(String message) {
+-            super(message);
+-        }
+-    }
+-}
+--- a/joi-server/src/main/java/com/github/enerccio/joi/domain/service/JoiWorkspaceService.java
++++ /dev/null
+@@ -1,81 +0,0 @@
+-package com.github.enerccio.joi.domain.service;
+-
+-import com.github.enerccio.joi.domain.components.PrivateModel;
+-import com.github.enerccio.joi.domain.model.impl.Joi;
+-import com.github.enerccio.llm.commons.domain.model.impl.AI;
+-import com.github.enerccio.llm.commons.domain.service.agent.ShownImages;
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileSystem;
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualPath;
+-import com.github.enerccio.llm.commons.domain.service.agent.WorkspaceLimits;
+-import com.github.enerccio.llm.commons.domain.service.function.FunctionSet;
+-import com.github.enerccio.llm.commons.domain.service.inference.LLMChatMessage;
+-
+-import java.util.List;
+-
+-/**
+- * The workspace of an assistant: a folder of files of her own (notes, drafts, what her tasks write), kept between her turns, behind the
+- * platform's {@link VirtualFileSystem} (a model sees virtual paths such as {@code /notes/plot.md}, never the disk). Each assistant has
+- * her own; the limits are the administrator's ({@code AssistantAppSettings}), the same for all. Her turns and her tasks use the same files
+- * through the same lock.
+- * <p>
+- * Files and folders can be marked <b>private</b> (see {@code DESIGN.md} → Privacy mode): only a private model ({@code PrivateModel}) in
+- * privacy mode sees them. Any other look of a model (an external one, or a private one with privacy mode off) does not see them, nor
+- * what is below a private folder, and can't write over them ({@link Access#PUBLIC}). The marks follow the files when they are moved
+- * or copied, and what she writes in privacy mode is marked.
+- */
+-public interface JoiWorkspaceService {
+-
+-    /** What a look at her files may see and does. */
+-    enum Access {
+-        /** Everything: the user (the Files tab). */
+-        ALL,
+-        /** Everything, and what is written, created, moved or copied is marked private: a private model in privacy mode. */
+-        PRIVATE_TURN,
+-        /** Everything but the private files and folders: every model outside privacy mode, and one that is not private in it. */
+-        PUBLIC;
+-
+-        /** The access of a model: {@link #PRIVATE_TURN} for a private model in privacy mode, else {@link #PUBLIC}. */
+-        public static Access of(AI model, boolean privacyMode) {
+-            return privacyMode && PrivateModel.is(model) ? PRIVATE_TURN : PUBLIC;
+-        }
+-    }
+-
+-    /** The whole workspace of the assistant, which has to be the current user's (the user's view, {@link Access#ALL}). */
+-    VirtualFileSystem open(Joi joi) throws Exception;
+-
+-    /** The workspace as the access sees it: without the private files for {@link Access#PUBLIC}. */
+-    VirtualFileSystem open(Joi joi, Access access) throws Exception;
+-
+-    /** The file functions of her turns and her tasks (list, read, write, append, replace, grep, move, copy, unzip, merge, delete). */
+-    FunctionSet fileTools(Joi joi, Access access) throws Exception;
+-
+-    /**
+-     * {@code view_image}, for a model that sees images: it checks an image of her workspace and notes its path in {@code shown}; the
+-     * pictures come to the model in a message after the results of the round ({@link #shownImages}).
+-     */
+-    FunctionSet imageTools(Joi joi, Access access, ShownImages shown) throws Exception;
+-
+-    /**
+-     * The message with the images she asked to look at since the last call (read from her workspace and scaled down for the model), null
+-     * when she asked for none.
+-     */
+-    LLMChatMessage shownImages(Joi joi, Access access, ShownImages shown) throws Exception;
+-
+-    /** What a workspace may hold now. */
+-    WorkspaceLimits limits() throws Exception;
+-
+-    /** Deletes every file of her workspace, and the private marks. */
+-    void clear(Joi joi) throws Exception;
+-
+-    /** Whether the file or folder is private: it or a folder above it is marked. */
+-    boolean isPrivate(Joi joi, VirtualPath path) throws Exception;
+-
+-    /** Whether the file or folder itself is marked private (not only a folder above it). */
+-    boolean isMarkedPrivate(Joi joi, VirtualPath path) throws Exception;
+-
+-    /** Marks a file or folder of her workspace private, or takes the mark away. */
+-    void setPrivate(Joi joi, VirtualPath path, boolean on) throws Exception;
+-
+-    /** The files and folders marked private, in lower case. */
+-    List<VirtualPath> privatePaths(Joi joi) throws Exception;
+-}
+--- a/joi-server/src/main/java/com/github/enerccio/joi/domain/service/impl/JoiWorkspaceServiceImpl.java
++++ /dev/null
+@@ -1,199 +0,0 @@
+-package com.github.enerccio.joi.domain.service.impl;
+-
+-import com.github.enerccio.joi.domain.documents.PdfDocuments;
+-import com.github.enerccio.joi.domain.service.WebToolSettingsService;
+-import com.github.enerccio.joi.domain.web.PageConfig;
+-import com.github.enerccio.joi.domain.model.impl.Joi;
+-import com.github.enerccio.joi.domain.service.JoiAppSettingsService;
+-import com.github.enerccio.joi.domain.settings.AssistantAppSettings;
+-import com.github.enerccio.joi.domain.service.JoiService;
+-import com.github.enerccio.joi.domain.service.JoiWorkspaceService;
+-import com.github.enerccio.joi.domain.service.JoiWorkspaceService.Access;
+-import com.github.enerccio.llm.commons.Configuration;
+-import com.github.enerccio.llm.commons.domain.service.InferenceServices;
+-import com.github.enerccio.llm.commons.domain.service.agent.AgentFileTools;
+-import com.github.enerccio.llm.commons.domain.service.agent.AgentFileToolsImpl;
+-import com.github.enerccio.llm.commons.domain.service.agent.ImageFiles;
+-import com.github.enerccio.llm.commons.domain.service.agent.ImageTools;
+-import com.github.enerccio.llm.commons.domain.service.agent.ImageToolsImpl;
+-import com.github.enerccio.llm.commons.domain.service.agent.ShownImages;
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileException;
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileSystem;
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualPath;
+-import com.github.enerccio.llm.commons.domain.service.agent.WorkspaceLimits;
+-import com.github.enerccio.llm.commons.domain.service.function.FunctionDefinition;
+-import com.github.enerccio.llm.commons.domain.service.function.FunctionSet;
+-import com.github.enerccio.llm.commons.domain.service.inference.LLMChatMessage;
+-import com.github.enerccio.llm.commons.domain.service.inference.LLMRole;
+-import com.github.enerccio.llm.commons.domain.traits.CommonTxReadOnly;
+-import org.springframework.beans.factory.annotation.Autowired;
+-
+-import java.nio.file.Path;
+-import java.util.List;
+-import java.util.Set;
+-import java.util.concurrent.ConcurrentHashMap;
+-import java.util.concurrent.ConcurrentMap;
+-import java.util.concurrent.locks.Lock;
+-import java.util.concurrent.locks.ReentrantLock;
+-
+-/**
+- * {@link JoiWorkspaceService}: {@code <data>/joi-workspaces/<uuid of the assistant>}, the limits from the administrator's settings, the
+- * private marks in {@code <uuid>.private.json} next to it ({@link PrivateFiles}).
+- */
+-public class JoiWorkspaceServiceImpl implements JoiWorkspaceService {
+-
+-    /** The folder of the workspaces in the data folder. */
+-    public static final String FOLDER = "joi-workspaces";
+-    /** The folder of the texts of her documents (PDFs), one folder per assistant, in the data folder. */
+-    public static final String DOCUMENTS = "joi-documents";
+-
+-    /** The file functions that need the results of commands, which an assistant has none of. */
+-    private static final Set<String> NOT_OFFERED = Set.of("list_command_results", "save_command_result");
+-
+-    @Autowired
+-    private Configuration configuration;
+-
+-    @Autowired
+-    private JoiAppSettingsService appSettingsService;
+-
+-    @Autowired
+-    private JoiService joiService;
+-
+-    @Autowired
+-    private InferenceServices inferenceServices;
+-
+-    @Autowired
+-    private WebToolSettingsService webToolSettings;
+-
+-    /** One lock for each workspace: her turn and her tasks change the same files. */
+-    private final ConcurrentMap<String, Lock> locks = new ConcurrentHashMap<>();
+-    /** The private marks of each workspace, shared by its views. */
+-    private final ConcurrentMap<String, PrivateFiles> marks = new ConcurrentHashMap<>();
+-
+-    /** The assistant as stored, when she is the current user's. */
+-    private Joi stored(Joi joi) throws Exception {
+-        Joi stored = joi == null || joi.getUuid() == null ? null : joiService.findForUser(joi.getUuid());
+-        if (stored == null) {
+-            throw new IllegalArgumentException("The assistant does not exist");
+-        }
+-        return stored;
+-    }
+-
+-    private PrivateFiles marks(Joi stored) {
+-        return marks.computeIfAbsent(stored.getUuid(), uuid -> new PrivateFiles(
+-                configuration.getDataFolder().toPath().resolve(FOLDER).resolve(uuid + ".private.json")));
+-    }
+-
+-    @Override
+-    @CommonTxReadOnly
+-    public VirtualFileSystem open(Joi joi) throws Exception {
+-        return open(joi, Access.ALL);
+-    }
+-
+-    @Override
+-    @CommonTxReadOnly
+-    public VirtualFileSystem open(Joi joi, Access access) throws Exception {
+-        Joi stored = stored(joi);
+-        Path folder = configuration.getDataFolder().toPath().resolve(FOLDER).resolve(stored.getUuid());
+-        PrivateFiles privateFiles = marks(stored);
+-        // her PDFs read as text, kept in a cache outside the workspace; how much of the text is kept is an option of the page reader
+-        PdfDocuments documents = new PdfDocuments(configuration.getDataFolder().toPath().resolve(DOCUMENTS).resolve(stored.getUuid()),
+-                () -> documentMaxChars(stored));
+-        VirtualFileSystem files = VirtualFileSystem.ofWorkspace(folder, limits(), locks.computeIfAbsent(stored.getUuid(), uuid -> new ReentrantLock()))
+-                .listening(privateFiles.listener(access == Access.PRIVATE_TURN)).listening(documents.listener()).withDocuments(documents);
+-        // the view asks for each path and each folder above it
+-        return access == Access.PUBLIC ? files.hiding(privateFiles::isMarked) : files;
+-    }
+-
+-    @Override
+-    @CommonTxReadOnly
+-    public FunctionSet fileTools(Joi joi, Access access) throws Exception {
+-        AgentFileToolsImpl tools = new AgentFileToolsImpl(open(joi, access));
+-        FunctionSet all = inferenceServices.getFunctionRegistry().bind(AgentFileTools.class, tools);
+-        // the same functions as an agent's, without the two for the results of commands
+-        List<FunctionDefinition> offered = all.getDefinitions().stream().filter(definition -> !NOT_OFFERED.contains(definition.getName())).toList();
+-        return FunctionSet.bind(offered, tools);
+-    }
+-
+-    @Override
+-    @CommonTxReadOnly
+-    public FunctionSet imageTools(Joi joi, Access access, ShownImages shown) throws Exception {
+-        return inferenceServices.getFunctionRegistry().bind(ImageTools.class, new ImageToolsImpl(open(joi, access), shown));
+-    }
+-
+-    @Override
+-    @CommonTxReadOnly
+-    public LLMChatMessage shownImages(Joi joi, Access access, ShownImages shown) throws Exception {
+-        List<VirtualPath> looked = shown.take();
+-        if (looked.isEmpty()) {
+-            return null;
+-        }
+-        VirtualFileSystem files = open(joi, access);
+-        StringBuilder text = new StringBuilder(looked.size() == 1 ? "The image you asked to look at: " : "The images you asked to look at, in this order: ");
+-        LLMChatMessage message = LLMChatMessage.of(LLMRole.USER, "");
+-        for (int i = 0; i < looked.size(); i++) {
+-            VirtualPath path = looked.get(i);
+-            text.append(i == 0 ? "" : ", ").append(path);
+-            try {
+-                ImageFiles.Prepared image = files.readImage(path);
+-                message.addAttachment(image.toAttachment(path.toString()));
+-            } catch (VirtualFileException e) {
+-                // it was there when she asked and is gone or no image now: she is told, not the turn failed
+-                text.append(" (cannot be shown: ").append(e.getMessage()).append(')');
+-            }
+-        }
+-        message.setContent(text.toString());
+-        return message;
+-    }
+-
+-    @Override
+-    @CommonTxReadOnly
+-    public WorkspaceLimits limits() throws Exception {
+-        return appSettingsService.part(AssistantAppSettings.class, AssistantAppSettings.DEFAULT).workspaceLimits();
+-    }
+-
+-    @Override
+-    @CommonTxReadOnly
+-    public void clear(Joi joi) throws Exception {
+-        // the listener takes the marks away with the files
+-        open(joi).clearWorkspace();
+-        marks(stored(joi)).clear();
+-    }
+-
+-    @Override
+-    @CommonTxReadOnly
+-    public boolean isPrivate(Joi joi, VirtualPath path) throws Exception {
+-        return marks(stored(joi)).isPrivate(path);
+-    }
+-
+-    @Override
+-    @CommonTxReadOnly
+-    public boolean isMarkedPrivate(Joi joi, VirtualPath path) throws Exception {
+-        return marks(stored(joi)).isMarked(path);
+-    }
+-
+-    @Override
+-    @CommonTxReadOnly
+-    public void setPrivate(Joi joi, VirtualPath path, boolean on) throws Exception {
+-        VirtualFileSystem files = open(joi);
+-        if (on && files.stat(path) == null) {
+-            throw new IllegalArgumentException("There is nothing at " + path);
+-        }
+-        marks(stored(joi)).mark(path, on);
+-    }
+-
+-    @Override
+-    @CommonTxReadOnly
+-    public List<VirtualPath> privatePaths(Joi joi) throws Exception {
+-        return marks(stored(joi)).marks();
+-    }
+-
+-    /** How much of a document's text is kept: the option of the page reader in force for her, the default when it can't be read. */
+-    private long documentMaxChars(Joi joi) {
+-        try {
+-            return webToolSettings.pages(joi).config().documentMaxChars();
+-        } catch (Exception e) {
+-            return PageConfig.DOCUMENT_MAX_CHARS;
+-        }
+-    }
+-}
+--- a/joi-server/src/main/java/com/github/enerccio/joi/domain/service/impl/PrivateFiles.java
++++ /dev/null
+@@ -1,205 +0,0 @@
+-package com.github.enerccio.joi.domain.service.impl;
+-
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileSystem;
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualPath;
+-import com.google.gson.Gson;
+-import com.google.gson.reflect.TypeToken;
+-import org.slf4j.Logger;
+-import org.slf4j.LoggerFactory;
+-
+-import java.io.IOException;
+-import java.io.UncheckedIOException;
+-import java.nio.charset.StandardCharsets;
+-import java.nio.file.Files;
+-import java.nio.file.Path;
+-import java.nio.file.StandardCopyOption;
+-import java.util.ArrayList;
+-import java.util.Collection;
+-import java.util.List;
+-import java.util.Locale;
+-import java.util.TreeSet;
+-
+-/**
+- * The files and folders of an assistant's workspace that are marked private (see {@code DESIGN.md} → Privacy mode, Files): only
+- * a private model in privacy mode sees them, any other does not see them, nor what is below a private folder. The marks are virtual paths in a file next to
+- * the workspace, {@code <uuid>.private.json}, outside what any model can name. Names that differ only in case are one name, as in
+- * the workspace. As the {@link VirtualFileSystem.Listener} of a view the marks follow its changes: a move or a copy takes them
+- * along (a copy of something private is private), a delete drops them, and in a private turn ({@code marking}) what is written,
+- * created, moved or copied is marked. One instance per workspace, shared by its views; thread safe.
+- */
+-public final class PrivateFiles {
+-
+-    private static final Logger log = LoggerFactory.getLogger(PrivateFiles.class);
+-    private static final Gson GSON = new Gson();
+-
+-    private final Path file;
+-    // the marked paths, in lower case
+-    private TreeSet<String> marked;
+-
+-    /**
+-     * @param file where the marks are kept, read when first needed
+-     */
+-    public PrivateFiles(Path file) {
+-        this.file = file;
+-    }
+-
+-    private static String key(VirtualPath path) {
+-        return path.toString().toLowerCase(Locale.ROOT);
+-    }
+-
+-    private static boolean isAtOrBelow(String path, String folder) {
+-        return path.equals(folder) || path.startsWith(folder.endsWith("/") ? folder : folder + "/");
+-    }
+-
+-    private TreeSet<String> marked() {
+-        if (marked == null) {
+-            marked = new TreeSet<>();
+-            if (Files.isRegularFile(file)) {
+-                try {
+-                    List<String> stored = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), new TypeToken<List<String>>() {
+-                    }.getType());
+-                    if (stored != null) {
+-                        stored.stream().filter(s -> s != null && !s.isBlank()).map(s -> s.toLowerCase(Locale.ROOT)).forEach(marked::add);
+-                    }
+-                } catch (IOException | RuntimeException e) {
+-                    // the file is the only record of the marks: unreadable, no model is shown her files until it is fixed
+-                    log.error("The private marks of {} can't be read: {}", file, e.getMessage(), e);
+-                    throw new IllegalStateException("The private marks of the workspace can't be read", e);
+-                }
+-            }
+-        }
+-        return marked;
+-    }
+-
+-    private void save() {
+-        try {
+-            Files.createDirectories(file.getParent());
+-            Path temp = file.resolveSibling(file.getFileName() + ".tmp");
+-            Files.writeString(temp, GSON.toJson(new ArrayList<>(marked)), StandardCharsets.UTF_8);
+-            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+-        } catch (IOException e) {
+-            throw new UncheckedIOException("The private marks of the workspace can't be written", e);
+-        }
+-    }
+-
+-    /** Whether the path itself is marked (not a folder above it). */
+-    public synchronized boolean isMarked(VirtualPath path) {
+-        return marked().contains(key(path));
+-    }
+-
+-    /** Whether the path is private: it or a folder above it is marked. */
+-    public synchronized boolean isPrivate(VirtualPath path) {
+-        for (VirtualPath at = path; at != null && !at.isRoot(); at = at.getParent()) {
+-            if (marked().contains(key(at))) {
+-                return true;
+-            }
+-        }
+-        return false;
+-    }
+-
+-    /** The marked paths, in lower case, sorted. */
+-    public synchronized List<VirtualPath> marks() {
+-        return marked().stream().map(VirtualPath::parse).toList();
+-    }
+-
+-    /** Marks the path private or takes the mark away (a folder above it may still make it private). */
+-    public synchronized void mark(VirtualPath path, boolean on) {
+-        if (path.isRoot()) {
+-            throw new IllegalArgumentException("The workspace itself can't be marked");
+-        }
+-        boolean changed = on ? marked().add(key(path)) : marked().remove(key(path));
+-        if (changed) {
+-            save();
+-        }
+-    }
+-
+-    /** Takes every mark away. */
+-    public synchronized void clear() {
+-        if (!marked().isEmpty()) {
+-            marked.clear();
+-            save();
+-        }
+-    }
+-
+-    /** The marks at or below {@code from}, moved below {@code to}; with {@code keep} the old ones stay too (a copy). */
+-    private boolean carry(VirtualPath from, VirtualPath to, boolean keep) {
+-        String source = key(from);
+-        String target = key(to);
+-        Collection<String> below = marked().stream().filter(m -> isAtOrBelow(m, source)).toList();
+-        if (below.isEmpty()) {
+-            return false;
+-        }
+-        if (!keep) {
+-            marked().removeAll(below);
+-        }
+-        below.forEach(m -> marked().add(target + m.substring(source.length())));
+-        return true;
+-    }
+-
+-    /**
+-     * The listener of a view: the marks follow its changes.
+-     *
+-     * @param marking whether what is written, created, moved or copied through the view is marked (a private turn)
+-     */
+-    public VirtualFileSystem.Listener listener(boolean marking) {
+-        return new VirtualFileSystem.Listener() {
+-            @Override
+-            public void written(VirtualPath path) {
+-                if (marking) {
+-                    mark(path, true);
+-                }
+-            }
+-
+-            @Override
+-            public void created(VirtualPath folder) {
+-                if (marking) {
+-                    mark(folder, true);
+-                }
+-            }
+-
+-            @Override
+-            public void moved(VirtualPath from, VirtualPath to) {
+-                synchronized (PrivateFiles.this) {
+-                    // private through a folder above it: it stays private where it goes
+-                    boolean inherited = isPrivate(from) && !isMarked(from);
+-                    boolean changed = carry(from, to, false);
+-                    if ((inherited || marking) && marked().add(key(to))) {
+-                        changed = true;
+-                    }
+-                    if (changed) {
+-                        save();
+-                    }
+-                }
+-            }
+-
+-            @Override
+-            public void copied(VirtualPath from, VirtualPath to) {
+-                synchronized (PrivateFiles.this) {
+-                    boolean inherited = isPrivate(from) && !isMarked(from);
+-                    boolean changed = carry(from, to, true);
+-                    if ((inherited || marking) && marked().add(key(to))) {
+-                        changed = true;
+-                    }
+-                    if (changed) {
+-                        save();
+-                    }
+-                }
+-            }
+-
+-            @Override
+-            public void deleted(VirtualPath path) {
+-                synchronized (PrivateFiles.this) {
+-                    String gone = key(path);
+-                    if (marked().removeIf(m -> isAtOrBelow(m, gone))) {
+-                        save();
+-                    }
+-                }
+-            }
+-
+-            @Override
+-            public void cleared() {
+-                clear();
+-            }
+-        };
+-    }
+-}
+--- a/joi-server/src/main/java/com/github/enerccio/joi/domain/service/impl/WebTaskServiceImpl.java
++++ b/joi-server/src/main/java/com/github/enerccio/joi/domain/service/impl/WebTaskServiceImpl.java
+@@ -13,7 +13,7 @@
+ import com.github.enerccio.joi.domain.chat.TaskLoop;
+ import com.github.enerccio.joi.domain.chat.WebLookup;
+ import com.github.enerccio.joi.domain.chat.WebResearch;
+-import com.github.enerccio.joi.domain.chat.WorkspaceTools;
++import com.github.enerccio.joi.domain.chat.FileOfferFunctions;
+ import com.github.enerccio.joi.domain.chat.turn.TurnControllerEvent.Registration;
+ import com.github.enerccio.joi.domain.chat.turn.TurnEvents;
+ import com.github.enerccio.joi.domain.collections.ChatMessageType;
+@@ -691,7 +691,7 @@
+         if (written.isEmpty()) {
+             return result;
+         }
+-        StringBuilder out = new StringBuilder(result).append("\n\nFiles in your workspace, written or changed by this task (").append(WorkspaceTools.OFFER)
++        StringBuilder out = new StringBuilder(result).append("\n\nFiles in your workspace, written or changed by this task (").append(FileOfferFunctions.OFFER)
+                 .append(" offers one to the user's clipboard):");
+         for (String name : written) {
+             out.append("\n- ").append(name);
+--- a/joi-server/src/main/java/com/github/enerccio/joi/domain/settings/AssistantAppSettings.java
++++ b/joi-server/src/main/java/com/github/enerccio/joi/domain/settings/AssistantAppSettings.java
+@@ -1,46 +1,21 @@
+ package com.github.enerccio.joi.domain.settings;
+ 
+-import com.github.enerccio.llm.commons.domain.service.agent.WorkspaceLimits;
+-
+ /**
+  * What the administrator decides of the assistants' files for the whole installation (Administration → App settings), kept in the object
+- * of the core's {@link JoiAppSettings}.
++ * of the core's {@link JoiAppSettings}, beside the limits of the workspaces ({@link WorkspaceSettings}).
+  *
+- * @param workspaceMaxFileBytes   the largest text file in the workspace of an assistant; zero or less: the platform's default
+- * @param workspaceMaxTotalBytes  what all the files of one workspace add up to at most; zero or less: the default
+- * @param workspaceMaxFiles       the most files in one workspace (folders are free); zero or less: the default
+- * @param workspaceMaxImageBytes  the largest image file; zero or less: the default
+- * @param workspaceMaxArchiveBytes the largest zip file; zero or less: the default
+- * @param fileOfferHours          how long a file she offers to the user ({@code offer_file}) can be downloaded, in hours; zero
+- *                                or less: {@link #FILE_OFFER_HOURS}
++ * @param fileOfferHours how long a file she offers to the user ({@code offer_file}) can be downloaded, in hours; zero or less: {@link #FILE_OFFER_HOURS}
+  */
+-public record AssistantAppSettings(long workspaceMaxFileBytes, long workspaceMaxTotalBytes, int workspaceMaxFiles, long workspaceMaxImageBytes,
+-                                   long workspaceMaxArchiveBytes, int fileOfferHours) {
++public record AssistantAppSettings(int fileOfferHours) {
+ 
+     /** How long an offered file can be downloaded when the administrator did not say, in hours. */
+     public static final int FILE_OFFER_HOURS = 24;
+ 
+-    /** The workspaces have the default limits, an offered file its default time. */
+-    public static final AssistantAppSettings DEFAULT = new AssistantAppSettings(0, 0, 0, 0, 0, 0);
++    /** An offered file has its default time. */
++    public static final AssistantAppSettings DEFAULT = new AssistantAppSettings(0);
+ 
+     /** How long an offered file can be downloaded, in hours: what is set, else the default. */
+     public int fileOfferHoursOrDefault() {
+         return fileOfferHours > 0 ? fileOfferHours : FILE_OFFER_HOURS;
+     }
+-
+-    /** The same settings with other limits of a workspace. */
+-    public AssistantAppSettings withWorkspaceLimits(WorkspaceLimits limits) {
+-        return new AssistantAppSettings(limits.maxFileBytes(), limits.maxTotalBytes(), limits.maxFiles(), limits.maxImageBytes(),
+-                limits.maxArchiveBytes(), fileOfferHours);
+-    }
+-
+-    /** What the workspace of one assistant may hold: what is set, the platform's default for what is not. */
+-    public WorkspaceLimits workspaceLimits() {
+-        WorkspaceLimits standard = WorkspaceLimits.DEFAULT;
+-        return new WorkspaceLimits(workspaceMaxFileBytes > 0 ? workspaceMaxFileBytes : standard.maxFileBytes(),
+-                workspaceMaxTotalBytes > 0 ? workspaceMaxTotalBytes : standard.maxTotalBytes(),
+-                workspaceMaxFiles > 0 ? workspaceMaxFiles : standard.maxFiles(),
+-                workspaceMaxImageBytes > 0 ? workspaceMaxImageBytes : standard.maxImageBytes(),
+-                workspaceMaxArchiveBytes > 0 ? workspaceMaxArchiveBytes : standard.maxArchiveBytes());
+-    }
+ }
+--- a/joi-server/src/main/java/com/github/enerccio/joi/domain/tools/AssistantToolOrder.java
++++ b/joi-server/src/main/java/com/github/enerccio/joi/domain/tools/AssistantToolOrder.java
+@@ -11,7 +11,6 @@
+ public final class AssistantToolOrder {
+ 
+     public static final int NODES = 100;
+-    public static final int WORKSPACE = 200;
+     public static final int EXTENSIONS = 300;
+     public static final int EXTENSION_TASKS = 400;
+     /** Between the core's memories and its privacy mode. */
+--- /dev/null
++++ b/joi-server/src/main/java/com/github/enerccio/joi/domain/web/PageDocumentLimit.java
+@@ -0,0 +1,18 @@
++package com.github.enerccio.joi.domain.web;
++
++import com.github.enerccio.joi.domain.documents.DocumentLimit;
++import com.github.enerccio.joi.domain.model.impl.Joi;
++import com.github.enerccio.joi.domain.service.WebToolSettingsService;
++import org.springframework.beans.factory.annotation.Autowired;
++
++/** How much of a document's text is kept: the option of the page reader in force for her. */
++public class PageDocumentLimit implements DocumentLimit {
++
++    @Autowired
++    private WebToolSettingsService webToolSettings;
++
++    @Override
++    public long maxChars(Joi joi) throws Exception {
++        return webToolSettings.pages(joi).config().documentMaxChars();
++    }
++}
+--- a/joi-server/src/main/java/com/github/enerccio/joi/loc/A_L.java
++++ b/joi-server/src/main/java/com/github/enerccio/joi/loc/A_L.java
+@@ -171,11 +171,6 @@
+     LABEL_TEST_PAGE_URL,
+     LABEL_TASKS,
+     HELP_TASKS,
+-    HELP_WORKSPACE_LIMITS,
+-    HELP_FILES_TAB,
+-    LABEL_FILE_MAKE_PRIVATE,
+-    LABEL_FILE_MAKE_PUBLIC,
+-    LABEL_FILE_PRIVATE_FOLDER,
+     MSG_NO_TASKS,
+     LABEL_EVENTS_TAB,
+     HELP_EVENTS_TAB,
+@@ -226,10 +221,4 @@
+     LABEL_ASSISTANTS_NOW,
+     ACTIVITY_TASK,
+     ACTIVITY_WAITS_FOR_YOU,
+-    LABEL_WORKSPACE_LIMITS,
+-    LABEL_WORKSPACE_MAX_FILE,
+-    LABEL_WORKSPACE_MAX_TOTAL,
+-    LABEL_WORKSPACE_MAX_FILES,
+-    LABEL_WORKSPACE_MAX_IMAGE,
+-    LABEL_WORKSPACE_MAX_ARCHIVE,
+ }
+--- a/joi-server/src/main/java/com/github/enerccio/joi/loc/AssistantLocalizationBundleEN.java
++++ b/joi-server/src/main/java/com/github/enerccio/joi/loc/AssistantLocalizationBundleEN.java
+@@ -183,12 +183,6 @@
+         setValue(A_L.LABEL_TEST_PAGE_URL, "Address of a page");
+         setValue(A_L.LABEL_TASKS, "Tasks");
+         setValue(A_L.HELP_TASKS, "What she started with her tools (web search, reading a page). A task that waits runs only after you approve it.");
+-        setValue(A_L.HELP_WORKSPACE_LIMITS, "Each assistant has a workspace of her own: files she keeps between her turns, which her tasks write into too. These limits are the same for every assistant (a size is in kilobytes). A value of 0 is the default.");
+-        setValue(A_L.HELP_FILES_TAB, "Her workspace: the files she and her tasks keep. You can look at them, download, upload and delete them; she sees what you put here. "
+-                + "The lock marks a file or folder private: she sees it only in privacy mode, and what she writes in privacy mode is private.");
+-        setValue(A_L.LABEL_FILE_MAKE_PRIVATE, "Every model sees it. Click to make it private");
+-        setValue(A_L.LABEL_FILE_MAKE_PUBLIC, "Private: she sees it only in privacy mode. Click to show it to every model");
+-        setValue(A_L.LABEL_FILE_PRIVATE_FOLDER, "Private through its folder");
+         setValue(A_L.MSG_NO_TASKS, "No tasks yet.");
+         setValue(A_L.LABEL_EVENTS_TAB, "Events");
+         setValue(A_L.HELP_EVENTS_TAB, "What happened while she could not hear it (no node was connected). She is told these at the next connection, in this order. Delete one and she is never told it.");
+@@ -236,11 +230,5 @@
+         setValue(A_L.LABEL_TASK_TOOL, "Tool");
+         setValue(A_L.LABEL_TASK_DURATION, "Took");
+         setValue(A_L.LABEL_TASK_TOKENS, "tokens");
+-        setValue(A_L.LABEL_WORKSPACE_LIMITS, "Workspace of an assistant");
+-        setValue(A_L.LABEL_WORKSPACE_MAX_FILE, "Largest text file (KB)");
+-        setValue(A_L.LABEL_WORKSPACE_MAX_TOTAL, "All the files together (KB)");
+-        setValue(A_L.LABEL_WORKSPACE_MAX_FILES, "Number of files");
+-        setValue(A_L.LABEL_WORKSPACE_MAX_IMAGE, "Largest image (KB)");
+-        setValue(A_L.LABEL_WORKSPACE_MAX_ARCHIVE, "Largest zip file (KB)");
+     }
+ }
+--- a/joi-server/src/main/java/com/github/enerccio/joi/ui/dialogs/joi/JoiFilesPart.java
++++ /dev/null
+@@ -1,153 +0,0 @@
+-package com.github.enerccio.joi.ui.dialogs.joi;
+-
+-import com.flowingcode.vaadin.addons.fontawesome.FontAwesome.Solid;
+-import com.github.enerccio.joi.domain.model.impl.Joi;
+-import com.github.enerccio.joi.domain.service.JoiWorkspaceService;
+-import com.github.enerccio.joi.loc.A_L;
+-import com.github.enerccio.joi.loc.J_L;
+-import com.github.enerccio.joi.ui.JoiCssStyles;
+-import com.github.enerccio.llm.commons.CssStyles;
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualEntry;
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileSystem;
+-import com.github.enerccio.llm.commons.domain.service.agent.WorkspaceLimits;
+-import com.github.enerccio.llm.commons.loc.Localization;
+-import com.github.enerccio.llm.commons.ui.widgets.WorkspaceBrowser;
+-import com.github.enerccio.llm.commons.ui.widgets.Notification;
+-import com.github.enerccio.llm.commons.utils.UIUtils;
+-import com.vaadin.flow.component.Component;
+-import com.vaadin.flow.component.button.Button;
+-import com.vaadin.flow.component.button.ButtonVariant;
+-import com.vaadin.flow.component.html.Span;
+-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+-import org.springframework.beans.factory.annotation.Autowired;
+-import org.springframework.beans.factory.annotation.Configurable;
+-
+-import java.util.List;
+-
+-/**
+- * The Files tab: her workspace, the files she keeps between her turns and her tasks write into. The platform's
+- * {@link WorkspaceBrowser} on the same file system her functions use (the same limits, the same lock): browse, read, download,
+- * upload, create a folder, delete, clear. What the user puts here, she can read. Each row has a lock that marks the file or folder
+- * private (only her turns in privacy mode see it, {@link JoiWorkspaceService#setPrivate}).
+- */
+-@Configurable
+-public class JoiFilesPart implements JoiDialogPart {
+-
+-    @Autowired
+-    private Localization loc;
+-
+-    @Autowired
+-    private JoiWorkspaceService workspaceService;
+-
+-    private Joi joi;
+-    private WorkspaceBrowser browser;
+-    private boolean built;
+-
+-    @Override
+-    public J_L caption() {
+-        return J_L.LABEL_FILES;
+-    }
+-
+-    @Override
+-    public Component create() {
+-        Span hint = new Span(loc.getValue(A_L.HELP_FILES_TAB));
+-        hint.addClassName(CssStyles.HINT_TEXT);
+-        // a task may change the files while they are looked at: the file system has a lock, so the browser is never only to look at
+-        browser = new WorkspaceBrowser(new WorkspaceBrowser.Source() {
+-            @Override
+-            public VirtualFileSystem open() throws Exception {
+-                return workspaceService.open(joi);
+-            }
+-
+-            @Override
+-            public void clear() throws Exception {
+-                workspaceService.clear(joi);
+-            }
+-
+-            @Override
+-            public WorkspaceLimits limits() {
+-                try {
+-                    return workspaceService.limits();
+-                } catch (Exception e) {
+-                    return WorkspaceLimits.DEFAULT;
+-                }
+-            }
+-
+-            @Override
+-            public List<Component> actions(VirtualEntry entry, Runnable refresh) {
+-                return List.of(lockButton(entry));
+-            }
+-        }, () -> false);
+-        browser.setPhone(UIUtils.isPhone());
+-        // its content is built in load: the browser lists the files as it is built, and before load there is no assistant
+-        VerticalLayout layout = new VerticalLayout(hint, browser);
+-        layout.setSizeFull();
+-        layout.setPadding(false);
+-        layout.expand(browser);
+-        return layout;
+-    }
+-
+-    @Override
+-    public void load(Joi joi) {
+-        this.joi = joi;
+-        if (!built) {
+-            built = true;
+-            browser.create();
+-        } else {
+-            browser.refresh();
+-        }
+-    }
+-
+-    @Override
+-    public void shown() {
+-        if (built) {
+-            browser.refresh();
+-        }
+-    }
+-
+-    /** The lock of a row: shows whether the file or folder is private and switches its mark. */
+-    Button lockButton(VirtualEntry entry) {
+-        Button button = new Button();
+-        button.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+-        showLock(button, entry);
+-        button.addClickListener(event -> {
+-            try {
+-                workspaceService.setPrivate(joi, entry.path(), !workspaceService.isMarkedPrivate(joi, entry.path()));
+-            } catch (IllegalArgumentException e) {
+-                Notification.warning(e.getMessage());
+-                browser.refresh();
+-            } catch (Exception e) {
+-                UIUtils.internalServerError(loc, e);
+-            }
+-            showLock(button, entry);
+-        });
+-        return button;
+-    }
+-
+-    private void showLock(Button button, VirtualEntry entry) {
+-        boolean marked;
+-        boolean inherited;
+-        try {
+-            marked = workspaceService.isMarkedPrivate(joi, entry.path());
+-            inherited = !marked && workspaceService.isPrivate(joi, entry.path());
+-        } catch (Exception e) {
+-            UIUtils.internalServerError(loc, e);
+-            return;
+-        }
+-        var icon = (marked || inherited ? Solid.LOCK : Solid.LOCK_OPEN).create();
+-        if (marked || inherited) {
+-            icon.addClassName(JoiCssStyles.PRIVATE_LOCK);
+-        }
+-        button.setIcon(icon);
+-        String text = loc.getValue(inherited ? A_L.LABEL_FILE_PRIVATE_FOLDER : marked ? A_L.LABEL_FILE_MAKE_PUBLIC : A_L.LABEL_FILE_MAKE_PRIVATE);
+-        button.setTooltipText(text);
+-        button.setAriaLabel(text);
+-        // a mark of a folder above it is taken away there
+-        button.setEnabled(!inherited);
+-    }
+-
+-    /** The browser, for tests. */
+-    public WorkspaceBrowser getBrowser() {
+-        return browser;
+-    }
+-}
+--- a/joi-server/src/main/java/com/github/enerccio/joi/ui/main/AssistantTabs.java
++++ b/joi-server/src/main/java/com/github/enerccio/joi/ui/main/AssistantTabs.java
+@@ -9,7 +9,7 @@
+ import com.github.enerccio.joi.ui.tabs.CoreTab;
+ import com.github.enerccio.joi.ui.tabs.JoiDialogContributor;
+ import com.github.enerccio.joi.ui.settings.PhoneReturnField;
+-import com.github.enerccio.joi.ui.settings.WorkspaceLimitFields;
++import com.github.enerccio.joi.ui.settings.FileOfferFields;
+ import com.github.enerccio.joi.ui.tabs.SettingsFieldsContributor;
+ import com.github.enerccio.joi.ui.tabs.SettingsTabContributor;
+ import com.github.enerccio.joi.ui.tabs.TabPlace;
+@@ -20,7 +20,7 @@
+ /**
+  * The tabs the assistant adds to the core's, with their numbers among them ({@link CoreTab}): in her dialog her profiles with the nodes in
+  * them, her tasks, her upcoming events and the files of her workspace; in the administration and in User Settings the tools. And the fields
+- * it adds to the core's settings: the limits of the workspaces, the time a phone may be away.
++ * it adds to the core's settings: how long an offered file can be downloaded, the time a phone may be away.
+  */
+ public class AssistantTabs implements JoiDialogContributor, SettingsTabContributor, SettingsFieldsContributor {
+ 
+@@ -49,7 +49,7 @@
+ 
+     @Override
+     public AppFields appFields() {
+-        return new WorkspaceLimitFields();
++        return new FileOfferFields();
+     }
+ 
+     @Override
+--- /dev/null
++++ b/joi-server/src/main/java/com/github/enerccio/joi/ui/settings/FileOfferFields.java
+@@ -0,0 +1,46 @@
++package com.github.enerccio.joi.ui.settings;
++
++import com.github.enerccio.joi.domain.service.JoiAppSettingsService;
++import com.github.enerccio.joi.domain.settings.AssistantAppSettings;
++import com.github.enerccio.joi.loc.A_L;
++import com.github.enerccio.joi.ui.tabs.SettingsFieldsContributor;
++import com.github.enerccio.llm.commons.loc.Localization;
++import com.vaadin.flow.component.Component;
++import com.vaadin.flow.component.textfield.IntegerField;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.beans.factory.annotation.Configurable;
++
++import java.util.List;
++
++/** Administration → App settings: how long a file she offers can be downloaded ({@link AssistantAppSettings}). */
++@Configurable
++public class FileOfferFields implements SettingsFieldsContributor.AppFields {
++
++    @Autowired
++    private Localization loc;
++
++    @Autowired
++    private JoiAppSettingsService appSettingsService;
++
++    private IntegerField fileOfferHours;
++
++    @Override
++    public List<Component> create() {
++        fileOfferHours = new IntegerField(loc.getValue(A_L.LABEL_FILE_OFFER_HOURS));
++        fileOfferHours.setMin(0);
++        fileOfferHours.setStepButtonsVisible(true);
++        fileOfferHours.setWidth("20em");
++        fileOfferHours.setHelperText(loc.getValue(A_L.HELP_FILE_OFFER_HOURS));
++        return List.of(fileOfferHours);
++    }
++
++    @Override
++    public void refresh() throws Exception {
++        fileOfferHours.setValue(appSettingsService.part(AssistantAppSettings.class, AssistantAppSettings.DEFAULT).fileOfferHoursOrDefault());
++    }
++
++    @Override
++    public void save() throws Exception {
++        appSettingsService.savePart(new AssistantAppSettings(fileOfferHours.getValue() == null ? 0 : fileOfferHours.getValue()));
++    }
++}
+--- a/joi-server/src/main/java/com/github/enerccio/joi/ui/settings/WorkspaceLimitFields.java
++++ /dev/null
+@@ -1,99 +0,0 @@
+-package com.github.enerccio.joi.ui.settings;
+-
+-import com.github.enerccio.joi.domain.service.JoiAppSettingsService;
+-import com.github.enerccio.joi.domain.settings.AssistantAppSettings;
+-import com.github.enerccio.joi.loc.A_L;
+-import com.github.enerccio.joi.ui.tabs.SettingsFieldsContributor;
+-import com.github.enerccio.llm.commons.CssStyles;
+-import com.github.enerccio.llm.commons.domain.service.agent.WorkspaceLimits;
+-import com.github.enerccio.llm.commons.loc.Localization;
+-import com.vaadin.flow.component.Component;
+-import com.vaadin.flow.component.html.H4;
+-import com.vaadin.flow.component.html.Span;
+-import com.vaadin.flow.component.textfield.IntegerField;
+-import org.springframework.beans.factory.annotation.Autowired;
+-import org.springframework.beans.factory.annotation.Configurable;
+-
+-import java.util.List;
+-
+-/** Administration → App settings: the limits of the assistants' workspaces and how long a file she offers can be downloaded ({@link AssistantAppSettings}). */
+-@Configurable
+-public class WorkspaceLimitFields implements SettingsFieldsContributor.AppFields {
+-
+-    @Autowired
+-    private Localization loc;
+-
+-    @Autowired
+-    private JoiAppSettingsService appSettingsService;
+-
+-    private IntegerField maxFileKb;
+-    private IntegerField maxTotalKb;
+-    private IntegerField maxFiles;
+-    private IntegerField maxImageKb;
+-    private IntegerField maxArchiveKb;
+-    private IntegerField fileOfferHours;
+-
+-    @Override
+-    public List<Component> create() {
+-        H4 title = new H4(loc.getValue(A_L.LABEL_WORKSPACE_LIMITS));
+-        Span help = new Span(loc.getValue(A_L.HELP_WORKSPACE_LIMITS));
+-        help.addClassName(CssStyles.HINT_TEXT);
+-        maxFileKb = limit(A_L.LABEL_WORKSPACE_MAX_FILE);
+-        maxTotalKb = limit(A_L.LABEL_WORKSPACE_MAX_TOTAL);
+-        maxFiles = limit(A_L.LABEL_WORKSPACE_MAX_FILES);
+-        maxImageKb = limit(A_L.LABEL_WORKSPACE_MAX_IMAGE);
+-        maxArchiveKb = limit(A_L.LABEL_WORKSPACE_MAX_ARCHIVE);
+-        fileOfferHours = limit(A_L.LABEL_FILE_OFFER_HOURS);
+-        fileOfferHours.setHelperText(loc.getValue(A_L.HELP_FILE_OFFER_HOURS));
+-        return List.of(title, help, maxFileKb, maxTotalKb, maxFiles, maxImageKb, maxArchiveKb, fileOfferHours);
+-    }
+-
+-    private IntegerField limit(A_L label) {
+-        IntegerField field = new IntegerField(loc.getValue(label));
+-        field.setMin(0);
+-        field.setStepButtonsVisible(true);
+-        field.setWidth("20em");
+-        return field;
+-    }
+-
+-    /** Shows the limits as they are now (the defaults for what was never set). */
+-    @Override
+-    public void refresh() throws Exception {
+-        AssistantAppSettings stored = appSettingsService.part(AssistantAppSettings.class, AssistantAppSettings.DEFAULT);
+-        WorkspaceLimits limits = stored.workspaceLimits();
+-        maxFileKb.setValue(kilobytes(limits.maxFileBytes()));
+-        maxTotalKb.setValue(kilobytes(limits.maxTotalBytes()));
+-        maxFiles.setValue(limits.maxFiles());
+-        maxImageKb.setValue(kilobytes(limits.maxImageBytes()));
+-        maxArchiveKb.setValue(kilobytes(limits.maxArchiveBytes()));
+-        fileOfferHours.setValue(stored.fileOfferHoursOrDefault());
+-    }
+-
+-    @Override
+-    public void save() throws Exception {
+-        appSettingsService.savePart(new AssistantAppSettings(bytes(maxFileKb), bytes(maxTotalKb), number(maxFiles), bytes(maxImageKb),
+-                bytes(maxArchiveKb), number(fileOfferHours)));
+-    }
+-
+-    private static int kilobytes(long bytes) {
+-        return (int) Math.min(Integer.MAX_VALUE, bytes / 1024);
+-    }
+-
+-    private static long bytes(IntegerField field) {
+-        return field.getValue() == null ? 0 : field.getValue() * 1024L;
+-    }
+-
+-    private static int number(IntegerField field) {
+-        return field.getValue() == null ? 0 : field.getValue();
+-    }
+-
+-    // for tests
+-
+-    public IntegerField getMaxFileKb() {
+-        return maxFileKb;
+-    }
+-
+-    public IntegerField getMaxFiles() {
+-        return maxFiles;
+-    }
+-}
+--- a/joi-server/src/main/resources/META-INF/spring/services-config.xml
++++ b/joi-server/src/main/resources/META-INF/spring/services-config.xml
+@@ -94,9 +94,9 @@
+     <bean class="com.github.enerccio.joi.domain.chat.DirectWebTools" />
+     <bean class="com.github.enerccio.joi.domain.chat.WebResultTools" />
+ 
+-    <!-- the workspace of an assistant (her own files; her tasks write there too) and her functions to it: the platform's file functions, offer one to the clipboard of a node -->
+-    <bean class="com.github.enerccio.joi.domain.service.impl.JoiWorkspaceServiceImpl" />
+-    <bean class="com.github.enerccio.joi.domain.chat.WorkspaceTools" />
++    <!-- a file of her workspace offered on a node, and how much of a document there is read -->
++    <bean class="com.github.enerccio.joi.domain.chat.FileOfferFunctions" />
++    <bean class="com.github.enerccio.joi.domain.web.PageDocumentLimit" />
+ 
+     <!-- the files she offered to the user's devices (offer_file), downloaded by the node until they expire -->
+     <bean class="com.github.enerccio.joi.domain.node.FileOffers" />
+--- a/joi-server/src/test/java/com/github/enerccio/joi/domain/chat/WebTasksTest.java
++++ b/joi-server/src/test/java/com/github/enerccio/joi/domain/chat/WebTasksTest.java
+@@ -30,7 +30,7 @@
+ import com.github.enerccio.llm.commons.test.PlatformTestBase;
+ import com.github.enerccio.llm.commons.test.llm.MockLLMResponse;
+ import com.google.gson.JsonObject;
+-import com.github.enerccio.joi.domain.settings.AssistantAppSettings;
++import com.github.enerccio.joi.domain.settings.WorkspaceSettings;
+ import com.github.enerccio.joi.domain.settings.JoiAppSettings;
+ import org.junit.jupiter.api.AfterEach;
+ import org.junit.jupiter.api.BeforeEach;
+@@ -102,7 +102,7 @@
+     void tearDown() throws Exception {
+         loginAdmin();
+         appSettings.save(JoiAppSettings.DEFAULT);
+-        appSettings.savePart(AssistantAppSettings.DEFAULT);
++        appSettings.savePart(WorkspaceSettings.DEFAULT);
+         for (ToolMetadata left : metadataService.findAll(ToolScope.APP, null)) {
+             metadataService.delete(left, true);
+         }
+@@ -278,7 +278,7 @@
+             searchIn(config(0, searxng("home", web.url())));
+             permission(ServerTool.WEB_SEARCH, ToolPermission.ALLOW);
+             loginAdmin();
+-            appSettings.savePart(AssistantAppSettings.DEFAULT.withWorkspaceLimits(new com.github.enerccio.llm.commons.domain.service.agent.WorkspaceLimits(1024, 4096, 1)));
++            appSettings.savePart(WorkspaceSettings.of(new com.github.enerccio.llm.commons.domain.service.agent.WorkspaceLimits(1024, 4096, 1)));
+             loginAs(me);
+             llm.enqueue(MockLLMResponse.toolCall("web_search", "{\"question\":\"two files\"}"), MockLLMResponse.text("Working."),
+                     MockLLMResponse.toolCall("write_file", "{\"path\":\"/a.txt\",\"content\":\"one\"}"),
+@@ -545,7 +545,7 @@
+         try (FakeWebSupport.Web web = FakeWebSupport.startFile("text/csv", big, null)) {
+             pagesAllowingLocal(new PageConfig(PageSourceType.DIRECT, null, false, null, 5, 0, true, 1, "csv", 0));
+             loginAdmin();
+-            appSettings.savePart(AssistantAppSettings.DEFAULT.withWorkspaceLimits(new com.github.enerccio.llm.commons.domain.service.agent.WorkspaceLimits(
++            appSettings.savePart(WorkspaceSettings.of(new com.github.enerccio.llm.commons.domain.service.agent.WorkspaceLimits(
+                     1024 * 1024, 10L * 1024 * 1024, 100)));
+             loginAs(me);
+             String page = web.url() + "/big.csv";
+--- a/joi-server/src/test/java/com/github/enerccio/joi/domain/service/AppSettingsPartsTest.java
++++ b/joi-server/src/test/java/com/github/enerccio/joi/domain/service/AppSettingsPartsTest.java
+@@ -26,7 +26,7 @@
+     private static final String STORED = """
+             {"usersMayUseLocalServers": true, "workspaceMaxFileBytes": 8192, "workspaceMaxTotalBytes": 65536, "workspaceMaxFiles": 12,
+              "workspaceMaxImageBytes": 4096, "workspaceMaxArchiveBytes": 16384, "fileOfferHours": 48, "somethingElse": "kept"}""";
+-    private static final AssistantAppSettings ASSISTANT = new AssistantAppSettings(8192, 65536, 12, 4096, 16384, 48);
++    private static final AssistantAppSettings ASSISTANT = new AssistantAppSettings(48);
+ 
+     @Autowired
+     private SettingService settingService;
+@@ -75,9 +75,9 @@
+         assertThat(assistant()).isEqualTo(ASSISTANT);
+ 
+         appSettings.save(new JoiAppSettings(true));
+-        appSettings.savePart(new AssistantAppSettings(8192, 65536, 13, 4096, 16384, 48));
++        appSettings.savePart(new AssistantAppSettings(49));
+         JsonObject expected = JsonParser.parseString(STORED).getAsJsonObject();
+-        expected.addProperty("workspaceMaxFiles", 13);
++        expected.addProperty("fileOfferHours", 49);
+         assertThat(stored()).isEqualTo(expected);
+     }
+ 
+--- a/joi-server/src/test/java/com/github/enerccio/joi/domain/workspace/AssistantWorkspaceTest.java
++++ /dev/null
+@@ -1,292 +0,0 @@
+-package com.github.enerccio.joi.domain.workspace;
+-
+-import com.github.enerccio.joi.domain.model.impl.Joi;
+-import com.github.enerccio.joi.domain.service.JoiAppSettingsService;
+-import com.github.enerccio.joi.domain.service.JoiService;
+-import com.github.enerccio.joi.domain.service.JoiWorkspaceService;
+-import com.github.enerccio.joi.domain.settings.AssistantAppSettings;
+-import com.github.enerccio.joi.ui.settings.AppSettingsPanel;
+-import com.github.enerccio.joi.ui.settings.WorkspaceLimitFields;
+-import com.github.enerccio.llm.commons.test.PlatformTestBase;
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileSystem;
+-import com.github.enerccio.llm.commons.domain.service.agent.VirtualPath;
+-import com.github.enerccio.llm.commons.domain.service.agent.WorkspaceLimits;
+-import com.github.enerccio.llm.commons.domain.service.function.FunctionDefinition;
+-import com.github.enerccio.llm.commons.domain.service.function.FunctionSet;
+-import com.vaadin.flow.component.UI;
+-import org.junit.jupiter.api.AfterEach;
+-import org.junit.jupiter.api.BeforeEach;
+-import org.junit.jupiter.api.Test;
+-import org.springframework.beans.factory.annotation.Autowired;
+-
+-import java.util.List;
+-import java.util.concurrent.TimeUnit;
+-
+-import static org.assertj.core.api.Assertions.assertThat;
+-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+-
+-/** The workspace of an assistant: her own files, the administrator's limits, the file functions of her turns and her tasks. */
+-class AssistantWorkspaceTest extends PlatformTestBase {
+-
+-    @Autowired
+-    private JoiWorkspaceService workspaceService;
+-    @Autowired
+-    private JoiAppSettingsService appSettings;
+-    @Autowired
+-    private JoiService joiService;
+-    @Autowired
+-    private com.github.enerccio.llm.commons.Configuration configuration;
+-
+-    private Joi mira;
+-    private UI ui;
+-
+-    @BeforeEach
+-    void setUp() throws Exception {
+-        ui = new UI();
+-        UI.setCurrent(ui);
+-        loginAdmin();
+-        appSettings.savePart(AssistantAppSettings.DEFAULT);
+-        mira = joiService.create("Mira");
+-    }
+-
+-    @AfterEach
+-    void tearDown() throws Exception {
+-        loginAdmin();
+-        appSettings.savePart(AssistantAppSettings.DEFAULT);
+-        UI.setCurrent(null);
+-        ui = null;
+-    }
+-
+-    private static void write(VirtualFileSystem files, String path, String text) {
+-        files.writeText(files.parse(path), text, false);
+-    }
+-
+-    private static String call(FunctionSet tools, String function, String arguments) throws Exception {
+-        return tools.call(function, arguments, Runnable::run, () -> false).get(10, TimeUnit.SECONDS);
+-    }
+-
+-    @Test
+-    void eachAssistantHasAWorkspaceOfHerOwn() throws Exception {
+-        Joi noor = joiService.create("Noor");
+-        write(workspaceService.open(mira), "/notes.md", "Mira's notes");
+-
+-        VirtualFileSystem hers = workspaceService.open(mira);
+-        assertThat(hers.readText(hers.parse("/notes.md"))).isEqualTo("Mira's notes");
+-        assertThat(workspaceService.open(noor).list(VirtualPath.ROOT)).isEmpty();
+-    }
+-
+-    @Test
+-    void theFileFunctionsAreTheAgentsWithoutTheOnesForCommandResults() throws Exception {
+-        List<String> names = workspaceService.fileTools(mira, JoiWorkspaceService.Access.ALL).getDefinitions().stream().map(FunctionDefinition::getName).toList();
+-        assertThat(names).contains("list_files", "read_file", "write_file", "append_file", "replace_in_file", "grep_files", "move_file",
+-                "copy_file", "unzip_file", "merge_files", "delete_file").doesNotContain("list_command_results", "save_command_result");
+-    }
+-
+-    @Test
+-    void theFunctionsWorkOnHerWorkspace() throws Exception {
+-        FunctionSet tools = workspaceService.fileTools(mira, JoiWorkspaceService.Access.ALL);
+-        call(tools, "write_file", "{\"path\":\"/plans/trip.md\",\"content\":\"Go to the sea.\"}");
+-        assertThat(call(tools, "read_file", "{\"path\":\"/plans/trip.md\"}")).contains("Go to the sea.");
+-        assertThat(call(tools, "list_files", "{\"recursive\":true}")).contains("trip.md");
+-        VirtualFileSystem files = workspaceService.open(mira);
+-        assertThat(files.readText(files.parse("/plans/trip.md"))).isEqualTo("Go to the sea.");
+-        call(tools, "delete_file", "{\"path\":\"/plans\",\"recursive\":true}");
+-        assertThat(workspaceService.open(mira).list(VirtualPath.ROOT)).isEmpty();
+-    }
+-
+-    @Test
+-    void theLimitsAreTheAdministratorsAndHoldForTheFunctions() throws Exception {
+-        assertThat(workspaceService.limits()).isEqualTo(WorkspaceLimits.DEFAULT);
+-        appSettings.savePart(AssistantAppSettings.DEFAULT.withWorkspaceLimits(new WorkspaceLimits(16, 64, 2)));
+-        assertThat(workspaceService.limits().maxFileBytes()).isEqualTo(16);
+-
+-        FunctionSet tools = workspaceService.fileTools(mira, JoiWorkspaceService.Access.ALL);
+-        call(tools, "write_file", "{\"path\":\"/small.txt\",\"content\":\"tiny\"}");
+-        // a file over the limit, and a third file over the number, are refused with a reason
+-        assertThatThrownBy(() -> call(tools, "write_file", "{\"path\":\"/big.txt\",\"content\":\"" + "x".repeat(40) + "\"}"))
+-                .hasStackTraceContaining("limit of a file");
+-        call(tools, "write_file", "{\"path\":\"/second.txt\",\"content\":\"tiny\"}");
+-        assertThatThrownBy(() -> call(tools, "write_file", "{\"path\":\"/third.txt\",\"content\":\"tiny\"}")).isNotNull();
+-        assertThat(workspaceService.open(mira).list(VirtualPath.ROOT)).hasSize(2);
+-    }
+-
+-    @Test
+-    void whatTheAdministratorLeftOutIsTheDefault() {
+-        assertThat(AssistantAppSettings.DEFAULT.workspaceLimits()).isEqualTo(WorkspaceLimits.DEFAULT);
+-        WorkspaceLimits partly = new AssistantAppSettings(0, 0, 7, 0, 0, 0).workspaceLimits();
+-        assertThat(partly.maxFiles()).isEqualTo(7);
+-        assertThat(partly.maxFileBytes()).isEqualTo(WorkspaceLimits.DEFAULT.maxFileBytes());
+-    }
+-
+-    @Test
+-    void anotherUsersAssistantHasNoWorkspaceForMe() throws Exception {
+-        Joi mine = mira;
+-        loginAs(createUser());
+-        assertThatThrownBy(() -> workspaceService.open(mine)).isInstanceOf(IllegalArgumentException.class);
+-    }
+-
+-    @Test
+-    void theAdministratorSetsTheLimitsInTheAppSettings() throws Exception {
+-        AppSettingsPanel panel = new AppSettingsPanel();
+-        panel.create();
+-        WorkspaceLimitFields limitFields = (WorkspaceLimitFields) panel.getAdded().getFirst();
+-        assertThat(limitFields.getMaxFiles().getValue()).isEqualTo(WorkspaceLimits.DEFAULT.maxFiles());
+-        limitFields.getMaxFiles().setValue(12);
+-        limitFields.getMaxFileKb().setValue(8);
+-        panel.save();
+-
+-        WorkspaceLimits limits = workspaceService.limits();
+-        assertThat(limits.maxFiles()).isEqualTo(12);
+-        assertThat(limits.maxFileBytes()).isEqualTo(8 * 1024);
+-        assertThat(limits.maxTotalBytes()).isEqualTo(WorkspaceLimits.DEFAULT.maxTotalBytes());
+-    }
+-    // ---------------------------------------------------------------------------------------------------------------
+-    // private files
+-    // ---------------------------------------------------------------------------------------------------------------
+-
+-    private static VirtualPath path(String text) {
+-        return VirtualPath.parse(text);
+-    }
+-
+-    @Test
+-    void aModelOutsideAPrivateTurnDoesNotSeeHerPrivateFiles() throws Exception {
+-        VirtualFileSystem all = workspaceService.open(mira);
+-        write(all, "/notes/shopping.md", "milk");
+-        write(all, "/notes/diagnosis.md", "the secret diagnosis");
+-        write(all, "/diary/day1.md", "dear diary, the secret");
+-        workspaceService.setPrivate(mira, path("/notes/diagnosis.md"), true);
+-        workspaceService.setPrivate(mira, path("/diary"), true);
+-
+-        FunctionSet tools = workspaceService.fileTools(mira, JoiWorkspaceService.Access.PUBLIC);
+-        assertThat(call(tools, "list_files", "{\"recursive\":true}")).contains("shopping.md").doesNotContain("diagnosis").doesNotContain("diary");
+-        assertThat(call(tools, "grep_files", "{\"pattern\":\"secret\"}")).doesNotContain("diagnosis").doesNotContain("diary");
+-        assertThatThrownBy(() -> call(tools, "read_file", "{\"path\":\"/notes/diagnosis.md\"}")).hasStackTraceContaining("no file");
+-        assertThatThrownBy(() -> call(tools, "read_file", "{\"path\":\"/diary/day1.md\"}")).isNotNull();
+-        // nor through a copy of its text, nor over it
+-        assertThatThrownBy(() -> call(tools, "write_file", "{\"path\":\"/leak.md\",\"content\":\"@file:/notes/diagnosis.md\"}")).isNotNull();
+-        assertThatThrownBy(() -> call(tools, "write_file", "{\"path\":\"/notes/diagnosis.md\",\"content\":\"gone\"}")).isNotNull();
+-        assertThatThrownBy(() -> call(tools, "delete_file", "{\"path\":\"/notes\",\"recursive\":true}")).isNotNull();
+-        assertThatThrownBy(() -> call(tools, "copy_file", "{\"from\":\"/notes\",\"to\":\"/copy\"}")).isNotNull();
+-        assertThat(all.stat(path("/leak.md"))).isNull();
+-        assertThat(all.readText(path("/notes/diagnosis.md"))).isEqualTo("the secret diagnosis");
+-
+-        // a private model in privacy mode sees everything
+-        FunctionSet own = workspaceService.fileTools(mira, JoiWorkspaceService.Access.PRIVATE_TURN);
+-        assertThat(call(own, "read_file", "{\"path\":\"/notes/diagnosis.md\"}")).contains("the secret diagnosis");
+-        assertThat(call(own, "list_files", "{\"recursive\":true}")).contains("diagnosis.md").contains("day1.md");
+-    }
+-
+-    @Test
+-    void theAccessOfAModel() {
+-        com.github.enerccio.llm.commons.domain.model.impl.OpenAICompatible external = new com.github.enerccio.llm.commons.domain.model.impl.OpenAICompatible();
+-        com.github.enerccio.llm.commons.domain.model.impl.OpenAICompatible local = new com.github.enerccio.llm.commons.domain.model.impl.OpenAICompatible();
+-        com.github.enerccio.joi.domain.components.PrivateModel.set(local, true);
+-
+-        assertThat(JoiWorkspaceService.Access.of(external, false)).isEqualTo(JoiWorkspaceService.Access.PUBLIC);
+-        assertThat(JoiWorkspaceService.Access.of(external, true)).isEqualTo(JoiWorkspaceService.Access.PUBLIC);
+-        assertThat(JoiWorkspaceService.Access.of(null, false)).isEqualTo(JoiWorkspaceService.Access.PUBLIC);
+-        assertThat(JoiWorkspaceService.Access.of(local, false)).as("a private model outside privacy mode").isEqualTo(JoiWorkspaceService.Access.PUBLIC);
+-        assertThat(JoiWorkspaceService.Access.of(local, true)).isEqualTo(JoiWorkspaceService.Access.PRIVATE_TURN);
+-    }
+-
+-    @Test
+-    void theMarksFollowTheFiles() throws Exception {
+-        VirtualFileSystem all = workspaceService.open(mira);
+-        write(all, "/a.md", "a");
+-        write(all, "/vault/b.md", "b");
+-        workspaceService.setPrivate(mira, path("/a.md"), true);
+-        workspaceService.setPrivate(mira, path("/vault"), true);
+-
+-        FunctionSet own = workspaceService.fileTools(mira, JoiWorkspaceService.Access.ALL);
+-        call(own, "move_file", "{\"from\":\"/a.md\",\"to\":\"/moved/A.md\"}");
+-        call(own, "copy_file", "{\"from\":\"/moved/A.md\",\"to\":\"/copy.md\"}");
+-        // private through its folder: the copy outside it is private too
+-        call(own, "copy_file", "{\"from\":\"/vault/b.md\",\"to\":\"/b-copy.md\"}");
+-        call(own, "write_file", "{\"path\":\"/plain.md\",\"content\":\"plain\"}");
+-
+-        assertThat(workspaceService.isPrivate(mira, path("/a.md"))).isFalse();
+-        assertThat(workspaceService.isPrivate(mira, path("/moved/a.md"))).as("one name in any case").isTrue();
+-        assertThat(workspaceService.isPrivate(mira, path("/copy.md"))).isTrue();
+-        assertThat(workspaceService.isPrivate(mira, path("/b-copy.md"))).isTrue();
+-        assertThat(workspaceService.isPrivate(mira, path("/vault/b.md"))).isTrue();
+-        assertThat(workspaceService.isMarkedPrivate(mira, path("/vault/b.md"))).as("through its folder").isFalse();
+-        assertThat(workspaceService.isPrivate(mira, path("/plain.md"))).isFalse();
+-
+-        // a delete takes the mark away: a new file of that name is not private
+-        call(own, "delete_file", "{\"path\":\"/copy.md\"}");
+-        write(all, "/copy.md", "new");
+-        assertThat(workspaceService.isPrivate(mira, path("/copy.md"))).isFalse();
+-
+-        // the marks are kept on the disk, outside the workspace
+-        assertThat(workspaceService.privatePaths(mira)).extracting(VirtualPath::toString).containsExactlyInAnyOrder("/b-copy.md", "/moved/a.md", "/vault");
+-        assertThat(all.list(VirtualPath.ROOT)).extracting(e -> e.path().getName()).doesNotContain(mira.getUuid() + ".private.json");
+-
+-        workspaceService.clear(mira);
+-        assertThat(workspaceService.privatePaths(mira)).isEmpty();
+-    }
+-
+-    @Test
+-    void whatSheWritesInPrivacyModeIsPrivate() throws Exception {
+-        FunctionSet turn = workspaceService.fileTools(mira, JoiWorkspaceService.Access.PRIVATE_TURN);
+-        call(turn, "write_file", "{\"path\":\"/health/notes.md\",\"content\":\"private words\"}");
+-
+-        assertThat(workspaceService.isPrivate(mira, path("/health/notes.md"))).isTrue();
+-        assertThat(workspaceService.open(mira, JoiWorkspaceService.Access.PUBLIC).stat(path("/health/notes.md"))).isNull();
+-    }
+-
+-    @Test
+-    void onlyWhatIsThereIsMarked() {
+-        assertThatThrownBy(() -> workspaceService.setPrivate(mira, path("/nothing.md"), true)).isInstanceOf(IllegalArgumentException.class);
+-    }
+-
+-    @Test
+-    void herPdfsAreReadAsTextOnceAndTheTextGoesWithTheFile() throws Exception {
+-        Joi joi = joiService.create("Pia");
+-        var files = workspaceService.open(joi);
+-        java.nio.file.Path source = java.nio.file.Files.write(java.nio.file.Files.createTempFile("doc", ".pdf"),
+-                com.github.enerccio.joi.domain.web.FakeWebSupport.pdf("First page", "The dragon sleeps"));
+-        files.writeFile(files.parse("/docs/tale.pdf"), source, 1_000_000);
+-        java.nio.file.Files.delete(source);
+-
+-        String text = files.readText(files.parse("/docs/tale.pdf"));
+-        assertThat(text).startsWith("--- page 1 of 2 ---").contains("The dragon sleeps");
+-        java.nio.file.Path cache = configuration.getDataFolder().toPath().resolve("joi-documents").resolve(joi.getUuid()).resolve("docs").resolve("tale.pdf");
+-        java.nio.file.Path kept;
+-        try (var list = java.nio.file.Files.list(cache)) {
+-            kept = list.filter(p -> p.toString().endsWith(".txt")).findFirst().orElseThrow();
+-        }
+-        java.nio.file.attribute.FileTime made = java.nio.file.Files.getLastModifiedTime(kept);
+-        Thread.sleep(20);
+-        // read again: the kept text, not converted again
+-        assertThat(workspaceService.open(joi).readText(files.parse("/docs/tale.pdf"))).isEqualTo(text);
+-        assertThat(java.nio.file.Files.getLastModifiedTime(kept)).isEqualTo(made);
+-        // her file functions read and search it
+-        var tools = new com.github.enerccio.llm.commons.domain.service.agent.AgentFileToolsImpl(workspaceService.open(joi));
+-        String[] found = new String[1];
+-        tools.grepFiles(new com.github.enerccio.llm.commons.domain.service.function.FunctionContinuation<>() {
+-            @Override
+-            public void complete(String result) {
+-                found[0] = result;
+-            }
+-
+-            @Override
+-            public void fail(String message) {
+-                found[0] = "FAILED " + message;
+-            }
+-
+-            @Override
+-            public void fail(Throwable error) {
+-                found[0] = "FAILED " + error;
+-            }
+-
+-            @Override
+-            public boolean isCancelled() {
+-                return false;
+-            }
+-        }, "dragon", "/", false, false, null);
+-        assertThat(found[0]).contains("/docs/tale.pdf").contains("The dragon sleeps");
+-        // the file deleted: its text too
+-        files.delete(files.parse("/docs/tale.pdf"), false);
+-        assertThat(cache).doesNotExist();
+-    }
+-}
+--- a/joi-server/src/test/java/com/github/enerccio/joi/ui/workspace/parts/PromptTemplatesTest.java
++++ b/joi-server/src/test/java/com/github/enerccio/joi/ui/workspace/parts/PromptTemplatesTest.java
+@@ -48,6 +48,7 @@
+         TEMPLATES.put("extensionEvent", "Extension reports (the event when an extension tells her something, such as an alert she set)");
+         TEMPLATES.put("alertEvent", "Alerts (the event when an alert she set goes off: her note and what her function answered)");
+         TEMPLATES.put("deliveryLostNote", "A reply cut off (the note before the next message when a device lost its connection while her reply was delivered)");
++        TEMPLATES.put("sentFilesNote", "Files with a message (the note after the words of a message the user sent files with)");
+     }
+ 
+     PromptTemplatesTest() {
+--- a/joi-server/pom.xml
++++ b/joi-server/pom.xml
+@@ -57,19 +57,6 @@
+       <artifactId>joi-protocol</artifactId>
+     </dependency>
+ 
+-    <!-- the text of PDFs: a document in her workspace or at a link, converted page by page into a file (Apache 2.0) -->
+-    <dependency>
+-      <groupId>org.apache.pdfbox</groupId>
+-      <artifactId>pdfbox</artifactId>
+-      <version>3.0.8</version>
+-      <exclusions>
+-        <!-- Spring's spring-jcl gives the same API, as the platform does for its other libraries -->
+-        <exclusion>
+-          <groupId>commons-logging</groupId>
+-          <artifactId>commons-logging</artifactId>
+-        </exclusion>
+-      </exclusions>
+-    </dependency>
+ 
+     <!-- the QR code of the screen that pairs a phone (Pair a phone); Apache 2.0, no dependencies -->
+     <dependency>

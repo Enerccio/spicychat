@@ -38,6 +38,10 @@ public final class SpicyCssStyles {
     public static final String TALK_BUBBLE = "spicy-talk-bubble";
     public static final String TALK_ICON = "spicy-talk-icon";
     public static final String TALK_FOOT = "spicy-talk-foot";
+    public static final String TALK_FILES = "spicy-talk-files";
+    public static final String TALK_FILE = "spicy-talk-file";
+    public static final String TALK_FILE_GONE = "spicy-talk-file-gone";
+    public static final String SIDE_FILES = "spicy-side-files";
     public static final String TALK_NOTE = "spicy-talk-note";
     public static final String TALK_TYPING = "spicy-talk-typing";
     public static final String PERSONA_INFO = "spicy-persona-info";

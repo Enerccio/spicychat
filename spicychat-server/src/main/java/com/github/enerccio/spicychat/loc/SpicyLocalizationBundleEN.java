@@ -40,7 +40,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_CARD, "Persona");
         setValue(S_L.LABEL_CHATS, "Personas");
         setValue(S_L.LABEL_CHAT_AS, "Chat as %s");
-        setValue(S_L.LABEL_CHAT_SIDE, "Persona, memories and summaries");
+        setValue(S_L.LABEL_CHAT_SIDE, "Persona, memories, summaries and files");
         setValue(S_L.LABEL_CONTINUE_DRAFT, "Continue a draft");
         setValue(S_L.LABEL_CREATE_PERSONA, "Create persona");
         setValue(S_L.LABEL_DELETE_GROUP, "Delete group");
@@ -78,6 +78,10 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_REWORK_TITLE, "Rework %s");
         setValue(S_L.LABEL_REWRITE_FIELD, "Write this again");
         setValue(S_L.LABEL_REWRITE_TITLE, "Write again: %s");
+        setValue(S_L.LABEL_ATTACH_FILE, "Attach files");
+        setValue(S_L.LABEL_FILE_GONE, "The file is no longer there");
+        setValue(S_L.MSG_FILE_FAILED, "The file cannot be sent: %s");
+        setValue(S_L.MSG_FILES_FULL, "At most %d files go with a message");
         setValue(S_L.LABEL_ROLL_BACK, "Roll back to here");
         setValue(S_L.LABEL_SEARCH_PERSONAS, "Search groups and personas");
         setValue(S_L.LABEL_TAKE_WORLD_TIME, "Count the days of the story as there");
@@ -145,9 +149,9 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.MSG_CONFIRM_DELETE_GROUP, "Delete the group %s?");
         setValue(S_L.MSG_CONFIRM_DELETE_GROUP_CONTENT, "Delete the group with everything in it? Personas: %d, groups: %d. Their chats and memories are deleted too.");
         setValue(S_L.MSG_CONFIRM_DELETE_PERSONA, "Delete %s, with all chats and memories?");
-        setValue(S_L.MSG_CONFIRM_DELETE_PROFILE, "Delete this profile, with all its chats and what the personas remember of it?");
+        setValue(S_L.MSG_CONFIRM_DELETE_PROFILE, "Delete this profile, with all its chats, the files in them and what the personas remember of it?");
         setValue(S_L.MSG_CONFIRM_DISCARD_DRAFT, "Discard this draft?");
-        setValue(S_L.MSG_CONFIRM_ROLL_BACK, "Take back everything after this message? Exchanges: %d. The persona forgets them, with the memories and summaries made of them.");
+        setValue(S_L.MSG_CONFIRM_ROLL_BACK, "Take back everything after this message? Exchanges: %d. The persona forgets them, with the memories, summaries and files that came with them.");
         setValue(S_L.MSG_COPY_OF, "Copy of %s");
         setValue(S_L.MSG_GROUP_CONTENT, "%s has something in it. Personas: %d, groups: %d.");
         setValue(S_L.MSG_GROUP_COUNT, "Personas: %d · Groups: %d");
