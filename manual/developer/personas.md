@@ -36,7 +36,7 @@ memories made in them. It throws an `IllegalStateException` while she answers. E
 `SpicyTabs` contributes them to the core's workspace, the dialog of a persona, and User Settings. `SpicyFeatures.hiddenTabs` hides the core's pages they replace.
 
 - `PersonasPart`: a `TabDock` with `BrowseView` and a `ChatView` or `GroupChatView` per open chat. Its state has the layout, the open chats and the group.
-- `TalkView`: what `ChatView` and `GroupChatView` have alike: the bubbles, the row to write in with its uploads, the panel.
+- `TalkView`: what `ChatView` and `GroupChatView` have alike: the bubbles, the row to write in with its uploads, the panel in a `SplitLayout` whose position the browser keeps. In a narrow tab the panel lies over the chat.
 - `ChatView`: follows the conversation through `ChatService.Feed` from its attach to its detach, and draws the pieces of a reply every 100 ms.
 - `Picture`, `PictureField`: pictures are resources of the user (`PictureService`). An upload has no owner until the entity is saved and is swept after an hour without one.
 

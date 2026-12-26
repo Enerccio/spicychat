@@ -29,9 +29,11 @@ public final class SpicyCssStyles {
     public static final String CHAT_VIEW = "spicy-chat-view";
     public static final String CHAT_HEAD = "spicy-chat-head";
     public static final String CHAT_HEAD_NAME = "spicy-chat-head-name";
+    public static final String CHAT_HEAD_TOOLS = "spicy-chat-head-tools";
     public static final String CHAT_HEAD_PEOPLE = "spicy-chat-head-people";
     public static final String CHAT_BODY = "spicy-chat-body";
     public static final String CHAT_MAIN = "spicy-chat-main";
+    public static final String CHAT_BODY_SIDE = "spicy-chat-body-side";
     public static final String CHAT_SIDE = "spicy-chat-side";
     public static final String TALK = "spicy-talk";
     public static final String TALK_ROW = "spicy-talk-row";
@@ -54,6 +56,7 @@ public final class SpicyCssStyles {
     public static final String TALK_FILES = "spicy-talk-files";
     public static final String TALK_FILE = "spicy-talk-file";
     public static final String TALK_FILE_GONE = "spicy-talk-file-gone";
+    public static final String SIDE_MEMORIES = "spicy-side-memories";
     public static final String SIDE_FILES = "spicy-side-files";
     public static final String TALK_NOTE = "spicy-talk-note";
     public static final String TALK_TYPING = "spicy-talk-typing";

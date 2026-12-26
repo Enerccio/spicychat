@@ -433,7 +433,9 @@ class PagesTest extends PlatformTestBase {
         assertThat(text(view)).contains("The bar is closed, ").doesNotContain("first-message", "spicy-talk-mine");
         // not on a page: a grid that is needs a session, which a test has none of
         ChatView loose = new ChatView(mira, view.getChat(), null);
+        assertThat(loose.getElement().getOuterHTML()).doesNotContain("spicy-chat-body-side");
         loose.toggleSideForTest();
+        assertThat(loose.getElement().getOuterHTML()).as("the divider").contains("spicy-chat-body-side");
         assertThat(text(loose)).contains("Mira runs the bar.").contains("Memories").contains("Summaries").contains("Files");
         view.undoForTest();
         assertThat(view.getShown()).as("her first message stays").hasSize(1);

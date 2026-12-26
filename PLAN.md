@@ -228,7 +228,7 @@ A button of a private chat with a persona that has a 3D body: the core's viewer 
 - **Web, browsing:** a grid of tiles, one level of the group tree at a time, with a path above it to go back up, search and unread marks.
   - A **group** is a tile: its name, its uploaded icon, and buttons to edit, move and delete. A click opens it.
   - A **persona** or a **group chat** is a card as on a dating or social site: a large picture (uploaded, or taken from the 3D model), the name, the start of the bio, and the controls under it.
-- **Web, chatting:** opening a card opens its chat as a tab of the platform's `TabDock`, so several chats can stand side by side. A side panel has the persona, memories, summaries and files. The core's
+- **Web, chatting:** opening a card opens its chat as a tab of the platform's `TabDock`, so several chats can stand side by side. A side panel, as wide as the user drags it, has the persona, memories, summaries and files. The core's
   dialogs are used for body, voice, animations and AIs. `JoiChatsPart` is a tab of a dialog, so the chat view is ours.
 - **iOS:** SwiftUI: the same groups and cards, without tabs side by side. A chat looks as in an ordinary chat app: the icon, then the bubble. Streaming, images and files, video chat, push. Personas are
   edited on the web at first.
@@ -262,7 +262,7 @@ Measured on 2026-12-26 with `openai/unsloth|gemma-4-31b-it-Q4-MTP-MM`, three per
 - **The session id** may be any text; the platform sends 32 hex characters, which are used as they are. All applications share the ids.
 - **A saved session is about 2.7 GB** already at 10,000 tokens, so a change of session writes about 3 GB whatever the length of the prompt.
 - **With thinking** (prompts of about 5,000 tokens): 8 to 23 s for a line, and 12 to 23 s more for each question to the director. It chose as people would, also nobody at the end.
-- **Video chat:** she plays an animation in nearly every reply. With thinking the reply takes 9 to 20 s and she sets expressions too; without, 3 to 4 s and no expressions.
+- **Video chat:** she plays an animation in nearly every reply. With thinking the reply takes 9 to 20 s and she sets an expression in most of them; without, 3 to 4 s and an expression only now and then.
 
 What follows for us:
 

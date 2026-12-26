@@ -15,7 +15,6 @@ import com.github.enerccio.joi.domain.service.JoiService;
 import com.github.enerccio.joi.domain.service.ModelService;
 import com.github.enerccio.joi.loc.J_L;
 import com.github.enerccio.joi.ui.dialogs.joi.JoiFilesPart;
-import com.github.enerccio.joi.ui.dialogs.joi.JoiMemoriesPart;
 import com.github.enerccio.joi.ui.dialogs.joi.JoiSummariesPart;
 import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileException;
 import com.github.enerccio.llm.commons.ui.JavascriptLibrary;
@@ -147,6 +146,9 @@ public class ChatView extends TalkView {
         title.addClassName(SpicyCssStyles.CHAT_HEAD_NAME);
         Div head = new Div(picture, title);
         head.addClassName(SpicyCssStyles.CHAT_HEAD);
+        Div tools = new Div();
+        tools.addClassName(SpicyCssStyles.CHAT_HEAD_TOOLS);
+        head.add(tools);
         List<UserProfile> profiles = userProfileService.findProfiles();
         if (profiles.size() > 1) {
             Select<UserProfile> as = new Select<>();
@@ -162,11 +164,11 @@ public class ChatView extends TalkView {
                     onProfile.accept(e.getValue());
                 }
             });
-            head.add(as);
+            tools.add(as);
         }
         Button info = button(Solid.CIRCLE_USER.create(), S_L.LABEL_CHAT_SIDE, this::toggleSide);
         videoButton = button(Solid.VIDEO.create(), S_L.LABEL_VIDEO, this::toggleVideo);
-        head.add(undoButton, wakeButton, videoButton, info);
+        tools.add(undoButton, wakeButton, videoButton, info);
         return head;
     }
 
@@ -568,7 +570,7 @@ public class ChatView extends TalkView {
         title.addClassName(SpicyCssStyles.CHAT_HEAD_NAME);
         Div persona = new Div(picture, title, markdown(StringUtils.defaultString(card.getAbout()).replace("{{char}}", name).replace("{{user}}", chat.getProfile().getName())));
         persona.addClassName(SpicyCssStyles.PERSONA_INFO);
-        side.add(persona, section(J_L.LABEL_MEMORIES, new JoiMemoriesPart(scope), joi), section(J_L.LABEL_SUMMARIES, new JoiSummariesPart(conversation), joi), files(joi));
+        side.add(persona, memories(scope, joi), section(J_L.LABEL_SUMMARIES, new JoiSummariesPart(conversation), joi), files(joi));
     }
 
     private Component files(Joi joi) throws Exception {

@@ -11,6 +11,7 @@ import com.github.enerccio.joi.loc.J_L;
 import com.github.enerccio.joi.ui.JoiCssStyles;
 import com.github.enerccio.joi.ui.JoiJavascriptLibrary;
 import com.github.enerccio.joi.ui.dialogs.joi.JoiDialogPart;
+import com.github.enerccio.joi.ui.dialogs.joi.JoiMemoriesPart;
 import com.github.enerccio.joi.ui.dialogs.joi.MessagePromptViewer;
 import com.github.enerccio.joi.ui.widgets.LongText;
 import com.github.enerccio.llm.commons.domain.service.agent.VirtualEntry;
@@ -46,6 +47,7 @@ import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.markdown.Markdown;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.data.value.ValueChangeMode;
@@ -84,6 +86,8 @@ abstract class TalkView extends VerticalLayout {
     private static final int TOOL_TEXT = 1500;
     /** How many files other than images go with a message. */
     static final int MAX_FILES = 10;
+    /** The share of the chat beside an open panel until the user drags the divider, in percent. */
+    private static final double SIDE_POSITION = 62;
 
     @Autowired
     protected Localization loc;
@@ -99,6 +103,7 @@ abstract class TalkView extends VerticalLayout {
     protected ScrollPanel panel;
     private LazyLoadIndicator earlierIndicator;
     protected Div side;
+    private SplitLayout body;
     /** The transcript and the row where the user writes. */
     protected VerticalLayout main;
     protected TextArea messageField;
@@ -160,8 +165,11 @@ abstract class TalkView extends VerticalLayout {
         side = new Div();
         side.addClassName(SpicyCssStyles.CHAT_SIDE);
         side.setVisible(false);
-        Div body = new Div(main, side);
+        // the user drags how wide the panel is, for all chats
+        body = new SplitLayout(main, side);
+        body.setSplitterPosition(SIDE_POSITION);
         body.addClassName(SpicyCssStyles.CHAT_BODY);
+        JoiJavascriptLibrary.rememberSplit(body, "spicychat.chat-side");
         undoButton = button(Solid.ROTATE_LEFT.create(), S_L.LABEL_UNDO_EXCHANGE, this::undo);
         wakeButton = button(Solid.BELL_SLASH.create(), S_L.LABEL_WAKES, this::editWakes);
         drawWakes();
@@ -607,14 +615,23 @@ abstract class TalkView extends VerticalLayout {
         boolean open = !side.isVisible();
         side.removeAll();
         side.setVisible(false);
+        body.removeClassName(SpicyCssStyles.CHAT_BODY_SIDE);
         if (open) {
             try {
                 fillSide(side);
                 side.setVisible(true);
+                body.addClassName(SpicyCssStyles.CHAT_BODY_SIDE);
             } catch (Exception e) {
                 UIUtils.internalServerError(loc, e);
             }
         }
+    }
+
+    /** What a persona remembers in the scope. */
+    protected Details memories(String scope, Joi joi) throws Exception {
+        Details section = section(J_L.LABEL_MEMORIES, new JoiMemoriesPart(scope, true), joi);
+        section.addClassName(SpicyCssStyles.SIDE_MEMORIES);
+        return section;
     }
 
     /** A folded part, loaded each time it is opened. */

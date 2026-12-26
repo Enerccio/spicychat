@@ -7,7 +7,6 @@ import com.github.enerccio.joi.domain.model.impl.Joi;
 import com.github.enerccio.joi.domain.service.ChatImageService;
 import com.github.enerccio.joi.domain.service.JoiService;
 import com.github.enerccio.joi.loc.J_L;
-import com.github.enerccio.joi.ui.dialogs.joi.JoiMemoriesPart;
 import com.github.enerccio.joi.ui.dialogs.joi.JoiSummariesPart;
 import com.github.enerccio.llm.commons.domain.model.impl.Resource;
 import com.github.enerccio.llm.commons.domain.service.ResourceService;
@@ -115,9 +114,11 @@ public class GroupChatView extends TalkView {
             icon.getElement().setAttribute("title", personaCardService.name(card));
             people.add(icon);
         }
-        head.removeAll();
-        head.add(new Picture(chat.getPicture(), chat.getName()), title, people, button(Solid.COMMENTS.create(), S_L.LABEL_LET_THEM_TALK, this::letThemTalk), undoButton, wakeButton,
+        Div tools = new Div(people, button(Solid.COMMENTS.create(), S_L.LABEL_LET_THEM_TALK, this::letThemTalk), undoButton, wakeButton,
                 button(Solid.USERS.create(), S_L.LABEL_GROUP_SIDE, this::toggleSide));
+        tools.addClassName(SpicyCssStyles.CHAT_HEAD_TOOLS);
+        head.removeAll();
+        head.add(new Picture(chat.getPicture(), chat.getName()), title, tools);
     }
 
     private PersonaCard card(GroupMember member) throws Exception {
@@ -521,7 +522,7 @@ public class GroupChatView extends TalkView {
         Details more = new Details(loc.getValue(S_L.LABEL_WHAT_IS_KNOWN), known);
         more.addOpenedChangeListener(e -> {
             if (e.isOpened() && known.getComponentCount() == 0) {
-                act(() -> known.add(section(J_L.LABEL_MEMORIES, new JoiMemoriesPart(PrivateChatService.memoryScope(chat.getProfile())), joi),
+                act(() -> known.add(memories(PrivateChatService.memoryScope(chat.getProfile()), joi),
                         section(J_L.LABEL_SUMMARIES, new JoiSummariesPart(member.getConversation()), joi)));
             }
         });

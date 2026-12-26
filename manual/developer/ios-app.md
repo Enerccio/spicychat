@@ -28,6 +28,20 @@ SPICYCHAT_IOS_TEAM=<team id> SPICYCHAT_IOS_DEVICE=<name or UDID> tools/build_ios
 
 `--device` signs, installs and starts the app on a phone. It has to be paired with the Mac, in developer mode. `--skip-page` leaves out building the page of her body.
 
+## TestFlight
+
+```sh
+tools/testflight_ios.sh                        # a signed .ipa in spicychat-ios/build/testflight/export, nothing is uploaded
+tools/testflight_ios.sh --no-build --upload    # sends that build to App Store Connect
+```
+
+- **Signing** is automatic. Xcode has to be signed in to the Apple ID of the team; it registers the two identifiers (`io.github.enerccio.spicychat`, with pushes, and `io.github.enerccio.spicychat.notice`), makes the
+  profiles and signs with the certificate Apple keeps for the team. With several teams in Xcode, `SPICYCHAT_IOS_TEAM` names one.
+- **Version:** `MARKETING_VERSION` of `project.yml`. The build number is the date and a counter. An upload writes it to `CURRENT_PROJECT_VERSION`, to be committed.
+- **Pushes** of such a build go through Apple's production server, those of `build_ios.sh --device` through the sandbox. The app tells the server which.
+- **Once, by hand in App Store Connect:** the app with the first identifier, and in its TestFlight tab a group of internal testers with automatic distribution.
+- `App/PrivacyInfo.xcprivacy` names the system calls Apple wants a reason for: only `UserDefaults`, for the app's settings. Another one of Apple's list has to be added there.
+
 ## Try pushes
 
 Pushes from Apple need a signed app, a phone and the key of the team. The Simulator shows a push from a file, but does not run the extension for it, so it shows "New message":

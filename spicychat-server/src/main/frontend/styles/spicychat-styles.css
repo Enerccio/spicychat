@@ -197,6 +197,8 @@
 
 .spicy-chat-head {
     display: flex;
+    /* in a narrow tab the tools go below the name, all together */
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--lumo-space-s);
     width: 100%;
@@ -213,22 +215,44 @@
 }
 
 .spicy-chat-head-name {
-    flex: 1;
+    flex: 1 1 8rem;
     min-width: 0;
     font-weight: 600;
     overflow-wrap: anywhere;
 }
 
+.spicy-chat-head-tools {
+    display: flex;
+    align-items: center;
+    gap: var(--lumo-space-xs);
+    min-width: 0;
+}
+
+.spicy-chat-head-tools vaadin-select {
+    flex: 0 1 11rem;
+    min-width: 6rem;
+}
+
+.spicy-chat-head-tools vaadin-button {
+    flex: none;
+}
+
+.spicy-chat-view {
+    container-type: inline-size;
+}
+
 .spicy-chat-body {
     position: relative;
-    container-type: inline-size;
-    display: flex;
     width: 100%;
     min-height: 0;
 }
 
+/* the divider is there with the panel */
+.spicy-chat-body:not(.spicy-chat-body-side)::part(splitter) {
+    display: none;
+}
+
 .spicy-chat-main {
-    flex: 1;
     min-width: 0;
     height: 100%;
 }
@@ -239,17 +263,16 @@
 }
 
 .spicy-chat-side {
-    flex: 0 0 min(22rem, 50%);
+    min-width: 18rem;
     overflow: auto;
     box-sizing: border-box;
     padding: var(--lumo-space-m);
-    border-left: 1px solid var(--lumo-contrast-10pct);
 }
 
 .spicy-persona-info .spicy-picture {
     height: auto;
     aspect-ratio: 4 / 5;
-    max-height: 20rem;
+    max-width: 14rem;
     margin-bottom: var(--lumo-space-s);
     border-radius: var(--lumo-border-radius-l);
 }
@@ -304,6 +327,10 @@
     background: var(--lumo-contrast-5pct);
 }
 
+.spicy-talk-bubble vaadin-details-summary {
+    white-space: normal;
+}
+
 .spicy-talk-foot {
     display: flex;
     flex-wrap: wrap;
@@ -338,8 +365,13 @@
     text-decoration: line-through;
 }
 
-.spicy-side-files > vaadin-vertical-layout {
-    height: 38rem;
+/* the parts of the core fill what they are in: here they need a height */
+.spicy-side-memories > div > vaadin-vertical-layout {
+    height: 32rem !important;
+}
+
+.spicy-side-files > div > vaadin-vertical-layout {
+    height: 38rem !important;
 }
 
 .spicy-talk-note {
@@ -476,11 +508,19 @@
 
 /* a chat in a narrow tab: the panel lies over it */
 @container (max-width: 44rem) {
+    .spicy-chat-body::part(splitter) {
+        display: none;
+    }
+
+    .spicy-chat-body > .spicy-chat-main {
+        flex: 1 1 100% !important;
+    }
+
     .spicy-chat-side:not([hidden]) {
         position: absolute;
         inset: 0 0 0 auto;
         z-index: 1;
-        width: min(22rem, 100%);
+        width: min(30rem, 100%);
         background: var(--lumo-base-color);
         box-shadow: var(--lumo-box-shadow-m);
     }
