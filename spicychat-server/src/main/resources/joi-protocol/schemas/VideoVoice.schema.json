@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/VideoVoice.schema.json",
+  "title": "VideoVoice",
+  "description": "The event voice: a piece of her speech, to be played after the ones before it.",
+  "type": "object",
+  "properties": {
+    "mimeType": {
+      "type": "string",
+      "description": "Its type."
+    },
+    "data": {
+      "type": "string",
+      "description": "The audio in Base64."
+    }
+  },
+  "required": [
+    "mimeType",
+    "data"
+  ]
+}

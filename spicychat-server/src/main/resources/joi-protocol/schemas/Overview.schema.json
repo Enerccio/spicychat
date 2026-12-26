@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/Overview.schema.json",
+  "title": "Overview",
+  "description": "GET overview: everything the first page of the app shows.",
+  "type": "object",
+  "properties": {
+    "groups": {
+      "type": "array",
+      "items": {
+        "$ref": "GroupTile.schema.json"
+      },
+      "description": "The groups, each before the ones in it."
+    },
+    "personas": {
+      "type": "array",
+      "items": {
+        "$ref": "PersonaTile.schema.json"
+      },
+      "description": "All personas."
+    },
+    "groupChats": {
+      "type": "array",
+      "items": {
+        "$ref": "GroupChatTile.schema.json"
+      },
+      "description": "All group chats."
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "$ref": "Profile.schema.json"
+      },
+      "description": "Who the user can be."
+    }
+  },
+  "required": [
+    "groups",
+    "personas",
+    "groupChats",
+    "profiles"
+  ]
+}

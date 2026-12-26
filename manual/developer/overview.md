@@ -11,6 +11,7 @@ conversation, memories, body and voice, and the pages of those).
 | `llm-vaadin-commons-extensions` | the platform's extensions, a submodule |
 | `joi-core` | the core and its protocol, a submodule |
 | `spicychat-server` | the application |
+| `spicychat-ios` | the iPhone app ([ios-app.md](ios-app.md)), built with `tools/build_ios.sh`, not by Maven |
 | `spicychat-extensions` | builds the extensions that come with it: model providers and the prompt history |
 
 ## What the application gives the core
@@ -24,6 +25,7 @@ The beans are in `META-INF/spring/services-config.xml` and `container-config.xml
 - `SpicyDefaultsProvider` and `SpicyDefaults`: the built-in master template, personalities and moods. What they do not override is the core's. `SpicyPromptFields` adds the application's own prompts to the ones the user can change.
 - `SpicyLocalizationOverride`: the texts of the platform and the core as this application words them. Its own texts are the keys of `S_L`, in `SpicyLocalizationBundleEN`.
 - `persistence.xml` lists every entity, of the platform and the core too. The tables are in `migration/V1__spicychat.sql`, and Hibernate checks them at the start.
+- `ChatsApi` (`JoiApiRoute`): the calls of the application in the HTTP API ([api.md](api.md)). `PushFields` (`SettingsFieldsContributor`): the key for pushes in the administration.
 
 ## Conversations
 

@@ -22,3 +22,5 @@ The number on a card says how many messages you have not seen. For a notificatio
 3. Choose what to be told of: a persona writes on their own, a persona answers, or both.
 
 It shows while you look at another tab or window, and a click opens the chat. SpicyChat has to be open in a tab, over `https` or on the same computer.
+
+The [iPhone app](phone.md) is told even when no page is open.

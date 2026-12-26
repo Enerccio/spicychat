@@ -20,13 +20,13 @@ This file is the design and the source of truth until the code exists. Statement
 | Groups, persona card, user profiles | nobody | new (4.1 to 4.3) |
 | Several conversations of one character, group chats | nobody: the core has exactly one conversation per character | core change (3.2) and new (4.4, 4.5) |
 | Wake-ups | nobody (Joi's alerts are the assistant's and at fixed times) | new (4.6) |
-| iOS app | Joi's app speaks the assistant's node WebSocket | shared Swift packages (3.5), new app (4.9) |
+| iOS app | Joi's app speaks the assistant's node WebSocket | shared Swift package (3.5), new app (4.10) |
 | Push notifications | nobody (Joi has none) | new (4.7) |
 
 ## 2. Shape of the project
 
 - **Repository:** Maven reactor `spicychat-parent`. Submodules `llm-vaadin-commons`, `llm-vaadin-commons-extensions`, `joi-core`, with `../` URLs as in Joi.
-- **Modules:** `spicychat-protocol` (JSON Schemas and `openapi.yaml`, taking the core's calls by `$ref`), `spicychat-server` (the WAR), `spicychat-ios` (profile `ios`).
+- **Modules:** `spicychat-server` (the WAR, with the JSON Schemas and `openapi-spicychat.yaml` of our calls), `spicychat-extensions`. `spicychat-ios` is built by `tools/build_ios.sh`.
 - **Names:** package `com.github.enerccio.spicychat`, application id `spicychat`, data in `~/.spicychat` (`SPICYCHAT_DATA`).
 - **Stack:** Joi's: Java 25, Vaadin Flow, Spring XML without Spring Boot, Hibernate, SQLite, Flyway.
 - **Database:** `V1` starts from the core's `core-test-migration/V1__core.sql` plus our tables. Every schema change edits `V1` until the application is deployed on the server; then it is
@@ -85,8 +85,9 @@ Done in phase 3. `JoiWorkspaceService`, the file functions (`WorkspaceTools`, or
 
 ### 3.5 Swift packages and the renderer page
 
-The renderer page (`joi-node/src/main/renderer`) and the reusable Swift (pairing, HTTP, `.joim` / `.joia` readers, body view, speech player, image input, dictation)
-are in Joi's repository. Move them to `joi-core` (`ios/`, `renderer/`) and let both apps use them. Joi keeps its node connection.
+Done in phase 7. `joi-core` has them, taken from Joi: `ios/` is the Swift package JoiKit (the core's protocol, pairing, HTTP and event streams, `.joim` / `.joia` readers, body view, speech player, image input),
+`renderer/` the page that draws a body, without the Looking Glass. Our app uses both. Joi still has its own copies and would keep only its node connection and what the assistant needs. The core also takes
+large bodies in calls of an application (`JoiApiRoute.Endpoint`).
 
 ## 4. The application
 
@@ -198,7 +199,9 @@ A message nobody is looking at raises the unread count, a browser notification w
 
 - **Browser:** for a persona who writes on her own, one who answers, or both, chosen in the user settings; a click opens the chat.
 - **iOS push** goes from the server straight to Apple with an APNs key of the user's team. The user creates the key and enters it in the administration. No relay.
-- The payload carries only the persona's name and ids. A notification service extension fetches the text from the server, so the words do not pass through Apple.
+- The payload has the id of the chat and the unread count in the open. Who wrote and the start of the words are encrypted with a key the phone made (AES-256-GCM), and a notification service extension decrypts them. So
+  Apple cannot read them, and the phone needs no connection to the server to show them.
+- A push waits 4 seconds and is not sent when the message was seen by then. The phone chooses wake-ups, replies or both.
 - Tokens are stored per paired device and dropped when Apple says they are gone.
 
 ### 4.8 Video chat
@@ -210,7 +213,7 @@ A button of a private chat with a persona that has a 3D body: the core's viewer 
 - The core's viewer only plays what it is told. What she plays while idle, talking or listening is decided by a director, and the only ones are Joi's `AvatarDirector` in the
   Java node and the Swift one in the iOS app. On the web ours (`BodyDirector`) runs on the server, in Java after the node's, and drives the viewer through Vaadin push.
 - Without a voice it works silently. Without a 3D body the button is not offered.
-- The user types, or talks on iOS with on-device dictation. A microphone on the web comes later. One body on screen; group video later.
+- The user types, or talks on iOS with the microphone of the keyboard. A microphone on the web comes later. One body on screen; group video later.
 
 ### 4.9 Files
 
@@ -231,7 +234,7 @@ A button of a private chat with a persona that has a 3D body: the core's viewer 
 - **Stop, undo, roll back,** on both. *Stop* ends the reply that is being written and keeps what was shown. *Undo* takes back the last exchange. *Roll back to here* takes back everything after a message;
   it says how many messages go, and they are deleted softly. The memories, summaries and stage events made from what is taken back go with it, so she does not remember it.
 - **API:** the core's calls plus groups, personas, profiles, conversations, group chats, wake-ups, device tokens, and one server-sent event stream per user for new lines,
-  typing, unread counts and stage events; stop, undo and roll back of a conversation.
+  typing and unread counts, one per open chat and one per open video chat; stop, undo and roll back of a conversation.
 
 ### 4.11 One model
 
@@ -279,7 +282,7 @@ Each ends with tests, its manual page and something to try.
 | 4 (done) | **Group chats** (4.4, 4.5) | three personas talk with the user; one leaves by herself; one uses what she knows from her private chat; rules and AI director are compared on the real server |
 | 5 (done) | **Wake-ups and web notifications** (4.6, 4.7) | a persona writes first within the limits, survives a restart, stays quiet at night |
 | 6 (done) | **Video chat on the web** (4.8) | body, voice, lip sync and expressions in a private chat |
-| 7 | **iOS app and push** (3.5, 4.7, 4.9) | a wake-up reaches a locked phone and opens the right chat |
+| 7 (done, but for a real phone) | **iOS app and push** (3.5, 4.7, 4.10) | a wake-up reaches a locked phone and opens the right chat |
 | 8 | **Packaging:** Docker image, workflows, manual | installed from the image by following the manual |
 
 Phase 1 comes before any UI because every screen and table depends on it. Phases 3, 5 and 6 are independent of each other after phase 2 (group wake-ups need phase 4).
@@ -300,6 +303,10 @@ By hand:
 
 - **Video chat in a real browser,** with sound: does the mouth fit what is heard, also with Bluetooth headphones, and does it run smoothly in Chrome, Safari and Firefox? Only tried in the browser of the app, with a fake speech server.
 - **A real browser notification,** in Chrome, Safari and Firefox: register the browser, look at another window, click it. Only tried with a stand-in for the browser's `Notification`.
+- **A push on a real, locked phone,** from a wake-up: does the name with the words appear (the extension decrypts them), and does a tap open the chat? Needs the APNs key in the administration and the app signed by its team
+  (`tools/build_ios.sh --device`). Only tried in the Simulator, which does not run the extension, with a stand-in for Apple's server.
+- **The app on a real phone:** the camera with the QR code, a photo in a message, her voice with the phone on silent and with headphones, how smoothly she moves.
+- **Group chats in the app:** an invitation, *Who is here* and *Let them talk*.
 
 ## 6. Risks
 

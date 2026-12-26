@@ -311,6 +311,18 @@ public class GroupChatServiceImpl extends ExtendableServiceImpl<GroupChat, Group
 
     @Override
     @CommonTxReadOnly
+    public GroupLine findLine(GroupChat chat, String uuid) throws Exception {
+        return groupLineRepository.findLine(chat, uuid);
+    }
+
+    @Override
+    @CommonTxReadOnly
+    public boolean sentIn(GroupChat chat, String resource) throws Exception {
+        return groupLineRepository.findAll(chat, GroupLineKind.USER).stream().anyMatch(line -> line.getFiles().contains(resource));
+    }
+
+    @Override
+    @CommonTxReadOnly
     public GroupLine findLastOfUser(GroupChat chat) throws Exception {
         return groupLineRepository.findLast(chat, GroupLineKind.USER);
     }

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/PersonaTile.schema.json",
+  "title": "PersonaTile",
+  "description": "A persona on the first page.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Her stable id."
+    },
+    "joi": {
+      "type": "string",
+      "description": "Her id in the calls of the core (jois/{id}/...), such as her body."
+    },
+    "name": {
+      "type": "string",
+      "description": "Her name."
+    },
+    "age": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Her age."
+    },
+    "about": {
+      "type": "string",
+      "description": "The start of what is written about her, in one line."
+    },
+    "group": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The id of the group she is in, null at the top."
+    },
+    "picture": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The id of her picture."
+    },
+    "unread": {
+      "type": "integer",
+      "description": "How many of her messages in private chats were not read yet."
+    }
+  },
+  "required": [
+    "id",
+    "joi",
+    "name",
+    "age",
+    "about",
+    "group",
+    "picture",
+    "unread"
+  ]
+}

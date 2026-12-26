@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/VideoExpression.schema.json",
+  "title": "VideoExpression",
+  "description": "The event express: she makes a face for a while.",
+  "type": "object",
+  "properties": {
+    "expression": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The expression, null to end it."
+    },
+    "weight": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "How strong, 0 to 1."
+    },
+    "seconds": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "For how long."
+    }
+  },
+  "required": [
+    "expression",
+    "weight",
+    "seconds"
+  ]
+}

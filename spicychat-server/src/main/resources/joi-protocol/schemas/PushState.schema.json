@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/PushState.schema.json",
+  "title": "PushState",
+  "description": "GET push: whether this phone is told by a push.",
+  "type": "object",
+  "properties": {
+    "offered": {
+      "type": "boolean",
+      "description": "Whether the administrator set up a key."
+    },
+    "registered": {
+      "type": "boolean",
+      "description": "Whether the server has a token of this phone."
+    },
+    "replies": {
+      "type": "boolean",
+      "description": "Whether it is told of replies."
+    },
+    "wakes": {
+      "type": "boolean",
+      "description": "Whether it is told of a persona who writes on her own."
+    }
+  },
+  "required": [
+    "offered",
+    "registered",
+    "replies",
+    "wakes"
+  ]
+}

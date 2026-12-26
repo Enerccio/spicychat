@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/Typing.schema.json",
+  "title": "Typing",
+  "description": "The event typing of a chat: somebody has the word.",
+  "type": "object",
+  "properties": {
+    "turn": {
+      "type": "string",
+      "description": "Names the turn in the next events."
+    },
+    "name": {
+      "type": "string",
+      "description": "Who it is."
+    },
+    "picture": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The id of the picture."
+    },
+    "said": {
+      "anyOf": [
+        {
+          "$ref": "TalkEntry.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the user said for it, null when nothing."
+    }
+  },
+  "required": [
+    "turn",
+    "name",
+    "picture",
+    "said"
+  ]
+}

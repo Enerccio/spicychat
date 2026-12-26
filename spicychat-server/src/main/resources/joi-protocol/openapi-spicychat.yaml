@@ -1,0 +1,451 @@
+openapi: 3.1.0
+info:
+  title: SpicyChat API
+  version: "1.0"
+  description: |
+    The calls SpicyChat serves for its phone app, beside those of the core (`openapi-core.yaml`: the login of a device, her body,
+    the images). The message shapes are the JSON Schemas in `schemas/`, which are the source of truth.
+
+    **Streams.** A stream sends server-sent events, each with one JSON object, and a comment every 15 seconds while nothing
+    happens. It ends when the credentials do not count any more. A client ignores events and fields it does not know.
+
+    **Errors** are an `ApiError` of the core: 400 for a wrong call, 401 without valid credentials, 404 for what is not there,
+    409 while something else runs (a reply to be finished first, for undo and rollback), 413 for a body that is too large.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/overview:
+    get:
+      summary: "The groups, personas, group chats and profiles, with what was not read"
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/Overview.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/pictures/{picture}:
+    parameters:
+      - { name: picture, in: path, required: true, schema: { type: string } }
+    get:
+      summary: "A picture of a group, persona, group chat or profile. Its id changes with it, so a copy can be kept"
+      responses:
+        "200":
+          description: The answer
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/personas/{persona}/chat:
+    parameters:
+      - { name: persona, in: path, required: true, schema: { type: string } }
+    post:
+      summary: "Opens the private chat with her, for a profile"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "schemas/OpenChat.schema.json" }
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/Chat.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    get:
+      summary: "A private or group chat"
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/Chat.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/entries:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    get:
+      summary: "What was said: the last 50 bubbles or exchanges, or those before one. limit is 1 to 200"
+      parameters:
+      - { name: before, in: query, required: false, schema: { type: string } }
+      - { name: limit, in: query, required: false, schema: { type: integer } }
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/TalkPage.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/events:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    get:
+      summary: "What happens in the chat, as it does: `busy` (Busy, also the first), `typing` (Typing), `text` (TalkText), `entries` (TalkEntries), `failed` (TalkFailed), `reload` (Nothing). Read the entries again after connecting"
+      responses:
+        "200":
+          description: The answer
+          content:
+            text/event-stream:
+              schema: { type: string }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/video:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    get:
+      summary: "A private chat as a video chat, for as long as the stream is open: her replies are spoken into it. `open` (VideoOpen, the first), `face` (VideoFace), `express` (VideoExpression), `animate` and `stance` (VideoAnimation), `body` (Nothing), `voice` (VideoVoice), `spoken` (Nothing)"
+      responses:
+        "200":
+          description: The answer
+          content:
+            text/event-stream:
+              schema: { type: string }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/files/{file}:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+      - { name: file, in: path, required: true, schema: { type: string } }
+    get:
+      summary: "A file of the chat"
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/after/{exchange}:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+      - { name: exchange, in: path, required: true, schema: { type: string } }
+    get:
+      summary: "How much a rollback to the exchange would take back"
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/TakenBack.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/wakes:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    get:
+      summary: "When personas write on their own in it"
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/WakeTimes.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+    put:
+      summary: "Changes that"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "schemas/WakeTimes.schema.json" }
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/WakeTimes.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/say:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    post:
+      summary: "Says something. The answer comes at once; what follows is in the events"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "schemas/Say.schema.json" }
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/Ok.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/stop:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    post:
+      summary: "Stops who is answering; what was written so far stays"
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/Ok.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/hush:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    post:
+      summary: "She stops speaking in the video chat, and goes on writing"
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/Ok.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/seen:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    post:
+      summary: "The user has read it"
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/Ok.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/undo:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    post:
+      summary: "Takes back the user's last words and what followed"
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/TakenBack.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/rollback:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    post:
+      summary: "Takes back what came after an exchange, with memories, summaries and files"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "schemas/RollBack.schema.json" }
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/TakenBack.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/answer:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    post:
+      summary: "Answers an invitation in a group chat"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "schemas/InvitationAnswer.schema.json" }
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/Ok.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/talk:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    post:
+      summary: "Lets the members of a group chat talk among themselves"
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/Ok.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/speak:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    post:
+      summary: "Gives a member of a group chat the word"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "schemas/NextSpeaker.schema.json" }
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/Ok.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/uploads:
+    post:
+      summary: "Uploads a file for a message, at most 200 MB, as the body"
+      parameters:
+      - { name: name, in: query, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/Uploaded.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/events:
+    get:
+      summary: "What the personas write in all chats: `message` (NewMessageEvent)"
+      responses:
+        "200":
+          description: The answer
+          content:
+            text/event-stream:
+              schema: { type: string }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/push:
+    get:
+      summary: "Whether this phone is told by a push"
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/PushState.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+    put:
+      summary: "Registers this phone"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "schemas/PushRegistration.schema.json" }
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/PushState.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+    delete:
+      summary: "This phone is not told any more"
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/PushState.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+security:
+  - bearer: [ ]

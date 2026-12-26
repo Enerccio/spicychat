@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/WakeTimes.schema.json",
+  "title": "WakeTimes",
+  "description": "When personas write on their own in a chat.",
+  "type": "object",
+  "properties": {
+    "on": {
+      "type": "boolean",
+      "description": "Whether they do."
+    },
+    "shortest": {
+      "type": "integer",
+      "description": "The shortest wait, in minutes."
+    },
+    "longest": {
+      "type": "integer",
+      "description": "The longest wait, in minutes."
+    },
+    "quietFrom": {
+      "type": "integer",
+      "description": "When the quiet hours begin, in minutes since midnight."
+    },
+    "quietTo": {
+      "type": "integer",
+      "description": "When they end; the same as quietFrom for none."
+    },
+    "most": {
+      "type": "integer",
+      "description": "How often they write without an answer."
+    },
+    "zone": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The time zone of the quiet hours, such as Europe/Prague; null for that of the server."
+    }
+  },
+  "required": [
+    "on",
+    "shortest",
+    "longest",
+    "quietFrom",
+    "quietTo",
+    "most",
+    "zone"
+  ]
+}

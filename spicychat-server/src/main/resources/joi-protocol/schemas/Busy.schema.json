@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/Busy.schema.json",
+  "title": "Busy",
+  "description": "The event busy of a chat.",
+  "type": "object",
+  "properties": {
+    "busy": {
+      "type": "boolean",
+      "description": "Whether somebody answers or will."
+    }
+  },
+  "required": [
+    "busy"
+  ]
+}

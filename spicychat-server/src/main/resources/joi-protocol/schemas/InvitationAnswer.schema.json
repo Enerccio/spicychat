@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/InvitationAnswer.schema.json",
+  "title": "InvitationAnswer",
+  "description": "POST chats/{id}/answer: lets the persona somebody asked for into the group chat, or not.",
+  "type": "object",
+  "properties": {
+    "exchange": {
+      "type": "string",
+      "description": "The exchange of the invitation."
+    },
+    "accepted": {
+      "type": "boolean",
+      "description": "Whether she may come."
+    }
+  },
+  "required": [
+    "exchange",
+    "accepted"
+  ]
+}

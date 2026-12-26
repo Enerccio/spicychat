@@ -1,0 +1,16 @@
+.build/
+.swiftpm/
+xcuserdata/
+DerivedData/
+*.xcarchive
+*.ipa
+
+# written by XcodeGen from project.yml
+SpicyChat.xcodeproj/
+App/Info.plist
+App/SpicyChat.entitlements
+Notice/Info.plist
+Notice/Notice.entitlements
+
+# built from joi-core/renderer
+App/Renderer/

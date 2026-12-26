@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/TalkEntry.schema.json",
+  "title": "TalkEntry",
+  "description": "One bubble or note of a chat.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Its stable id. What the user said in a turn that still runs has the id of the turn."
+    },
+    "exchange": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The id that rollback, after and `before` take; what the user said and the reply to it share it. Null while the turn runs."
+    },
+    "kind": {
+      "type": "string",
+      "description": "user: the user's words; persona: hers; note: a note of the server. In group chats also silent, joined, left, and invitation (name would like the persona named in text to come in): a client shows a kind it does not know as a note."
+    },
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Who said it."
+    },
+    "picture": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The id of the picture of who said it."
+    },
+    "text": {
+      "type": "string",
+      "description": "The words, in Markdown."
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The ids of the images sent with it (GET images/{id} of the core)."
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "TalkFile.schema.json"
+      },
+      "description": "The files sent or made with it."
+    },
+    "sentAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "When it was said."
+    },
+    "accepted": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "For an invitation: the user's answer, null while it waits."
+    }
+  },
+  "required": [
+    "id",
+    "exchange",
+    "kind",
+    "name",
+    "picture",
+    "text",
+    "images",
+    "files",
+    "sentAt",
+    "accepted"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/PushText.schema.json",
+  "title": "PushText",
+  "description": "What the field `text` of a push says once it is decrypted. The push also has `chat`, the id of the chat.",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Who wrote, and where in a group chat."
+    },
+    "body": {
+      "type": "string",
+      "description": "The start of the words, without Markdown."
+    }
+  },
+  "required": [
+    "title",
+    "body"
+  ]
+}

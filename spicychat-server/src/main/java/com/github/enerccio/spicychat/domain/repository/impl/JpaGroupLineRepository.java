@@ -40,6 +40,18 @@ public class JpaGroupLineRepository extends JpaExtendableRepository<GroupLine> i
     }
 
     @Override
+    public GroupLine findLine(GroupChat chat, String uuid) throws Exception {
+        return entityManager.createQuery("SELECT l FROM GroupLine l WHERE l.deleted = false AND l.chat = :chat AND l.uuid = :uuid", GroupLine.class)
+                .setParameter("chat", chat).setParameter("uuid", uuid).getResultList().stream().findFirst().orElse(null);
+    }
+
+    @Override
+    public List<GroupLine> findAll(GroupChat chat, GroupLineKind kind) throws Exception {
+        return entityManager.createQuery("SELECT l FROM GroupLine l WHERE l.deleted = false AND l.chat = :chat AND l.kind = :kind ORDER BY l.id DESC", GroupLine.class)
+                .setParameter("chat", chat).setParameter("kind", kind).getResultList();
+    }
+
+    @Override
     public GroupLine findLast(GroupChat chat, GroupLineKind kind) throws Exception {
         return entityManager.createQuery("SELECT l FROM GroupLine l WHERE l.deleted = false AND l.chat = :chat AND l.kind = :kind ORDER BY l.id DESC", GroupLine.class)
                 .setParameter("chat", chat).setParameter("kind", kind).setMaxResults(1).getResultList().stream().findFirst().orElse(null);

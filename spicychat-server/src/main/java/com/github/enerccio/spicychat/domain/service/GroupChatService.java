@@ -85,6 +85,12 @@ public interface GroupChatService extends ExtendableService<GroupChat, GroupChat
     /** The lines after the one given, the oldest first. */
     List<GroupLine> findAfter(GroupLine line) throws Exception;
 
+    /** The line of the chat with the uuid, null for none. */
+    GroupLine findLine(GroupChat chat, String uuid) throws Exception;
+
+    /** Whether the user sent the file, a resource, into the chat. */
+    boolean sentIn(GroupChat chat, String resource) throws Exception;
+
     /** The last line of the user, null for none. */
     GroupLine findLastOfUser(GroupChat chat) throws Exception;
 

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/NextSpeaker.schema.json",
+  "title": "NextSpeaker",
+  "description": "POST chats/{id}/speak: gives a member of a group chat the word.",
+  "type": "object",
+  "properties": {
+    "member": {
+      "type": "string",
+      "description": "The id of the member."
+    }
+  },
+  "required": [
+    "member"
+  ]
+}

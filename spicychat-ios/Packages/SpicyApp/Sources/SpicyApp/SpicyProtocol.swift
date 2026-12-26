@@ -1,0 +1,583 @@
+// Written by tools/swift_protocol.py from the JSON Schemas of the server. Do not edit.
+
+import Foundation
+
+/// The event busy of a chat.
+public struct Busy: Codable, Hashable, Sendable {
+    /// Whether somebody answers or will.
+    public var busy: Bool
+
+    public init(busy: Bool) {
+        self.busy = busy
+    }
+}
+
+/// A private or a group chat.
+public struct Chat: Codable, Hashable, Sendable {
+    /// Its stable id.
+    public var id: String
+    /// What it is.
+    public var kind: String
+    /// The name of the persona or of the group chat.
+    public var title: String
+    /// The id of its picture.
+    public var picture: String?
+    /// The id of the persona of a private chat.
+    public var persona: String?
+    /// Her id in the calls of the core.
+    public var joi: String?
+    /// Who the user is in it.
+    public var profile: Profile
+    /// Who is in a group chat now; empty for a private chat.
+    public var members: [ChatMember]
+    /// Whether somebody in it can see images.
+    public var images: Bool
+    /// Whether it can be a video chat: she has a body to show.
+    public var video: Bool
+    /// Whether somebody is answering now.
+    public var busy: Bool
+
+    public init(id: String, kind: String, title: String, picture: String? = nil, persona: String? = nil, joi: String? = nil, profile: Profile, members: [ChatMember], images: Bool, video: Bool, busy: Bool) {
+        self.id = id
+        self.kind = kind
+        self.title = title
+        self.picture = picture
+        self.persona = persona
+        self.joi = joi
+        self.profile = profile
+        self.members = members
+        self.images = images
+        self.video = video
+        self.busy = busy
+    }
+}
+
+/// A persona who is in a group chat.
+public struct ChatMember: Codable, Hashable, Sendable {
+    /// The id of the member, for POST chats/{id}/speak.
+    public var id: String
+    /// Her id.
+    public var persona: String
+    /// Her name.
+    public var name: String
+    /// The id of her picture.
+    public var picture: String?
+
+    public init(id: String, persona: String, name: String, picture: String? = nil) {
+        self.id = id
+        self.persona = persona
+        self.name = name
+        self.picture = picture
+    }
+}
+
+/// A group chat on the first page.
+public struct GroupChatTile: Codable, Hashable, Sendable {
+    /// Its stable id, which is also the id of the chat.
+    public var id: String
+    /// Its name.
+    public var name: String
+    /// The id of the group it is in, null at the top.
+    public var group: String?
+    /// The id of its picture.
+    public var picture: String?
+    /// The names of who is in it now.
+    public var members: [String]
+    /// How many lines in it were not read yet.
+    public var unread: Int
+
+    public init(id: String, name: String, group: String? = nil, picture: String? = nil, members: [String], unread: Int) {
+        self.id = id
+        self.name = name
+        self.group = group
+        self.picture = picture
+        self.members = members
+        self.unread = unread
+    }
+}
+
+/// A group of personas and chats.
+public struct GroupTile: Codable, Hashable, Sendable {
+    /// Its stable id.
+    public var id: String
+    /// Its name.
+    public var name: String
+    /// The id of the group it is in, null at the top.
+    public var parent: String?
+    /// The id of its picture (GET pictures/{id}).
+    public var picture: String?
+
+    public init(id: String, name: String, parent: String? = nil, picture: String? = nil) {
+        self.id = id
+        self.name = name
+        self.parent = parent
+        self.picture = picture
+    }
+}
+
+/// POST chats/{id}/answer: lets the persona somebody asked for into the group chat, or not.
+public struct InvitationAnswer: Codable, Hashable, Sendable {
+    /// The exchange of the invitation.
+    public var exchange: String
+    /// Whether she may come.
+    public var accepted: Bool
+
+    public init(exchange: String, accepted: Bool) {
+        self.exchange = exchange
+        self.accepted = accepted
+    }
+}
+
+/// The event message of GET events: a persona wrote.
+public struct NewMessageEvent: Codable, Hashable, Sendable {
+    /// The id of the chat.
+    public var chat: String
+    /// Her name.
+    public var who: String
+    /// The name of the group chat, null in a private chat.
+    public var `where`: String?
+    /// Whether she wrote on her own.
+    public var woke: Bool
+
+    public init(chat: String, who: String, `where`: String? = nil, woke: Bool) {
+        self.chat = chat
+        self.who = who
+        self.`where` = `where`
+        self.woke = woke
+    }
+}
+
+/// POST chats/{id}/speak: gives a member of a group chat the word.
+public struct NextSpeaker: Codable, Hashable, Sendable {
+    /// The id of the member.
+    public var member: String
+
+    public init(member: String) {
+        self.member = member
+    }
+}
+
+/// An event with nothing to say: reload (read the entries of the chat again), body (read her body again), spoken (her speech is complete).
+public struct Nothing: Codable, Hashable, Sendable {
+
+    public init() {
+    }
+}
+
+/// It was done.
+public struct Ok: Codable, Hashable, Sendable {
+    /// Always true.
+    public var ok: Bool
+
+    public init(ok: Bool) {
+        self.ok = ok
+    }
+}
+
+/// POST personas/{id}/chat: opens the private chat with her, which is made the first time. The body can be left out.
+public struct OpenChat: Codable, Hashable, Sendable {
+    /// The id of the profile, null for the preferred one.
+    public var profile: String?
+
+    public init(profile: String? = nil) {
+        self.profile = profile
+    }
+}
+
+/// GET overview: everything the first page of the app shows.
+public struct Overview: Codable, Hashable, Sendable {
+    /// The groups, each before the ones in it.
+    public var groups: [GroupTile]
+    /// All personas.
+    public var personas: [PersonaTile]
+    /// All group chats.
+    public var groupChats: [GroupChatTile]
+    /// Who the user can be.
+    public var profiles: [Profile]
+
+    public init(groups: [GroupTile], personas: [PersonaTile], groupChats: [GroupChatTile], profiles: [Profile]) {
+        self.groups = groups
+        self.personas = personas
+        self.groupChats = groupChats
+        self.profiles = profiles
+    }
+}
+
+/// A persona on the first page.
+public struct PersonaTile: Codable, Hashable, Sendable {
+    /// Her stable id.
+    public var id: String
+    /// Her id in the calls of the core (jois/{id}/...), such as her body.
+    public var joi: String
+    /// Her name.
+    public var name: String
+    /// Her age.
+    public var age: Int?
+    /// The start of what is written about her, in one line.
+    public var about: String
+    /// The id of the group she is in, null at the top.
+    public var group: String?
+    /// The id of her picture.
+    public var picture: String?
+    /// How many of her messages in private chats were not read yet.
+    public var unread: Int
+
+    public init(id: String, joi: String, name: String, age: Int? = nil, about: String, group: String? = nil, picture: String? = nil, unread: Int) {
+        self.id = id
+        self.joi = joi
+        self.name = name
+        self.age = age
+        self.about = about
+        self.group = group
+        self.picture = picture
+        self.unread = unread
+    }
+}
+
+/// Who the user is in a chat.
+public struct Profile: Codable, Hashable, Sendable {
+    /// Its stable id.
+    public var id: String
+    /// The name.
+    public var name: String
+    /// The id of the picture.
+    public var picture: String?
+    /// Whether a new chat starts with it.
+    public var preferred: Bool
+
+    public init(id: String, name: String, picture: String? = nil, preferred: Bool) {
+        self.id = id
+        self.name = name
+        self.picture = picture
+        self.preferred = preferred
+    }
+}
+
+/// PUT push: the phone of these credentials wants to be told by a push. Only for a paired phone.
+public struct PushRegistration: Codable, Hashable, Sendable {
+    /// Apple's token of the app on this phone, in hexadecimal digits.
+    public var token: String
+    /// A key of 32 random bytes in Base64, made by the phone: who wrote and the words are encrypted with it (AES-256-GCM: nonce, text and tag in one).
+    public var key: String
+    /// sandbox for an app installed by Xcode.
+    public var environment: String?
+    /// Whether it is told of replies; null is yes.
+    public var replies: Bool?
+    /// Whether it is told of a persona who writes on her own; null is yes.
+    public var wakes: Bool?
+
+    public init(token: String, key: String, environment: String? = nil, replies: Bool? = nil, wakes: Bool? = nil) {
+        self.token = token
+        self.key = key
+        self.environment = environment
+        self.replies = replies
+        self.wakes = wakes
+    }
+}
+
+/// GET push: whether this phone is told by a push.
+public struct PushState: Codable, Hashable, Sendable {
+    /// Whether the administrator set up a key.
+    public var offered: Bool
+    /// Whether the server has a token of this phone.
+    public var registered: Bool
+    /// Whether it is told of replies.
+    public var replies: Bool
+    /// Whether it is told of a persona who writes on her own.
+    public var wakes: Bool
+
+    public init(offered: Bool, registered: Bool, replies: Bool, wakes: Bool) {
+        self.offered = offered
+        self.registered = registered
+        self.replies = replies
+        self.wakes = wakes
+    }
+}
+
+/// What the field `text` of a push says once it is decrypted. The push also has `chat`, the id of the chat.
+public struct PushText: Codable, Hashable, Sendable {
+    /// Who wrote, and where in a group chat.
+    public var title: String
+    /// The start of the words, without Markdown.
+    public var body: String
+
+    public init(title: String, body: String) {
+        self.title = title
+        self.body = body
+    }
+}
+
+/// POST chats/{id}/rollback.
+public struct RollBack: Codable, Hashable, Sendable {
+    /// The last exchange that stays.
+    public var exchange: String
+
+    public init(exchange: String) {
+        self.exchange = exchange
+    }
+}
+
+/// POST chats/{id}/say. There is a text, an image or a file.
+public struct Say: Codable, Hashable, Sendable {
+    /// The words, at most 20000 characters.
+    public var text: String?
+    /// The ids of uploaded images (POST jois/{id}/images of the core).
+    public var images: [String]?
+    /// The ids of uploads, at most 10.
+    public var files: [String]?
+
+    public init(text: String? = nil, images: [String]? = nil, files: [String]? = nil) {
+        self.text = text
+        self.images = images
+        self.files = files
+    }
+}
+
+/// What undo and rollback took back, or how much a rollback would.
+public struct TakenBack: Codable, Hashable, Sendable {
+    /// How many exchanges, or lines of a group chat.
+    public var count: Int
+    /// After undo: the user's words, to write them anew.
+    public var text: String?
+
+    public init(count: Int, text: String? = nil) {
+        self.count = count
+        self.text = text
+    }
+}
+
+/// The event entries of a chat: what is stored now. It takes the place of the turn.
+public struct TalkEntries: Codable, Hashable, Sendable {
+    /// The turn that is over with it, null when none is.
+    public var turn: String?
+    /// The new bubbles; none when the turn was stopped, failed or she stayed silent.
+    public var entries: [TalkEntry]
+
+    public init(turn: String? = nil, entries: [TalkEntry]) {
+        self.turn = turn
+        self.entries = entries
+    }
+}
+
+/// One bubble or note of a chat.
+public struct TalkEntry: Codable, Hashable, Sendable {
+    /// Its stable id. What the user said in a turn that still runs has the id of the turn.
+    public var id: String
+    /// The id that rollback, after and `before` take; what the user said and the reply to it share it. Null while the turn runs.
+    public var exchange: String?
+    /// user: the user's words; persona: hers; note: a note of the server. In group chats also silent, joined, left, and invitation (name would like the persona named in text to come in): a client shows a kind it does not know as a note.
+    public var kind: String
+    /// Who said it.
+    public var name: String?
+    /// The id of the picture of who said it.
+    public var picture: String?
+    /// The words, in Markdown.
+    public var text: String
+    /// The ids of the images sent with it (GET images/{id} of the core).
+    public var images: [String]
+    /// The files sent or made with it.
+    public var files: [TalkFile]
+    /// When it was said.
+    public var sentAt: Date?
+    /// For an invitation: the user's answer, null while it waits.
+    public var accepted: Bool?
+
+    public init(id: String, exchange: String? = nil, kind: String, name: String? = nil, picture: String? = nil, text: String, images: [String], files: [TalkFile], sentAt: Date? = nil, accepted: Bool? = nil) {
+        self.id = id
+        self.exchange = exchange
+        self.kind = kind
+        self.name = name
+        self.picture = picture
+        self.text = text
+        self.images = images
+        self.files = files
+        self.sentAt = sentAt
+        self.accepted = accepted
+    }
+}
+
+/// The event failed of a chat: a turn did not work out.
+public struct TalkFailed: Codable, Hashable, Sendable {
+    /// Why; null when it was stopped.
+    public var message: String?
+    /// The user's words when they are not in the chat, to put them back.
+    public var text: String?
+
+    public init(message: String? = nil, text: String? = nil) {
+        self.message = message
+        self.text = text
+    }
+}
+
+/// A file of a chat.
+public struct TalkFile: Codable, Hashable, Sendable {
+    /// Its id, for GET chats/{id}/files/{file}.
+    public var id: String
+    /// Its name.
+    public var name: String
+
+    public init(id: String, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
+/// GET chats/{id}/entries: a page of what was said.
+public struct TalkPage: Codable, Hashable, Sendable {
+    /// The chat.
+    public var chat: Chat
+    /// The bubbles, the oldest first.
+    public var entries: [TalkEntry]
+    /// Whether there are older ones: ask with `before` and the exchange of the first.
+    public var more: Bool
+
+    public init(chat: Chat, entries: [TalkEntry], more: Bool) {
+        self.chat = chat
+        self.entries = entries
+        self.more = more
+    }
+}
+
+/// The event text of a chat: a piece of the reply.
+public struct TalkText: Codable, Hashable, Sendable {
+    /// The turn.
+    public var turn: String
+    /// The piece.
+    public var delta: String
+
+    public init(turn: String, delta: String) {
+        self.turn = turn
+        self.delta = delta
+    }
+}
+
+/// The event typing of a chat: somebody has the word.
+public struct Typing: Codable, Hashable, Sendable {
+    /// Names the turn in the next events.
+    public var turn: String
+    /// Who it is.
+    public var name: String
+    /// The id of the picture.
+    public var picture: String?
+    /// What the user said for it, null when nothing.
+    public var said: TalkEntry?
+
+    public init(turn: String, name: String, picture: String? = nil, said: TalkEntry? = nil) {
+        self.turn = turn
+        self.name = name
+        self.picture = picture
+        self.said = said
+    }
+}
+
+/// POST uploads: a file that waits for its message, for an hour.
+public struct Uploaded: Codable, Hashable, Sendable {
+    /// The id to send with the message.
+    public var id: String
+    /// Its name.
+    public var name: String
+    /// Its size in bytes.
+    public var size: Int
+
+    public init(id: String, name: String, size: Int) {
+        self.id = id
+        self.name = name
+        self.size = size
+    }
+}
+
+/// The events animate (once) and stance (from now on).
+public struct VideoAnimation: Codable, Hashable, Sendable {
+    /// The id of the animation (GET jois/{id}/body lists them).
+    public var animation: String?
+
+    public init(animation: String? = nil) {
+        self.animation = animation
+    }
+}
+
+/// The event express: she makes a face for a while.
+public struct VideoExpression: Codable, Hashable, Sendable {
+    /// The expression, null to end it.
+    public var expression: String?
+    /// How strong, 0 to 1.
+    public var weight: Double?
+    /// For how long.
+    public var seconds: Double?
+
+    public init(expression: String? = nil, weight: Double? = nil, seconds: Double? = nil) {
+        self.expression = expression
+        self.weight = weight
+        self.seconds = seconds
+    }
+}
+
+/// The event face: how she looks by her mood.
+public struct VideoFace: Codable, Hashable, Sendable {
+    /// The expression, null for none.
+    public var expression: String?
+    /// How strong, 0 to 1.
+    public var weight: Double?
+    /// Where she looks.
+    public var eyes: String?
+
+    public init(expression: String? = nil, weight: Double? = nil, eyes: String? = nil) {
+        self.expression = expression
+        self.weight = weight
+        self.eyes = eyes
+    }
+}
+
+/// The event open, the first of GET chats/{id}/video.
+public struct VideoOpen: Codable, Hashable, Sendable {
+    /// Whether she has a voice.
+    public var aloud: Bool
+    /// The id of the animation she stands in, null for the default.
+    public var stance: String?
+
+    public init(aloud: Bool, stance: String? = nil) {
+        self.aloud = aloud
+        self.stance = stance
+    }
+}
+
+/// The event voice: a piece of her speech, to be played after the ones before it.
+public struct VideoVoice: Codable, Hashable, Sendable {
+    /// Its type.
+    public var mimeType: String
+    /// The audio in Base64.
+    public var data: String
+
+    public init(mimeType: String, data: String) {
+        self.mimeType = mimeType
+        self.data = data
+    }
+}
+
+/// When personas write on their own in a chat.
+public struct WakeTimes: Codable, Hashable, Sendable {
+    /// Whether they do.
+    public var on: Bool
+    /// The shortest wait, in minutes.
+    public var shortest: Int
+    /// The longest wait, in minutes.
+    public var longest: Int
+    /// When the quiet hours begin, in minutes since midnight.
+    public var quietFrom: Int
+    /// When they end; the same as quietFrom for none.
+    public var quietTo: Int
+    /// How often they write without an answer.
+    public var most: Int
+    /// The time zone of the quiet hours, such as Europe/Prague; null for that of the server.
+    public var zone: String?
+
+    public init(on: Bool, shortest: Int, longest: Int, quietFrom: Int, quietTo: Int, most: Int, zone: String? = nil) {
+        self.on = on
+        self.shortest = shortest
+        self.longest = longest
+        self.quietFrom = quietFrom
+        self.quietTo = quietTo
+        self.most = most
+        self.zone = zone
+    }
+}

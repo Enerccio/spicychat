@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/Uploaded.schema.json",
+  "title": "Uploaded",
+  "description": "POST uploads: a file that waits for its message, for an hour.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "The id to send with the message."
+    },
+    "name": {
+      "type": "string",
+      "description": "Its name."
+    },
+    "size": {
+      "type": "integer",
+      "description": "Its size in bytes."
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "size"
+  ]
+}

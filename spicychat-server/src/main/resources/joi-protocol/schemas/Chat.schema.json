@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/Chat.schema.json",
+  "title": "Chat",
+  "description": "A private or a group chat.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Its stable id."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "private",
+        "group"
+      ],
+      "description": "What it is."
+    },
+    "title": {
+      "type": "string",
+      "description": "The name of the persona or of the group chat."
+    },
+    "picture": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The id of its picture."
+    },
+    "persona": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The id of the persona of a private chat."
+    },
+    "joi": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Her id in the calls of the core."
+    },
+    "profile": {
+      "$ref": "Profile.schema.json",
+      "description": "Who the user is in it."
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "$ref": "ChatMember.schema.json"
+      },
+      "description": "Who is in a group chat now; empty for a private chat."
+    },
+    "images": {
+      "type": "boolean",
+      "description": "Whether somebody in it can see images."
+    },
+    "video": {
+      "type": "boolean",
+      "description": "Whether it can be a video chat: she has a body to show."
+    },
+    "busy": {
+      "type": "boolean",
+      "description": "Whether somebody is answering now."
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "title",
+    "picture",
+    "persona",
+    "joi",
+    "profile",
+    "members",
+    "images",
+    "video",
+    "busy"
+  ]
+}

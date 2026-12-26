@@ -21,6 +21,12 @@ public interface GroupLineRepository extends ExtendableRepository<GroupLine> {
     /** The last line of the member that is of one of the kinds, null for none. */
     GroupLine findLast(GroupMember member, Collection<GroupLineKind> kinds) throws Exception;
 
+    /** The line of the chat with the uuid, null for none. */
+    GroupLine findLine(GroupChat chat, String uuid) throws Exception;
+
+    /** The lines of the kind, the newest first. */
+    List<GroupLine> findAll(GroupChat chat, GroupLineKind kind) throws Exception;
+
     /** The last line of the chat of the kind, null for none. */
     GroupLine findLast(GroupChat chat, GroupLineKind kind) throws Exception;
 }

@@ -1,6 +1,10 @@
 package com.github.enerccio.spicychat.ui;
 
+import com.github.enerccio.joi.domain.model.impl.settings.JoiUserSetting;
+import com.github.enerccio.spicychat.ui.settings.PushFields;
+import com.vaadin.flow.component.AbstractField;
 import com.github.enerccio.joi.ui.tabs.JoiDialogContributor;
+import com.github.enerccio.joi.ui.tabs.SettingsFieldsContributor;
 import com.github.enerccio.joi.ui.tabs.SettingsTabContributor;
 import com.github.enerccio.joi.ui.tabs.TabPlace;
 import com.github.enerccio.joi.ui.tabs.WorkspaceContributor;
@@ -17,7 +21,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** The application's own tabs: the personas in the workspace, the card in the dialog of a persona, the profiles and the wizard's templates in User Settings. */
-public class SpicyTabs implements WorkspaceContributor, JoiDialogContributor, SettingsTabContributor {
+public class SpicyTabs implements WorkspaceContributor, JoiDialogContributor, SettingsTabContributor, SettingsFieldsContributor {
 
     @Autowired
     private Localization loc;
@@ -36,6 +40,30 @@ public class SpicyTabs implements WorkspaceContributor, JoiDialogContributor, Se
     @Override
     public List<JoiDialogContributor.Tab> dialogTabs() {
         return List.of(new JoiDialogContributor.Tab(50, dialog -> new PersonaCardPart()));
+    }
+
+    @Override
+    public AppFields appFields() {
+        return new PushFields();
+    }
+
+    /** None. */
+    @Override
+    public UserFields userFields() {
+        return new UserFields() {
+            @Override
+            public List<AbstractField<?, ?>> create() {
+                return List.of();
+            }
+
+            @Override
+            public void load(JoiUserSetting setting) {
+            }
+
+            @Override
+            public void store(JoiUserSetting setting) {
+            }
+        };
     }
 
     @Override

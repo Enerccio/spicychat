@@ -864,3 +864,23 @@ CREATE INDEX ix_group_members_chat ON group_members (chat_id, is_deleted);
 CREATE INDEX ix_group_members_conversation ON group_members (conversation_id, is_deleted);
 CREATE INDEX ix_group_lines_chat ON group_lines (chat_id, is_deleted, id);
 CREATE INDEX ix_group_lines_member ON group_lines (member_id, is_deleted, id);
+
+CREATE TABLE push_devices
+(
+    id              bigint      not null primary key,
+    creation        timestamp,
+    is_deleted      boolean     not null,
+    modification    timestamp,
+    uuid            varchar(36) not null unique,
+    extendedContent blob,
+    _fulltext       clob,
+    userId          bigint,
+    credential      varchar(36) not null
+);
+CREATE TABLE push_devices_SEQ
+(
+    next_val bigint
+);
+INSERT INTO push_devices_SEQ (next_val) VALUES (1);
+CREATE INDEX ix_push_devices_user ON push_devices (userId, is_deleted);
+CREATE INDEX ix_push_devices_credential ON push_devices (credential, is_deleted);

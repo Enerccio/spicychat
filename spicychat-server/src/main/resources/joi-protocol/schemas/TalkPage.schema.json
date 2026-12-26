@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/TalkPage.schema.json",
+  "title": "TalkPage",
+  "description": "GET chats/{id}/entries: a page of what was said.",
+  "type": "object",
+  "properties": {
+    "chat": {
+      "$ref": "Chat.schema.json",
+      "description": "The chat."
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "TalkEntry.schema.json"
+      },
+      "description": "The bubbles, the oldest first."
+    },
+    "more": {
+      "type": "boolean",
+      "description": "Whether there are older ones: ask with `before` and the exchange of the first."
+    }
+  },
+  "required": [
+    "chat",
+    "entries",
+    "more"
+  ]
+}

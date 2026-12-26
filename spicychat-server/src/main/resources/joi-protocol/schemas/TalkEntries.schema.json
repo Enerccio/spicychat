@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/TalkEntries.schema.json",
+  "title": "TalkEntries",
+  "description": "The event entries of a chat: what is stored now. It takes the place of the turn.",
+  "type": "object",
+  "properties": {
+    "turn": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The turn that is over with it, null when none is."
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "TalkEntry.schema.json"
+      },
+      "description": "The new bubbles; none when the turn was stopped, failed or she stayed silent."
+    }
+  },
+  "required": [
+    "turn",
+    "entries"
+  ]
+}

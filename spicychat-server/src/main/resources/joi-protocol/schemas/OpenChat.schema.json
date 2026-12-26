@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/OpenChat.schema.json",
+  "title": "OpenChat",
+  "description": "POST personas/{id}/chat: opens the private chat with her, which is made the first time. The body can be left out.",
+  "type": "object",
+  "properties": {
+    "profile": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The id of the profile, null for the preferred one."
+    }
+  }
+}

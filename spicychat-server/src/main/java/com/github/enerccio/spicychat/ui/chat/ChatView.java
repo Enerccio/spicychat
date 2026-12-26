@@ -17,28 +17,24 @@ import com.github.enerccio.joi.loc.J_L;
 import com.github.enerccio.joi.ui.dialogs.joi.JoiFilesPart;
 import com.github.enerccio.joi.ui.dialogs.joi.JoiMemoriesPart;
 import com.github.enerccio.joi.ui.dialogs.joi.JoiSummariesPart;
-import com.github.enerccio.llm.commons.bound.ApiRequestAttributes;
-import com.github.enerccio.llm.commons.bound.SessionPoint;
-import com.github.enerccio.llm.commons.bound.ThreadCopyRequestAttributes.InRequestScope;
-import com.github.enerccio.llm.commons.domain.security.model.User;
-import com.github.enerccio.llm.commons.domain.security.service.UserService;
 import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileException;
 import com.github.enerccio.llm.commons.ui.JavascriptLibrary;
 import com.github.enerccio.llm.commons.ui.dialogs.ConfirmDialog;
 import com.github.enerccio.llm.commons.ui.widgets.Notification;
 import com.github.enerccio.llm.commons.utils.UIUtils;
+import com.github.enerccio.spicychat.chat.PrivateTalk;
 import com.github.enerccio.spicychat.chat.Wakes;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.PrivateChat;
 import com.github.enerccio.spicychat.domain.model.UserProfile;
 import com.github.enerccio.spicychat.domain.model.WakesUp;
 import com.github.enerccio.spicychat.domain.service.PersonaCardService;
+import com.github.enerccio.spicychat.domain.service.GroupChatService.SentFile;
 import com.github.enerccio.spicychat.domain.service.PrivateChatService;
 import com.github.enerccio.spicychat.domain.service.UserProfileService;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
 import com.github.enerccio.spicychat.ui.video.VideoStage;
-import com.github.enerccio.spicychat.video.VideoChats;
 import com.github.enerccio.spicychat.ui.widgets.Picture;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
@@ -60,9 +56,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.LoggerFactory;
@@ -96,11 +90,7 @@ public class ChatView extends TalkView {
     @Autowired
     private ModelService modelService;
     @Autowired
-    private VideoChats videoChats;
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private User currentUser;
+    private PrivateTalk privateTalk;
 
     private final PersonaCard card;
     private final PrivateChat chat;
@@ -488,92 +478,36 @@ public class ChatView extends TalkView {
         if (text.isEmpty() && images.isEmpty() && files.isEmpty()) {
             return;
         }
-        Joi joi;
-        User owner;
+        // she stops talking when she is talked to
+        hush();
+        UI ui = UI.getCurrent();
+        Unsent unsent = new Unsent(text, List.copyOf(pending), files, new Date());
         try {
-            // as she is set up now
-            joi = joiService.find(card.getJoi().getId());
-            owner = userService.find(currentUser.getId());
-            chatService.checkImages(joi, images);
+            privateTalk.say(chat, text, images, files.stream().map(file -> new SentFile(file.name(), file.mimeType(), file.file())).toList(), (stored, why) -> {
+                if (!stored) {
+                    onPage(ui, () -> putBack(unsent));
+                }
+                if (why != null) {
+                    onPage(ui, () -> Notification.warning(String.format(loc.getValue(J_L.MSG_CHAT_SEND_FAILED), why)));
+                }
+            });
         } catch (ChatService.NoVisionException e) {
             Notification.warning(loc.getValue(J_L.MSG_CHAT_NO_VISION));
             return;
         } catch (ChatService.NoModelException | IllegalArgumentException e) {
             Notification.warning(String.format(loc.getValue(J_L.MSG_CHAT_SEND_FAILED), e.getMessage()));
             return;
+        } catch (VirtualFileException e) {
+            Notification.warning(String.format(loc.getValue(S_L.MSG_FILE_FAILED), e.getMessage()));
+            return;
         } catch (Exception e) {
             UIUtils.internalServerError(loc, e);
             return;
         }
-        List<String> paths = new ArrayList<>();
-        try {
-            for (PendingFile file : files) {
-                paths.add(workspaceService.receive(joi, scope, file.name(), file.file().toPath()).toString());
-            }
-        } catch (Exception e) {
-            takeOut(joi, paths);
-            if (e instanceof VirtualFileException) {
-                Notification.warning(String.format(loc.getValue(S_L.MSG_FILE_FAILED), e.getMessage()));
-            } else {
-                UIUtils.internalServerError(loc, e);
-            }
-            return;
-        }
-        // she stops talking when she is talked to
-        hush();
-        Unsent unsent = new Unsent(text, List.copyOf(pending), files, new Date());
         messageField.clear();
         pending.clear();
         pendingFiles.clear();
         showPending();
-        ask(joi, owner, new TurnInput(text, null, true, false, null, images).in(conversation).withFiles(paths), unsent);
-    }
-
-    private void takeOut(Joi joi, List<String> paths) {
-        try {
-            workspaceService.delete(joi, scope, paths);
-        } catch (Exception e) {
-            LoggerFactory.getLogger(ChatView.class).warn("The files of a message that was not sent could not be deleted", e);
-        }
-    }
-
-    /** Whether the message is in the chat, though its turn failed or was stopped. */
-    private boolean stored(Joi joi, TurnInput input, Unsent unsent) {
-        try {
-            return chatMessageService.findLatest(joi, conversation, 10).stream().anyMatch(message -> message.getType() == ChatMessageType.USER
-                    && !message.getSentAt().before(unsent.at()) && StringUtils.defaultString(message.getInput()).endsWith(input.text())
-                    && message.sentFilePaths().equals(input.files()));
-        } catch (Exception e) {
-            LoggerFactory.getLogger(ChatView.class).warn("The chat could not be read", e);
-            return true;
-        }
-    }
-
-    /** Asks in a request scope of the user that outlives this request; the view is told as every view of the chat is ({@link #watch}). */
-    private void ask(Joi joi, User owner, TurnInput input, Unsent unsent) {
-        UI ui = UI.getCurrent();
-        Thread.ofVirtual().name("private-chat").start(() -> {
-            try (ApiRequestAttributes attributes = new ApiRequestAttributes(owner, new SessionPoint()); InRequestScope _ = new InRequestScope(attributes)) {
-                Throwable failure = null;
-                try {
-                    videoChats.chat(joi, input).get();
-                } catch (ExecutionException e) {
-                    failure = e.getCause() == null ? e : e.getCause();
-                } catch (Exception e) {
-                    failure = e;
-                }
-                if (failure == null || stored(joi, input, unsent)) {
-                    unsent.files().forEach(TalkView::discard);
-                } else {
-                    takeOut(joi, input.files());
-                    onPage(ui, () -> putBack(unsent));
-                }
-                if (failure != null && !(failure instanceof CancellationException) && !(failure instanceof InterruptedException)) {
-                    String why = StringUtils.defaultIfBlank(failure.getMessage(), failure.getClass().getSimpleName());
-                    onPage(ui, () -> Notification.warning(String.format(loc.getValue(J_L.MSG_CHAT_SEND_FAILED), why)));
-                }
-            }
-        });
     }
 
     @Override

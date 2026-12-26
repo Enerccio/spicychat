@@ -1,0 +1,38 @@
+# SpicyChat on an iPhone
+
+The app shows the same groups, personas and chats as the page. Personas, groups and profiles are made and edited on the page.
+
+## Connect
+
+The app needs the address of your server, as the phone reaches it.
+
+- **With the camera:** on the page open User Settings → Access → *Pair a device*, scan the code with the phone's camera, open it in SpicyChat and press *Approve* on the page.
+- **With a code:** enter the address in the app and press *Connect*. On the page open User Settings → Access → *Connect a device* and enter the code the app shows.
+
+The app warns when the connection is not encrypted. Pair over plain `http` only in a network you trust.
+
+*End the pairing* in the settings of the app disconnects it. A lost phone is taken out with *Revoke* in User Settings → Access. The chats stay on the server.
+
+## Chat
+
+- Tap a group to open it, a persona or a group chat to talk. When you have several profiles, hold a persona to choose the one to chat as.
+- **+** sends a photo or a file. Photos need a model that sees images.
+- While she writes, the send button is *Stop*. It keeps what is there.
+- The menu above the chat has *Undo*, and *Writing on their own* with the waits and quiet hours ([wake-ups](wake-ups.md)). In a group chat it also has *Let them talk* and *Who is here*.
+- Hold a message to copy it, or to *Roll back to here*: everything after it is taken back.
+- To speak instead of typing, use the microphone of the keyboard.
+
+The camera above a private chat opens the [video chat](video-chat.md), when she has a 3D body.
+
+## Notifications
+
+The app tells you when a persona writes while nobody has the chat open. A tap opens the chat. In the settings of the app choose *When a persona writes on their own*, *Replies*, or both.
+
+Who wrote and the words are encrypted for your phone: Apple passes them on without being able to read them.
+
+The administrator of the server sets this up once, in Administration → App settings → *Push notifications to phones*:
+
+1. In the Apple developer account make a key for the *Apple Push Notifications service* and download its `.p8` file. Apple gives it only once.
+2. Enter the team ID, the key ID and the text of the file. The bundle ID can stay empty, unless you signed the app under another one.
+
+The app has to be signed by the same team.

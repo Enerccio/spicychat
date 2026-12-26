@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/NewMessageEvent.schema.json",
+  "title": "NewMessageEvent",
+  "description": "The event message of GET events: a persona wrote.",
+  "type": "object",
+  "properties": {
+    "chat": {
+      "type": "string",
+      "description": "The id of the chat."
+    },
+    "who": {
+      "type": "string",
+      "description": "Her name."
+    },
+    "where": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The name of the group chat, null in a private chat."
+    },
+    "woke": {
+      "type": "boolean",
+      "description": "Whether she wrote on her own."
+    }
+  },
+  "required": [
+    "chat",
+    "who",
+    "where",
+    "woke"
+  ]
+}

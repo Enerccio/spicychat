@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/TakenBack.schema.json",
+  "title": "TakenBack",
+  "description": "What undo and rollback took back, or how much a rollback would.",
+  "type": "object",
+  "properties": {
+    "count": {
+      "type": "integer",
+      "description": "How many exchanges, or lines of a group chat."
+    },
+    "text": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "After undo: the user's words, to write them anew."
+    }
+  },
+  "required": [
+    "count",
+    "text"
+  ]
+}

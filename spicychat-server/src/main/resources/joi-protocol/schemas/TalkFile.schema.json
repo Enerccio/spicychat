@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/TalkFile.schema.json",
+  "title": "TalkFile",
+  "description": "A file of a chat.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Its id, for GET chats/{id}/files/{file}."
+    },
+    "name": {
+      "type": "string",
+      "description": "Its name."
+    }
+  },
+  "required": [
+    "id",
+    "name"
+  ]
+}

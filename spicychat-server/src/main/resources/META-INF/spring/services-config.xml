@@ -71,6 +71,25 @@
     <bean class="com.github.enerccio.spicychat.chat.PrivateTools" />
     <bean class="com.github.enerccio.spicychat.chat.NewMessages" />
     <bean class="com.github.enerccio.spicychat.ui.MessageNotices" />
+    <!-- what the user says in a private chat, from the web or the phone -->
+    <bean class="com.github.enerccio.spicychat.chat.PrivateTalk" />
+    <!-- the calls of the phone app, beside the core's -->
+    <bean class="com.github.enerccio.spicychat.api.ChatsApi" />
+    <bean class="com.github.enerccio.spicychat.api.Entries" />
+    <bean class="com.github.enerccio.spicychat.api.Uploads" />
+    <bean class="com.github.enerccio.spicychat.api.LiveStream" />
+    <!-- push notifications: the paired phones, and Apple's server -->
+    <bean id="pushDeviceRepository" class="com.github.enerccio.spicychat.domain.repository.impl.JpaPushDeviceRepository">
+        <property name="entityManager" ref="em" />
+    </bean>
+    <bean class="com.github.enerccio.spicychat.push.PushDevicesImpl">
+        <property name="repository" ref="pushDeviceRepository" />
+    </bean>
+    <bean class="com.github.enerccio.spicychat.push.Apns">
+        <!-- another server in place of Apple's, for trying pushes without a key of theirs -->
+        <property name="server" value="${spicychat.apns.server:}" />
+    </bean>
+    <bean class="com.github.enerccio.spicychat.push.Pusher" />
     <!-- the stage of the core: the open video chats -->
     <bean class="com.github.enerccio.spicychat.video.VideoChats" />
     <bean id="personaTemplateRepository" class="com.github.enerccio.spicychat.domain.repository.impl.JpaPersonaTemplateRepository">

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -33,8 +34,9 @@ public class NewMessages implements InitializingBean {
      * @param who   her name
      * @param where the name of the group chat, null in a private one
      * @param woke  whether she wrote on her own
+     * @param at    when it was sent
      */
-    public record NewMessage(String chat, String who, String where, String text, boolean woke) {
+    public record NewMessage(String chat, String who, String where, String text, boolean woke, long at) {
     }
 
     @Autowired
@@ -47,6 +49,7 @@ public class NewMessages implements InitializingBean {
     private JoiService joiService;
 
     private final Map<Long, List<Consumer<NewMessage>>> watchers = new ConcurrentHashMap<>();
+    private final List<BiConsumer<Long, NewMessage>> watchersOfAll = new CopyOnWriteArrayList<>();
 
     @Override
     public void afterPropertiesSet() {
@@ -56,7 +59,7 @@ public class NewMessages implements InitializingBean {
                 PrivateChat chat = privateChatService.of(conversation);
                 if (chat != null) {
                     tell(chat.getOwner().getId(), new NewMessage(chat.getUuid(), joiService.name(event.getJoi()), null, event.getMessage().getResponse(),
-                            Wakes.KIND.equals(event.getInput().eventKind())));
+                            Wakes.KIND.equals(event.getInput().eventKind()), event.getMessage().getSentAt().getTime()));
                 }
             }
             chain.next();
@@ -66,11 +69,18 @@ public class NewMessages implements InitializingBean {
     /** The persona said a line in a group chat. */
     void said(GroupChat chat, GroupLine line) {
         if (StringUtils.isNotBlank(line.getText())) {
-            tell(chat.getOwner().getId(), new NewMessage(chat.getUuid(), line.getName(), chat.getName(), line.getText(), Boolean.TRUE.equals(line.getWoke())));
+            tell(chat.getOwner().getId(), new NewMessage(chat.getUuid(), line.getName(), chat.getName(), line.getText(), Boolean.TRUE.equals(line.getWoke()), line.getSentAt().getTime()));
         }
     }
 
     private void tell(Long user, NewMessage message) {
+        for (BiConsumer<Long, NewMessage> watcher : watchersOfAll) {
+            try {
+                watcher.accept(user, message);
+            } catch (Exception e) {
+                log.debug("Somebody could not be told of a message", e);
+            }
+        }
         for (Consumer<NewMessage> watcher : watchers.getOrDefault(user, List.of())) {
             try {
                 watcher.accept(message);
@@ -78,6 +88,11 @@ public class NewMessages implements InitializingBean {
                 log.debug("A page could not be told of a message", e);
             }
         }
+    }
+
+    /** Calls the watcher, on any thread, with what the personas of every user write, and the id of the user. */
+    public void watchAll(BiConsumer<Long, NewMessage> watcher) {
+        watchersOfAll.add(watcher);
     }
 
     /** Calls the watcher, on any thread, with what the personas of the user write from now on. */

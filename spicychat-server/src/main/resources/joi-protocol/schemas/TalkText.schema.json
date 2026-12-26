@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/TalkText.schema.json",
+  "title": "TalkText",
+  "description": "The event text of a chat: a piece of the reply.",
+  "type": "object",
+  "properties": {
+    "turn": {
+      "type": "string",
+      "description": "The turn."
+    },
+    "delta": {
+      "type": "string",
+      "description": "The piece."
+    }
+  },
+  "required": [
+    "turn",
+    "delta"
+  ]
+}

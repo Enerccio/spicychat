@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/Say.schema.json",
+  "title": "Say",
+  "description": "POST chats/{id}/say. There is a text, an image or a file.",
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The words, at most 20000 characters."
+    },
+    "images": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "The ids of uploaded images (POST jois/{id}/images of the core)."
+    },
+    "files": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "The ids of uploads, at most 10."
+    }
+  }
+}

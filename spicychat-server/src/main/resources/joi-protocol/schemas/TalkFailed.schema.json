@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/TalkFailed.schema.json",
+  "title": "TalkFailed",
+  "description": "The event failed of a chat: a turn did not work out.",
+  "type": "object",
+  "properties": {
+    "message": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Why; null when it was stopped."
+    },
+    "text": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The user's words when they are not in the chat, to put them back."
+    }
+  },
+  "required": [
+    "message",
+    "text"
+  ]
+}

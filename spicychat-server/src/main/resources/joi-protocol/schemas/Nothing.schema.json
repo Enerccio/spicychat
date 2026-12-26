@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/Nothing.schema.json",
+  "title": "Nothing",
+  "description": "An event with nothing to say: reload (read the entries of the chat again), body (read her body again), spoken (her speech is complete).",
+  "type": "object",
+  "properties": {}
+}

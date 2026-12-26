@@ -50,6 +50,7 @@
         <class>com.github.enerccio.spicychat.domain.model.GroupChat</class>
         <class>com.github.enerccio.spicychat.domain.model.GroupMember</class>
         <class>com.github.enerccio.spicychat.domain.model.GroupLine</class>
+        <class>com.github.enerccio.spicychat.domain.model.PushDevice</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
         <properties>

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/Profile.schema.json",
+  "title": "Profile",
+  "description": "Who the user is in a chat.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Its stable id."
+    },
+    "name": {
+      "type": "string",
+      "description": "The name."
+    },
+    "picture": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The id of the picture."
+    },
+    "preferred": {
+      "type": "boolean",
+      "description": "Whether a new chat starts with it."
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "picture",
+    "preferred"
+  ]
+}

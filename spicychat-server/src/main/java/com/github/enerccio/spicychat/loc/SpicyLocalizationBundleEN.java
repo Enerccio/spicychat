@@ -118,6 +118,14 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_UPLOAD_PICTURE, "Upload a picture");
         setValue(S_L.LABEL_WHAT_IS_KNOWN, "What this persona knows");
         setValue(S_L.LABEL_WHO_SPEAKS, "Who speaks next");
+        setValue(S_L.LABEL_PUSH, "Push notifications to phones");
+        setValue(S_L.HELP_PUSH, "For the iOS app: the key of an Apple developer team for the Apple Push Notifications service. The app has to be signed by the same team.");
+        setValue(S_L.LABEL_PUSH_TEAM, "Team ID");
+        setValue(S_L.LABEL_PUSH_KEY_ID, "Key ID");
+        setValue(S_L.LABEL_PUSH_TOPIC, "Bundle ID of the app");
+        setValue(S_L.LABEL_PUSH_KEY, "Key (the text of the .p8 file)");
+        setValue(S_L.HELP_PUSH_KEY, "-----BEGIN PRIVATE KEY-----");
+        setValue(S_L.HELP_PUSH_KEY_KEPT, "A key is stored. Enter another one to replace it.");
         setValue(S_L.LABEL_VIDEO, "Video chat");
         setValue(S_L.LABEL_VIDEO_OFF, "End the video chat");
         setValue(S_L.LABEL_SOUND_ON, "Turn the sound on");

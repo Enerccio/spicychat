@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/VideoOpen.schema.json",
+  "title": "VideoOpen",
+  "description": "The event open, the first of GET chats/{id}/video.",
+  "type": "object",
+  "properties": {
+    "aloud": {
+      "type": "boolean",
+      "description": "Whether she has a voice."
+    },
+    "stance": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The id of the animation she stands in, null for the default."
+    }
+  },
+  "required": [
+    "aloud",
+    "stance"
+  ]
+}

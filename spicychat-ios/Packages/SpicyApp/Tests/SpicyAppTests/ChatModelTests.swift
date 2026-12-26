@@ -1,0 +1,177 @@
+import CryptoKit
+import Foundation
+import JoiKit
+import SpicyPush
+import Testing
+@testable import SpicyApp
+
+private func entry(_ id: String, _ kind: String = "persona", _ text: String = "Hi", exchange: String? = nil) -> TalkEntry {
+    TalkEntry(id: id, exchange: exchange ?? id, kind: kind, text: text, images: [], files: [])
+}
+
+private func page(_ entries: [TalkEntry], more: Bool = false) -> TalkPage {
+    TalkPage(chat: Chat(id: "c", kind: "private", title: "Mira", joi: "j", profile: Profile(id: "p", name: "Alex", preferred: true), members: [], images: true, video: false, busy: false),
+             entries: entries, more: more)
+}
+
+@MainActor @Suite struct ChatModelTests {
+    private let path = "chats/c/events"
+
+    private func following(_ api: FakeAPI) async throws -> (ChatModel, Task<Void, Never>) {
+        let model = ChatModel(id: "c", api: api)
+        let task = Task { await model.follow() }
+        try await until { model.online }
+        return (model, task)
+    }
+
+    @Test func aReplyIsTypedAndThenStands() async throws {
+        let api = FakeAPI(page([entry("a")]))
+        let (model, task) = try await following(api)
+        defer { task.cancel() }
+        api.send(path, "typing", Typing(turn: "t", name: "Mira", said: entry("t", "user", "Hello")))
+        try await until { model.turns.count == 1 }
+        #expect(model.busy && model.turns[0].text.isEmpty && model.turns[0].said?.text == "Hello")
+        api.send(path, "text", TalkText(turn: "t", delta: "The st"))
+        api.send(path, "text", TalkText(turn: "t", delta: "orm"))
+        try await until { model.turns.first?.text == "The storm" }
+        api.send(path, "entries", TalkEntries(turn: "t", entries: [entry("b.user", "user", "Hello", exchange: "b"), entry("b")]))
+        try await until { model.turns.isEmpty }
+        #expect(model.entries.map(\.id) == ["a", "b.user", "b"])
+        #expect(!model.busy)
+    }
+
+    @Test func aTurnThatWasStoppedLeavesNothing() async throws {
+        let api = FakeAPI(page([]))
+        let (model, task) = try await following(api)
+        defer { task.cancel() }
+        api.send(path, "typing", Typing(turn: "t", name: "Mira"))
+        api.send(path, "entries", TalkEntries(turn: "t", entries: []))
+        api.send(path, "failed", TalkFailed(message: nil, text: "Hello"))
+        try await until { model.text == "Hello" }
+        #expect(model.turns.isEmpty && !model.busy && model.error == nil)
+    }
+
+    @Test func afterALostConnectionTheChatIsReadAnew() async throws {
+        let api = FakeAPI(page([entry("a")]), page([entry("a"), entry("b")]))
+        let (model, task) = try await following(api)
+        defer { task.cancel() }
+        api.cut(path)
+        try await until { model.entries.count == 2 }
+        #expect(api.calls.filter { $0 == "events \(path)" }.count == 2)
+    }
+
+    @Test func olderOnesComeBefore() async throws {
+        let api = FakeAPI(page([entry("c.user", "user", exchange: "c"), entry("c")], more: true), page([entry("b")]))
+        let (model, task) = try await following(api)
+        defer { task.cancel() }
+        await model.loadEarlier()
+        #expect(model.entries.map(\.id) == ["b", "c.user", "c"])
+        #expect(!model.more)
+        #expect(api.calls.contains("entries c"))
+    }
+
+    @Test func whatCouldNotBeSentIsBackInTheField() async throws {
+        let api = FakeAPI(page([]))
+        let (model, task) = try await following(api)
+        defer { task.cancel() }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try Data("x".utf8).write(to: file)
+        model.text = " Hello "
+        model.attach(file, name: "notes.txt", image: false)
+        api.failSay = ServerError(status: 409, code: "no_model", message: "She has no model")
+        await model.send()
+        #expect(model.text == "Hello" && model.attachments.count == 1 && model.error == "She has no model")
+        api.failSay = nil
+        await model.send()
+        #expect(api.says == [Say(text: "Hello", images: [], files: ["file"])])
+        #expect(api.calls.filter { $0 == "upload notes.txt" }.count == 1)
+        #expect(model.text.isEmpty && model.attachments.isEmpty && !FileManager.default.fileExists(atPath: file.path))
+    }
+
+    @Test func undoAndRollBack() async throws {
+        let api = FakeAPI(page([entry("a")]))
+        let (model, task) = try await following(api)
+        defer { task.cancel() }
+        model.undo()
+        try await until { model.text == "my words" }
+        model.askRollBack(to: "a")
+        try await until { model.asked?.count == 2 }
+        model.rollBack()
+        try await until { api.calls.contains("rollback a") }
+    }
+
+    @Test func onlyAPageInFrontIsRead() async throws {
+        let api = FakeAPI(page([entry("a")]))
+        let (model, task) = try await following(api)
+        defer { task.cancel() }
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(!api.calls.contains("seen"))
+        model.visible = true
+        model.seen()
+        try await until { api.calls.contains("seen") }
+    }
+}
+
+@MainActor @Suite struct BodyDirectorTests {
+    @Test func aGestureGoesBackToWhatShePlayed() {
+        var played: [String] = []
+        let director = BodyDirector { played.append(($0 ?? "rest") + ($1 ? "" : "!")) }
+        director.start(idle: ["idle"], talking: ["talk"], stance: nil)
+        director.gesture("wave")
+        director.talks()
+        director.animationEnded()
+        director.waits()
+        #expect(played == ["idle", "wave!", "talk", "idle"])
+        director.hold("sit")
+        director.gesture("wave")
+        director.talks()
+        director.hold(nil)
+        #expect(played == ["idle", "wave!", "talk", "idle", "sit", "talk"])
+    }
+}
+
+@MainActor @Suite struct AppModelTests {
+    @Test func aPairingLinkIsRead() {
+        #expect(AppModel.pairing(from: URL(string: "spicychat://pair?server=http%3A%2F%2F192.168.1.2%3A8100&offer=ab-c_1")!)?.server.absoluteString == "http://192.168.1.2:8100")
+        #expect(AppModel.pairing(from: URL(string: "joi://pair?server=http%3A%2F%2Fa&offer=x")!) == nil)
+        #expect(AppModel.pairing(from: URL(string: "spicychat://pair?server=http%3A%2F%2Fa&offer=a%20b")!) == nil)
+        #expect(AppModel.unencrypted(URL(string: "http://192.168.1.2")!) && !AppModel.unencrypted(URL(string: "http://127.0.0.1:8100")!))
+    }
+
+    @Test func aNotificationOpensItsChatOnceTheAppIsConnected() async throws {
+        let defaults = UserDefaults(suiteName: "spicychat-test-" + UUID().uuidString)!
+        let app = AppModel(defaults: defaults, store: MemoryCredentialStore())
+        app.openChat("c")
+        #expect(app.path.isEmpty)
+        let api = FakeAPI(page([]))
+        app.enter(api, api.overviewNow)
+        #expect(app.path == [.chat("c")] && app.opened == "c")
+        app.openChat("d")
+        #expect(app.path == [.chat("d")])
+    }
+
+    @Test func unreadIsCountedThroughTheGroups() {
+        let app = AppModel(defaults: UserDefaults(suiteName: "spicychat-test-" + UUID().uuidString)!, store: MemoryCredentialStore())
+        app.enter(FakeAPI(page([])), Overview(groups: [GroupTile(id: "a", name: "A"), GroupTile(id: "b", name: "B", parent: "a")],
+                                             personas: [PersonaTile(id: "m", joi: "j", name: "Mira", about: "", group: "b", unread: 2)],
+                                             groupChats: [GroupChatTile(id: "g", name: "Storm", group: "a", members: [], unread: 1)], profiles: []))
+        #expect(app.unread(in: "a") == 3 && app.unread(in: "b") == 2)
+        #expect(app.groups(in: nil).map(\.id) == ["a"])
+    }
+}
+
+@Suite struct PushWordsTests {
+    /// Sealed by the server (`PushCipher`), with the key 0, 1, 2, ... 31.
+    @Test func opensWhatTheServerSealed() {
+        let sealed = "e9Un0Iytbd45eH0gY2vbJlNnkk1av6HKN+5lIQzpnequJWy7ZlJu6km+qkeQRx89geVDp2i93WZNhXj3cD+39DtyN20ycm0mq3XbE00ygl7UFO/GBRA3ws1Rann5ypGuRPiCFM8V+HUz8JM="
+        #expect(PushWords.open(sealed, key: Data(0..<32)) == PushWords(title: "Mira · Storm night", body: "Příliš žluťoučký \"kůň\" 🌩"))
+    }
+
+    @Test func onlyTheKeyOfThePhoneOpensThem() throws {
+        let key = SymmetricKey(size: .bits256)
+        let sealed = try AES.GCM.seal(Data(#"{"title":"Mira","body":"The storm is over."}"#.utf8), using: key).combined!.base64EncodedString()
+        #expect(PushWords.open(sealed, key: key.withUnsafeBytes { Data($0) }) == PushWords(title: "Mira", body: "The storm is over."))
+        #expect(PushWords.open(sealed, key: Data(repeating: 1, count: 32)) == nil)
+        #expect(PushWords.open("nonsense", key: Data(repeating: 1, count: 32)) == nil)
+    }
+}

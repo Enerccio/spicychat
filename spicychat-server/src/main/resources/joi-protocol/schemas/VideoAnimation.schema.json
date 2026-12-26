@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/VideoAnimation.schema.json",
+  "title": "VideoAnimation",
+  "description": "The events animate (once) and stance (from now on).",
+  "type": "object",
+  "properties": {
+    "animation": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The id of the animation (GET jois/{id}/body lists them)."
+    }
+  },
+  "required": [
+    "animation"
+  ]
+}

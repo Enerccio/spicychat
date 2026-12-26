@@ -469,7 +469,7 @@ class PagesTest extends PlatformTestBase {
         NotificationsPanel panel = new NotificationsPanel();
         panel.create();
         panel.refresh();
-        var written = new NewMessages.NewMessage(chat.getUuid(), "Mira", null, "*waves* The storm is over.", true);
+        var written = new NewMessages.NewMessage(chat.getUuid(), "Mira", null, "*waves* The storm is over.", true, System.currentTimeMillis());
         assertThat(notices.notice(written)).as("off until the user wants them").isNull();
         assertThat(panel.getEditor().shown()).hasSize(2);
         panel.getEditor().getEnabledField().setValue(true);

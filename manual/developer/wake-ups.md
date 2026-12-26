@@ -23,6 +23,7 @@
 - `NewMessages` tells whoever watches a user what a persona wrote, in any chat. `PersonasPart` watches as long as the page is open, redraws the cards and calls `MessageNotices`.
 - `MessageNotices` registers two sources with the platform's `NotificationService` and takes out the platform's own. The script shows a notification only when the page is hidden or without focus, one per chat. A click is the
   event `spicy-notice` of the page, which selects the tab Personas and opens the chat.
+- `Pusher` hears of the same messages and tells the phones ([api.md](api.md)).
 - A chat is seen when its view is attached; the cards are redrawn then.
 
 `WakeRulesTest` and `WakesTest` move the clock with `AppClock.set`.
