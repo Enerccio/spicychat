@@ -17,6 +17,7 @@ import com.github.enerccio.llm.commons.ui.dialogs.ListSelectDialog;
 import com.github.enerccio.llm.commons.ui.widgets.Notification;
 import com.github.enerccio.llm.commons.utils.UIUtils;
 import com.github.enerccio.spicychat.chat.GroupTalk;
+import com.github.enerccio.spicychat.chat.Reactions;
 import com.github.enerccio.spicychat.domain.model.*;
 import com.github.enerccio.spicychat.domain.service.GroupChatService;
 import com.github.enerccio.spicychat.domain.service.GroupChatService.SentFile;
@@ -43,6 +44,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -77,6 +79,9 @@ public class GroupChatView extends TalkView {
     /** The cards of the members, by their id. */
     private final Map<Long, PersonaCard> cards = new HashMap<>();
     private Registration watching;
+    private Registration watchingReactions;
+    /** The medium of the chat lets messages be tagged. */
+    private boolean canReact;
     /** Who has the word now, with the row that shows it; null when nobody has. */
     private Speaking speaking;
     /** What came of the one who has the word; written on the model's thread. */
@@ -140,6 +145,7 @@ public class GroupChatView extends TalkView {
             cards.clear();
             panel.removeAll();
             speaking = null;
+            canReact = canReact(groupChatService.members(chat).getFirst().getConversation());
             List<GroupLine> latest = groupChatService.findLatest(chat, PAGE + 1);
             hasEarlier = latest.size() > PAGE;
             if (hasEarlier) {
@@ -194,9 +200,11 @@ public class GroupChatView extends TalkView {
         rows.put(line.getId(), row);
         switch (line.getKind()) {
             case USER -> row.add(mine(chat.getProfile(), line.getText(), line.getImages().isEmpty() ? null : images(line.getImages()), line.getFiles().isEmpty() ? null : sent(line.getFiles()),
-                    foot(line)));
+                    reactions(Reactions.on(line), _ -> {
+                    }), foot(line)));
             case PERSONA -> row.add(persona(line));
-            case SILENT -> row.add(note(String.format(loc.getValue(S_L.MSG_STAYS_SILENT), line.getName())));
+            case SILENT -> row.add(note(line.getReaction() == null ? String.format(loc.getValue(S_L.MSG_STAYS_SILENT), line.getName())
+                    : String.format(loc.getValue(S_L.MSG_REACTS), line.getName(), line.getReaction())));
             case JOINED -> row.add(note(String.format(loc.getValue(S_L.MSG_JOINED), line.getName())));
             case LEFT -> row.add(note(StringUtils.isBlank(line.getText()) ? String.format(loc.getValue(S_L.MSG_LEFT), line.getName())
                     : String.format(loc.getValue(S_L.MSG_LEFT_BECAUSE), line.getName(), line.getText())));
@@ -218,14 +226,25 @@ public class GroupChatView extends TalkView {
         if (line.getMessage() != null && !line.getMessage().madeFilePaths().isEmpty()) {
             bubble.add(files(line.getMember().getConversation().getJoi(), PrivateChatService.memoryScope(chat.getProfile()), line.getMessage().madeFilePaths()));
         }
+        Component tagged = reactions(Reactions.on(line), react(line));
+        if (tagged != null) {
+            bubble.add(tagged);
+        }
         bubble.add(foot(line));
         PersonaCard card = line.getMember() == null ? null : card(line.getMember());
         return theirs(card == null ? null : card.getPicture(), line.getName(), bubble);
     }
 
+    private Consumer<String> react(GroupLine line) {
+        return reacting(emoji -> reactions.react(line, emoji));
+    }
+
     private Component foot(GroupLine line) {
         Div foot = new Div(new Span(format.format(line.getSentAt())));
         foot.addClassName(SpicyCssStyles.TALK_FOOT);
+        if (canReact && line.getKind() == GroupLineKind.PERSONA && line.getMessage() != null) {
+            foot.add(reactButton(react(line)));
+        }
         if (line.getMessage() != null) {
             foot.add(button(Solid.CIRCLE_INFO.create(), J_L.LABEL_PROMPT_INFO, () -> promptViewer.openInfo(line.getMessage())));
         }
@@ -276,6 +295,7 @@ public class GroupChatView extends TalkView {
     @Override
     protected void watch(UI ui) {
         unwatch();
+        watchingReactions = reactions.watch(chat, line -> onPage(ui, () -> reacted(line)));
         watching = groupTalk.watch(chat, new GroupTalk.Feed() {
             @Override
             public void speaks(GroupMember member) {
@@ -333,11 +353,30 @@ public class GroupChatView extends TalkView {
         busyChanged();
     }
 
+    /** The emojis at a line changed. */
+    private void reacted(String uuid) {
+        try {
+            GroupLine line = groupChatService.findLine(chat, uuid);
+            Div old = line == null ? null : rows.get(line.getId());
+            if (old != null) {
+                int at = panel.getContent().indexOf(old);
+                panel.getContent().remove(old);
+                panel.getContent().addComponentAtIndex(at, row(line));
+            }
+        } catch (Exception e) {
+            UIUtils.internalServerError(loc, e);
+        }
+    }
+
     @Override
     protected void unwatch() {
         if (watching != null) {
             watching.unregister();
             watching = null;
+        }
+        if (watchingReactions != null) {
+            watchingReactions.unregister();
+            watchingReactions = null;
         }
     }
 

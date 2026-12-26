@@ -28,7 +28,7 @@ public class WizardTemplatesPanel extends TextsPanel {
     }
 
     @Override
-    protected void create(String name, String text) throws Exception {
+    protected void create(String name, String text, String from) throws Exception {
         PersonaTemplate template = new PersonaTemplate();
         template.setName(name);
         template.setText(StringUtils.trimToNull(text));

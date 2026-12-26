@@ -303,6 +303,34 @@ class ChatsApiTest extends PlatformTestBase {
     }
 
     @Test
+    void messagesAreTagged() throws Exception {
+        String chat = chat();
+        live = new Live("chats/" + chat + "/events");
+        until(() -> live.names().contains("busy"));
+        assertThat(ok("Chat", "GET", "chats/" + chat, null).get("reactions").getAsBoolean()).isTrue();
+        llm.enqueue(MockLLMResponse.text("The storm is over.").andToolCall("react", "{\"emoji\":\"👍\"}"), MockLLMResponse.toolCall("only_react", "{\"emoji\":\"😂\"}"));
+        ok("Ok", "POST", "chats/" + chat + "/say", "{\"text\": \"Hello\"}");
+        until(() -> entries(chat).size() == 2 && !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+        JsonObject tagged = entries(chat).get(0).getAsJsonObject().getAsJsonArray("reactions").get(0).getAsJsonObject();
+        assertThat(tagged.get("emoji").getAsString()).isEqualTo("👍");
+        assertThat(tagged.get("mine").getAsBoolean()).isFalse();
+        String exchange = entries(chat).get(1).getAsJsonObject().get("exchange").getAsString();
+        ok("Ok", "POST", "chats/" + chat + "/react", "{\"exchange\": \"" + exchange + "\", \"emoji\": \"🔥\"}");
+        until(() -> live.names().contains("reactions"));
+        JsonObject told = live.of("reactions", "TalkReactions");
+        assertThat(told.get("entry").getAsString()).isEqualTo(entries(chat).get(1).getAsJsonObject().get("id").getAsString());
+        assertThat(told.getAsJsonArray("reactions").get(0).getAsJsonObject().get("mine").getAsBoolean()).isTrue();
+        ok("Ok", "POST", "chats/" + chat + "/react", "{\"exchange\": \"" + exchange + "\"}");
+        assertThat(entries(chat).get(1).getAsJsonObject().getAsJsonArray("reactions")).isEmpty();
+        assertThat(call("POST", "chats/" + chat + "/react", "{\"exchange\": \"" + exchange + "\", \"emoji\": \"x\"}").status).isEqualTo(400);
+
+        ok("Ok", "POST", "chats/" + chat + "/say", "{\"text\": \"A joke\"}");
+        until(() -> entries(chat).size() == 4);
+        assertThat(entries(chat).get(3).getAsJsonObject().get("kind").getAsString()).isEqualTo("note");
+        assertThat(entries(chat).get(3).getAsJsonObject().get("text").getAsString()).isEqualTo("Mira reacts with 😂");
+    }
+
+    @Test
     void whatIsNotThereOrWrongIsSaid() throws Exception {
         String chat = chat();
         assertThat(call("GET", "chats/nope", null).status).isEqualTo(404);

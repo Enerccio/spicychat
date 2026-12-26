@@ -64,6 +64,13 @@
     "busy": {
       "type": "boolean",
       "description": "Whether somebody is answering now."
+    },
+    "reactions": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "Whether messages can be tagged with an emoji (react): the medium of the chat has it."
     }
   },
   "required": [
@@ -77,6 +84,7 @@
     "members",
     "images",
     "video",
-    "busy"
+    "busy",
+    "reactions"
   ]
 }

@@ -110,6 +110,9 @@ class PagesTest extends PlatformTestBase {
     @Autowired
     private SettingService settingService;
 
+    @Autowired
+    private com.github.enerccio.spicychat.chat.Reactions reactions;
+
     private UI ui;
     /** What the pages show as an unexpected failure, which they log: a test with one fails. */
     private final ListAppender<ILoggingEvent> failures = new ListAppender<>();
@@ -208,6 +211,29 @@ class PagesTest extends PlatformTestBase {
 
     private String html(PersonasPart part) {
         return part.getBrowse().getElement().getOuterHTML();
+    }
+
+    @Test
+    void emojisStandAtTheMessages() throws Exception {
+        PersonaCard mira = persona("Mira", null);
+        PersonasPart part = part();
+        open(part, mira, profiles.preferred());
+        ChatView view = part.getChats().getFirst();
+        llm.enqueue(MockLLMResponse.text("The storm is over.").andToolCall("react", "{\"emoji\":\"🎉\"}"), MockLLMResponse.toolCall("only_react", "{\"emoji\":\"😂\"}"));
+        on(() -> {
+            view.sendForTest("Hello");
+            return null;
+        });
+        until(() -> view.getShown().size() == 1 && !view.isWaiting());
+        assertThat(on(() -> text(view))).contains("spicy-talk-reaction", "🎉").doesNotContain("spicy-talk-reaction-mine");
+        reactions.react(view.getChat(), view.getShown().getFirst(), "🔥");
+        assertThat(on(() -> text(view))).contains("spicy-talk-reaction-mine", "🔥");
+        on(() -> {
+            view.sendForTest("A joke");
+            return null;
+        });
+        until(() -> view.getShown().size() == 2 && !view.isWaiting());
+        assertThat(on(() -> text(view))).contains("Mira reacts with 😂");
     }
 
     @Test

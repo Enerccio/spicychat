@@ -36,6 +36,9 @@ public class GroupPrompts {
     private JoiService joiService;
     @Autowired
     private CardTexts cardTexts;
+    @Autowired
+    @Lazy
+    private Reactions reactions;
 
     /** The group whose world she is in: her own when it is inside that of the chat, else the chat's; hers when the chat has none. */
     public PersonaGroup worldOf(GroupMember member, PersonaCard card) throws Exception {
@@ -88,14 +91,23 @@ public class GroupPrompts {
                         text.append(" [gave ").append(line.getChat().getProfile().getName()).append(" a file]");
                     }
                     texts.add(text.toString().strip());
+                    reaction(joi, member, line, texts);
                 }
                 case JOINED, LEFT, INVITATION -> texts.add(note(joi, member, line));
-                case SILENT -> {
-                    // the others are not told
-                }
+                // that she said nothing the others are not told
+                case SILENT -> reaction(joi, member, line, texts);
             }
         }
         return String.join("\n", texts);
+    }
+
+    /** The message she tagged with an emoji in the turn of the line. */
+    private void reaction(Joi joi, GroupMember member, GroupLine line, List<String> texts) throws Exception {
+        GroupLine to = line.getReactedTo() == null ? null : groupChatService.findLine(line.getChat(), line.getReactedTo());
+        if (to != null) {
+            boolean readers = member != null && to.getMember() != null && to.getMember().getId().equals(member.getId());
+            texts.add(reactions.note(joi, line.getName(), false, line.getReaction(), readers ? null : to.getName(), to.getText()));
+        }
     }
 
     private String note(Joi joi, GroupMember member, GroupLine line) throws Exception {

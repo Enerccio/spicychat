@@ -22,6 +22,7 @@ import com.github.enerccio.llm.commons.ui.dialogs.ConfirmDialog;
 import com.github.enerccio.llm.commons.ui.widgets.Notification;
 import com.github.enerccio.llm.commons.utils.UIUtils;
 import com.github.enerccio.spicychat.chat.PrivateTalk;
+import com.github.enerccio.spicychat.chat.Reactions;
 import com.github.enerccio.spicychat.chat.Wakes;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.PrivateChat;
@@ -107,6 +108,9 @@ public class ChatView extends TalkView {
     private final Map<String, Waiting> waiting = new LinkedHashMap<>();
     private final Map<String, Pieces> live = new ConcurrentHashMap<>();
     private Registration watching;
+    private Registration watchingReactions;
+    /** The medium of the chat lets messages be tagged. */
+    private boolean canReact;
     private Button videoButton;
     /** Her body behind the chat, null while the video is off. */
     private VideoStage video;
@@ -212,6 +216,7 @@ public class ChatView extends TalkView {
             shown.clear();
             rows.clear();
             panel.removeAll();
+            canReact = canReact(conversation);
             List<ChatMessage> latest = chatMessageService.findLatest(card.getJoi(), conversation, PAGE + 1);
             hasEarlier = latest.size() > PAGE;
             if (hasEarlier) {
@@ -280,7 +285,8 @@ public class ChatView extends TalkView {
             return row;
         }
         if (message.getType() == ChatMessageType.USER && (StringUtils.isNotBlank(message.getInput()) || !message.imageUuids().isEmpty() || !message.sentFilePaths().isEmpty())) {
-            row.add(mine(message.getInput(), message.imageUuids(), message.sentFilePaths()));
+            row.add(mine(message.getInput(), message.imageUuids(), message.sentFilePaths(), reactions(Reactions.onUsers(message, name), _ -> {
+            })));
         }
         Div bubble = new Div();
         before(bubble, message);
@@ -298,8 +304,25 @@ public class ChatView extends TalkView {
         if (message.getClipResourceId() != null) {
             foot.add(button(Solid.PLAY.create(), J_L.LABEL_PLAY, () -> play(message)));
         }
+        boolean said = StringUtils.isNotBlank(message.getResponse()) || !message.madeFilePaths().isEmpty();
+        Consumer<String> react = reacting(emoji -> reactions.react(chat, message, emoji));
+        if (said && canReact) {
+            foot.add(reactButton(react));
+        }
         foot.add(button(Solid.CIRCLE_INFO.create(), J_L.LABEL_PROMPT_INFO, () -> promptViewer.openInfo(message)),
                 button(Solid.CLOCK_ROTATE_LEFT.create(), S_L.LABEL_ROLL_BACK, () -> askRollBack(message)));
+        String only = said ? null : Reactions.ofPersona(message);
+        if (only != null) {
+            // an emoji was her whole answer
+            Div note = new Div(new Span(String.format(loc.getValue(S_L.MSG_REACTS), name, only)), foot);
+            note.addClassName(SpicyCssStyles.TALK_NOTE);
+            row.add(note);
+            return row;
+        }
+        Component tagged = reactions(Reactions.onHers(message, chat.getProfile()), react);
+        if (tagged != null) {
+            bubble.add(tagged);
+        }
         bubble.add(foot);
         row.add(theirs(card.getPicture(), name, bubble));
         return row;
@@ -332,6 +355,7 @@ public class ChatView extends TalkView {
     @Override
     protected void watch(UI ui) {
         unwatch();
+        watchingReactions = reactions.watch(chat, exchange -> onPage(ui, () -> reacted(exchange)));
         watching = chatService.watch(card.getJoi(), conversation, new ChatService.Feed() {
             @Override
             public void queued(String turn, TurnInput input, Date at) {
@@ -374,11 +398,28 @@ public class ChatView extends TalkView {
         });
     }
 
+    /** The emojis at an exchange changed. */
+    private void reacted(String exchange) {
+        try {
+            Long id = chatMessageService.find(exchange);
+            ChatMessage message = id == null ? null : chatMessageService.find(id);
+            if (message != null) {
+                refresh(message);
+            }
+        } catch (Exception e) {
+            UIUtils.internalServerError(loc, e);
+        }
+    }
+
     @Override
     protected void unwatch() {
         if (watching != null) {
             watching.unregister();
             watching = null;
+        }
+        if (watchingReactions != null) {
+            watchingReactions.unregister();
+            watchingReactions = null;
         }
         // nothing tells how these end while the view is away; what they store is there when it comes back
         waiting.clear();
@@ -405,15 +446,15 @@ public class ChatView extends TalkView {
         }
     }
 
-    private Component mine(String text, List<String> images, List<String> files) {
-        return mine(chat.getProfile(), text, images.isEmpty() ? null : images(images), files.isEmpty() ? null : files(card.getJoi(), scope, files), null);
+    private Component mine(String text, List<String> images, List<String> files, Component reactions) {
+        return mine(chat.getProfile(), text, images.isEmpty() ? null : images(images), files.isEmpty() ? null : files(card.getJoi(), scope, files), reactions, null);
     }
 
     private void drawWaiting(Waiting w) {
         w.row = new Div();
         w.row.addClassName(SpicyCssStyles.TALK_ROW);
         if (!w.input.isEvent()) {
-            w.row.add(mine(w.input.text(), w.input.images(), w.input.files()));
+            w.row.add(mine(w.input.text(), w.input.images(), w.input.files(), null));
         }
         w.typing = new Typing();
         w.row.add(theirs(card.getPicture(), name, w.typing.bubble));

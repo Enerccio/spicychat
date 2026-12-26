@@ -36,8 +36,10 @@ public struct Chat: Codable, Hashable, Sendable {
     public var video: Bool
     /// Whether somebody is answering now.
     public var busy: Bool
+    /// Whether messages can be tagged with an emoji (react): the medium of the chat has it.
+    public var reactions: Bool?
 
-    public init(id: String, kind: String, title: String, picture: String? = nil, persona: String? = nil, joi: String? = nil, profile: Profile, members: [ChatMember], images: Bool, video: Bool, busy: Bool) {
+    public init(id: String, kind: String, title: String, picture: String? = nil, persona: String? = nil, joi: String? = nil, profile: Profile, members: [ChatMember], images: Bool, video: Bool, busy: Bool, reactions: Bool? = nil) {
         self.id = id
         self.kind = kind
         self.title = title
@@ -49,6 +51,7 @@ public struct Chat: Codable, Hashable, Sendable {
         self.images = images
         self.video = video
         self.busy = busy
+        self.reactions = reactions
     }
 }
 
@@ -307,6 +310,19 @@ public struct PushText: Codable, Hashable, Sendable {
     }
 }
 
+/// POST chats/{id}/react.
+public struct React: Codable, Hashable, Sendable {
+    /// The exchange whose reply is tagged; in a group chat the line of a persona.
+    public var exchange: String
+    /// One emoji, in place of the one before; null takes it back.
+    public var emoji: String?
+
+    public init(exchange: String, emoji: String? = nil) {
+        self.exchange = exchange
+        self.emoji = emoji
+    }
+}
+
 /// POST chats/{id}/rollback.
 public struct RollBack: Codable, Hashable, Sendable {
     /// The last exchange that stays.
@@ -381,8 +397,10 @@ public struct TalkEntry: Codable, Hashable, Sendable {
     public var sentAt: Date?
     /// For an invitation: the user's answer, null while it waits.
     public var accepted: Bool?
+    /// The emojis it is tagged with.
+    public var reactions: [TalkReaction]?
 
-    public init(id: String, exchange: String? = nil, kind: String, name: String? = nil, picture: String? = nil, text: String, images: [String], files: [TalkFile], sentAt: Date? = nil, accepted: Bool? = nil) {
+    public init(id: String, exchange: String? = nil, kind: String, name: String? = nil, picture: String? = nil, text: String, images: [String], files: [TalkFile], sentAt: Date? = nil, accepted: Bool? = nil, reactions: [TalkReaction]? = nil) {
         self.id = id
         self.exchange = exchange
         self.kind = kind
@@ -393,6 +411,7 @@ public struct TalkEntry: Codable, Hashable, Sendable {
         self.files = files
         self.sentAt = sentAt
         self.accepted = accepted
+        self.reactions = reactions
     }
 }
 
@@ -435,6 +454,35 @@ public struct TalkPage: Codable, Hashable, Sendable {
         self.chat = chat
         self.entries = entries
         self.more = more
+    }
+}
+
+/// An emoji a message is tagged with.
+public struct TalkReaction: Codable, Hashable, Sendable {
+    /// Who did it.
+    public var name: String
+    /// The emoji.
+    public var emoji: String
+    /// Whether it is the user's own.
+    public var mine: Bool
+
+    public init(name: String, emoji: String, mine: Bool) {
+        self.name = name
+        self.emoji = emoji
+        self.mine = mine
+    }
+}
+
+/// The event reactions of a chat: the emojis at an entry changed.
+public struct TalkReactions: Codable, Hashable, Sendable {
+    /// The id of the entry.
+    public var entry: String
+    /// All that it is tagged with now.
+    public var reactions: [TalkReaction]
+
+    public init(entry: String, reactions: [TalkReaction]) {
+        self.entry = entry
+        self.reactions = reactions
     }
 }
 

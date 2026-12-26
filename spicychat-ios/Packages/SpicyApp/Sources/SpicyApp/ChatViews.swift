@@ -175,8 +175,24 @@ struct EntryView: View {
                 ForEach(entry.files, id: \.id) { file in
                     Button { openFile(file) } label: { Label(file.name, systemImage: "doc").lineLimit(1) }
                 }
+                if let reactions = entry.reactions, !reactions.isEmpty {
+                    HStack(spacing: 4) {
+                        ForEach(Array(reactions.enumerated()), id: \.offset) { _, reaction in
+                            Text(reaction.emoji).padding(.horizontal, 7).padding(.vertical, 2).background(.quaternary, in: .capsule)
+                                .accessibilityLabel("\(reaction.name) reacted with \(reaction.emoji)")
+                        }
+                    }
+                }
             }
             .contextMenu {
+                if model.canReact(to: entry) {
+                    Menu("React", systemImage: "face.smiling") {
+                        ForEach(ChatModel.reactions, id: \.self) { emoji in Button(emoji) { model.react(to: entry, with: emoji) } }
+                    }
+                }
+                if entry.reactions?.contains(where: \.mine) == true {
+                    Button("Take the emoji back", systemImage: "face.dashed") { model.react(to: entry, with: nil) }
+                }
                 Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = entry.text }
                 if let sent = entry.sentAt { Text(sent.formatted(date: .abbreviated, time: .shortened)) }
                 if let exchange = entry.exchange {

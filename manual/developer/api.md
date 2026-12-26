@@ -24,6 +24,9 @@ the records in `ApiRecords` follow them, and `SpicyProtocol.swift` is written fr
 
 When the video stream opens and the package of her body (`.joia`) is missing or older than her animations, it is made first, and the event `body` names it. Otherwise the phone would show her without the new animations.
 
+**Reactions:** `reactions` of a chat says whether its medium has them. Each entry lists those on it, `mine` being the user's. `POST chats/*/react` sets the user's emoji on a persona's message, or takes it away without one; the event
+`reactions` brings the new list of an entry. A turn of hers with only an emoji is an entry of the kind `note`.
+
 ## Pushes
 
 - **`PushDevices`** holds a `PushDevice` for each paired phone: Apple's token, the phone's key, and what it wants to be told of. The row belongs to the credential of the pairing. The same app paired anew replaces its old row.

@@ -142,7 +142,7 @@ public class SpicyConversations implements ConversationContext {
         data.setWorld(cardTexts.render(world.text(), joi, user));
         data.setLore(cardTexts.render(world.loreText(), joi, user));
         ChatMediumService.Medium medium = member == null ? chatMediumService.effective(card.getMedium(), card.getGroup())
-                : chatMediumService.effective(member.getChat().getMedium(), member.getChat().getGroup());
+                : chatMediumService.of(conversation);
         data.setMedium(cardTexts.render(medium.text(), joi, user));
         data.setGroupChat(member == null ? null : member.getChat().getName());
         data.setCompany(member == null ? null : groupPrompts.company(member));

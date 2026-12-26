@@ -15,6 +15,15 @@ the chat with another one.
 
 With a 3D body she can be seen and heard in a [video chat](video-chat.md). She can also [write first](wake-ups.md). Several personas at once are a [group chat](group-chats.md). She knows here what was said there, and the other way round.
 
+## Reactions
+
+In a chat on the phone, messages can be tagged with an emoji. Another [medium](personas.md#chat-media) has it when it is ticked there.
+
+- **You:** the smiley under a message of a persona offers some emojis, and a field for any other one. A message has one emoji of yours: another one takes its place, and a click on it takes it away.
+- **She:** she tags your message beside her words, or instead of them. Then the chat says "Mira reacts with 😂" and there is no message.
+
+She does not answer an emoji by itself. She is told of it with your next message, or when she writes on her own. In a [group chat](group-chats.md) the personas tag each other's messages too, and everyone there is told.
+
 ## Files
 
 - **Images** go with your words when her model can look at images. When it can't, they are refused with a message.

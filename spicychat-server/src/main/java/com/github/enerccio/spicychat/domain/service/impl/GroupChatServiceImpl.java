@@ -344,7 +344,7 @@ public class GroupChatServiceImpl extends ExtendableServiceImpl<GroupChat, Group
         }
         for (GroupLine line : groupLineRepository.findAfter(member.getChat(), from)) {
             boolean hers = line.getMember() != null && line.getMember().getId().equals(member.getId());
-            if (!hers && line.getKind() != GroupLineKind.SILENT && !Boolean.TRUE.equals(line.getStart())) {
+            if (!hers && (line.getKind() != GroupLineKind.SILENT || line.getReaction() != null) && !Boolean.TRUE.equals(line.getStart())) {
                 lines.add(line);
             }
         }
@@ -418,6 +418,11 @@ public class GroupChatServiceImpl extends ExtendableServiceImpl<GroupChat, Group
         for (GroupLine line : gone) {
             GroupLine stored = groupLineRepository.find(line.getId());
             groupLineRepository.delete(stored, false);
+            GroupLine reacted = stored.getReactedTo() == null ? null : groupLineRepository.findLine(stored.getChat(), stored.getReactedTo());
+            if (reacted != null) {
+                reacted.react(reacted.reactions().stream().filter(reaction -> !reaction.line().equals(stored.getUuid())).toList());
+                groupLineRepository.save(reacted);
+            }
             List<String> resources = new ArrayList<>(stored.getImages());
             resources.addAll(stored.getFiles());
             if (!resources.isEmpty()) {
@@ -433,6 +438,20 @@ public class GroupChatServiceImpl extends ExtendableServiceImpl<GroupChat, Group
             stored.setPresent(came != null && came.getKind() == GroupLineKind.JOINED);
             groupMemberRepository.save(stored);
         }
+    }
+
+    @Override
+    @CommonTx
+    public GroupLine react(GroupLine hers, GroupLine to, String emoji) throws Exception {
+        GroupLine line = mine(hers);
+        GroupLine target = mine(to);
+        line.setReaction(emoji);
+        line.setReactedTo(target.getUuid());
+        List<GroupLine.Reaction> reactions = new ArrayList<>(target.reactions());
+        reactions.add(new GroupLine.Reaction(line.getUuid(), line.getName(), emoji));
+        target.react(reactions);
+        groupLineRepository.save(target);
+        return groupLineRepository.save(line);
     }
 
     @Override

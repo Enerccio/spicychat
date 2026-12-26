@@ -58,6 +58,10 @@ public final class SpicyCssStyles {
     public static final String TALK_FILE_GONE = "spicy-talk-file-gone";
     public static final String SIDE_MEMORIES = "spicy-side-memories";
     public static final String SIDE_FILES = "spicy-side-files";
+    public static final String TALK_REACTIONS = "spicy-talk-reactions";
+    public static final String TALK_REACTION = "spicy-talk-reaction";
+    public static final String TALK_REACTION_MINE = "spicy-talk-reaction-mine";
+    public static final String TALK_REACT_CHOICE = "spicy-talk-react-choice";
     public static final String TALK_NOTE = "spicy-talk-note";
     public static final String TALK_TYPING = "spicy-talk-typing";
     public static final String PERSONA_INFO = "spicy-persona-info";

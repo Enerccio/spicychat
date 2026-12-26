@@ -31,6 +31,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_PROMPT_GROUP_NOTE, "Group chat: who comes and goes");
         setValue(S_L.LABEL_PROMPT_GROUP_DIRECTOR, "Group chat: who speaks next");
         setValue(S_L.LABEL_PROMPT_WAKE, "Writing on their own");
+        setValue(S_L.LABEL_PROMPT_REACTION, "Emoji reactions");
         setValue(S_L.LABEL_PROMPT_OTHER_CHAT, "What is known from another chat");
         setValue(S_L.LABEL_ABOUT, "About");
         setValue(S_L.LABEL_ADD_PROPERTY, "Add a property");
@@ -103,6 +104,8 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_DEFAULT_MEDIUM, "Default medium");
         setValue(S_L.LABEL_MEDIUM_DEFAULT, "%s (default)");
         setValue(S_L.LABEL_MEDIUM_INHERITED, "%s (from %s)");
+        setValue(S_L.LABEL_MEDIUM_FEATURES, "What can be done in it");
+        setValue(S_L.LABEL_FEATURE_REACTIONS, "Emoji reactions: personas tag messages with an emoji, and you theirs");
         setValue(S_L.LABEL_PRONOUNS, "Pronouns");
         setValue(S_L.LABEL_PROPERTY_TEXT, "Text");
         setValue(S_L.LABEL_REWORK_PERSONA, "Rework with the wizard");
@@ -119,6 +122,9 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_LET_IN, "Let in");
         setValue(S_L.LABEL_LET_SOMEONE_IN, "Let someone in");
         setValue(S_L.LABEL_LET_SPEAK, "Let speak");
+        setValue(S_L.LABEL_REACT, "React with an emoji");
+        setValue(S_L.LABEL_REACT_OTHER, "Another emoji");
+        setValue(S_L.LABEL_REACT_REMOVE, "Take the emoji back");
         setValue(S_L.LABEL_LET_THEM_TALK, "Let them talk");
         setValue(S_L.LABEL_MOST_LINES, "Lines in a row");
         setValue(S_L.LABEL_NEW_GROUP_CHAT, "New group chat");
@@ -190,6 +196,11 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.DESC_GROUP_WAKE, "What someone is told who writes on their own (the template Writing on their own), else empty.");
         setValue(S_L.DESC_WAKE_PASSED, "How long ago the last message was, such as about 3 hours; empty when there is none.");
         setValue(S_L.DESC_WAKE_WAITING, "Set when the user has not answered the last message a persona wrote on their own.");
+        setValue(S_L.DESC_REACTION_WHO, "The name of who reacted.");
+        setValue(S_L.DESC_REACTION_SELF, "Set when the persona who reads it reacted.");
+        setValue(S_L.DESC_REACTION_EMOJI, "The emoji.");
+        setValue(S_L.DESC_REACTION_TO, "Whose message it was; empty for a message of the persona who reads it.");
+        setValue(S_L.DESC_REACTION_WORDS, "How the message begins.");
         setValue(S_L.DESC_OTHER_GROUP, "The name of the group chat it is from; empty for the private chat.");
         setValue(S_L.DESC_OTHER_MESSAGES, "The newest messages of the other chat, word for word.");
         setValue(S_L.DESC_OTHER_SUMMARIES, "The summaries of the other chat.");
@@ -275,6 +286,8 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.MSG_NO_MODEL_PICTURE, "There is no picture of a 3D model.");
         setValue(S_L.MSG_PICTURE_FAILED, "The picture could not be used: %s");
         setValue(S_L.MSG_STAYS_SILENT, "%s says nothing");
+        setValue(S_L.MSG_REACTS, "%s reacts with %s");
+        setValue(S_L.MSG_NO_EMOJI, "This is no emoji.");
         setValue(S_L.MSG_STILL_ANSWERING, "Wait for the reply, or stop it first.");
         setValue(S_L.MSG_BODY_LOADS, "Loading the body…");
         setValue(S_L.MSG_NO_BODY, "No body to show now.");

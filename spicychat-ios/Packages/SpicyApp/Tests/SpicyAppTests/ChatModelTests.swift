@@ -60,6 +60,25 @@ private func page(_ entries: [TalkEntry], more: Bool = false) -> TalkPage {
         #expect(api.calls.filter { $0 == "events \(path)" }.count == 2)
     }
 
+    @Test func aReplyIsTaggedWhereTheMediumHasIt() async throws {
+        var first = page([entry("a.user", "user", exchange: "a"), entry("a"), entry("b")])
+        let api = FakeAPI(first)
+        let (model, task) = try await following(api)
+        defer { task.cancel() }
+        #expect(!model.canReact(to: model.entries[1]))
+        first.chat.reactions = true
+        let other = FakeAPI(first)
+        let (tagging, second) = try await following(other)
+        defer { second.cancel() }
+        #expect(tagging.canReact(to: tagging.entries[1]) && !tagging.canReact(to: tagging.entries[0]))
+        tagging.react(to: tagging.entries[1], with: "🔥")
+        tagging.react(to: tagging.entries[2], with: nil)
+        try await until { other.calls.contains("react a 🔥") && other.calls.contains("react b -") }
+        other.send(path, "reactions", TalkReactions(entry: "a", reactions: [TalkReaction(name: "Alex", emoji: "🔥", mine: true)]))
+        try await until { tagging.entries[1].reactions?.first?.emoji == "🔥" }
+        #expect(tagging.entries.map(\.id) == ["a.user", "a", "b"])
+    }
+
     @Test func olderOnesComeBefore() async throws {
         let api = FakeAPI(page([entry("c.user", "user", exchange: "c"), entry("c")], more: true), page([entry("b")]))
         let (model, task) = try await following(api)

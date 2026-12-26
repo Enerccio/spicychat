@@ -306,6 +306,27 @@ paths:
           content:
             application/json:
               schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/react:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    post:
+      summary: "Tags what a persona said with an emoji, or takes it back. She is told in her next turn"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "schemas/React.schema.json" }
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/Ok.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
   /api/v1/chats/{chat}/answer:
     parameters:
       - { name: chat, in: path, required: true, schema: { type: string } }

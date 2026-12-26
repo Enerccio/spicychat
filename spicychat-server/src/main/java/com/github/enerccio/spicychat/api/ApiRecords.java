@@ -29,7 +29,7 @@ public final class ApiRecords {
     }
 
     public record Chat(String id, String kind, String title, String picture, String persona, String joi, Profile profile, List<ChatMember> members,
-                       boolean images, boolean video, boolean busy) {
+                       boolean images, boolean video, boolean busy, Boolean reactions) {
     }
 
     public record ChatMember(String id, String persona, String name, String picture) {
@@ -39,7 +39,14 @@ public final class ApiRecords {
     }
 
     public record TalkEntry(String id, String exchange, String kind, String name, String picture, String text, List<String> images, List<TalkFile> files,
-                            String sentAt, Boolean accepted) {
+                            String sentAt, Boolean accepted, List<TalkReaction> reactions) {
+    }
+
+    public record TalkReaction(String name, String emoji, boolean mine) {
+    }
+
+    /** {@code POST chats/{id}/react}. */
+    public record React(String exchange, String emoji) {
     }
 
     public record TalkFile(String id, String name) {
@@ -103,6 +110,9 @@ public final class ApiRecords {
     }
 
     public record Busy(boolean busy) {
+    }
+
+    public record TalkReactions(String entry, List<TalkReaction> reactions) {
     }
 
     public record TalkFailed(String message, String text) {

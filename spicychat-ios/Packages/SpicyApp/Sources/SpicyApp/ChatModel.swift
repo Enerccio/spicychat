@@ -124,6 +124,9 @@ public final class ChatModel: Identifiable {
                 entries += new.entries
                 if !isGroup, turns.isEmpty { busy = false }
                 if !new.entries.isEmpty { seen() }
+            case "reactions":
+                let new = try event.decode(TalkReactions.self)
+                if let index = entries.firstIndex(where: { $0.id == new.entry }) { entries[index].reactions = new.reactions }
             case "failed":
                 let failed = try event.decode(TalkFailed.self)
                 if let words = failed.text, !words.isEmpty { text = text.isEmpty ? words : words + "\n" + text }
@@ -251,6 +254,20 @@ public final class ChatModel: Identifiable {
             }
             if let words = back.text, !words.isEmpty { self.text = self.text.isEmpty ? words : words + "\n" + self.text }
         }
+    }
+
+    /// The emojis that are offered.
+    public static let reactions = ["👍", "❤️", "😂", "😮", "😢", "😡", "🔥", "🎉"]
+
+    /// Whether the entry can be tagged: a persona said it, and the medium of the chat has reactions.
+    public func canReact(to entry: TalkEntry) -> Bool {
+        chat?.reactions == true && entry.kind == "persona" && entry.exchange != nil
+    }
+
+    /// Tags what a persona said; nil takes the emoji back.
+    public func react(to entry: TalkEntry, with emoji: String?) {
+        guard let exchange = entry.exchange else { return }
+        run { api, id in try await api.react(id, React(exchange: exchange, emoji: emoji)) }
     }
 
     public func askRollBack(to exchange: String) {

@@ -66,6 +66,16 @@
         "null"
       ],
       "description": "For an invitation: the user's answer, null while it waits."
+    },
+    "reactions": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "TalkReaction.schema.json"
+      },
+      "description": "The emojis it is tagged with."
     }
   },
   "required": [
@@ -78,6 +88,7 @@
     "images",
     "files",
     "sentAt",
-    "accepted"
+    "accepted",
+    "reactions"
   ]
 }

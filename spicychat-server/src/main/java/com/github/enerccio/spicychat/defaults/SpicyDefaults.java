@@ -5,6 +5,7 @@ import com.github.enerccio.joi.defaults.MoodDefault;
 import com.github.enerccio.joi.defaults.PersonalityDefault;
 import com.github.enerccio.joi.domain.persona.MoodFace;
 import com.github.enerccio.joi.tts.text.Delivery;
+import com.github.enerccio.spicychat.domain.model.ChatFeature;
 
 import java.util.List;
 import java.util.Map;
@@ -266,6 +267,12 @@ You are prickly on the surface and caring underneath. You act annoyed, deny that
 ({{#self}}You have{{/self}}{{^self}}{{who}} has{{/self}}{{#joined}} joined the group chat{{/joined}}{{#left}} left the group chat{{/left}}{{#invites}} asked to let {{.}} join{{/invites}}{{#reason}}: {{.}}{{/reason}}.)""";
     }
 
+    /** What a persona is told of an emoji somebody tagged a message with. */
+    public String reactionNote() {
+        return """
+({{#self}}You{{/self}}{{^self}}{{who}}{{/self}} reacted with {{emoji}} to {{#to}}the message of {{.}}{{/to}}{{^to}}your message{{/to}}{{#words}}: "{{.}}"{{/words}})""";
+    }
+
     /** Asks the model who speaks next. */
     public String groupDirector() {
         return """
@@ -394,24 +401,24 @@ Write the field {{field}} anew, so that it fits the others, and no other field.{
     }
 
     /** What a chat is in the story. */
-    public record ChatMedium(String key, String name, String text) {
+    public record ChatMedium(String key, String name, String text, List<ChatFeature> features) {
     }
 
     /** The built-in media, the first one is the default. They fit a chat of two and a group chat. */
     public List<ChatMedium> chatMedia() {
         return List.of(
                 new ChatMedium("phone", "Phone", """
-You write to each other with a messaging app on your phones, each from wherever you are. You are not in the same place: you can't touch each other or hand anything over, and you know only what is written, sent or told. Messages are short, as people type them."""),
+You write to each other with a messaging app on your phones, each from wherever you are. You are not in the same place: you can't touch each other or hand anything over, and you know only what is written, sent or told. Messages are short, as people type them.""", List.of(ChatFeature.REACTIONS)),
                 new ChatMedium("in-person", "In person", """
-You are together in the same place and speak aloud. You see and hear each other, you can touch, point and hand things over, and what one of you does happens in front of the others."""),
+You are together in the same place and speak aloud. You see and hear each other, you can touch, point and hand things over, and what one of you does happens in front of the others.""", List.of()),
                 new ChatMedium("terminal", "Terminal", """
-You are connected through a text terminal: a dark screen, a blinking cursor, and lines that appear as they are typed. Each of you sits at a keyboard somewhere else. Only text gets through, no pictures and no sound, and the line can be slow or drop."""),
+You are connected through a text terminal: a dark screen, a blinking cursor, and lines that appear as they are typed. Each of you sits at a keyboard somewhere else. Only text gets through, no pictures and no sound, and the line can be slow or drop.""", List.of()),
                 new ChatMedium("letters", "Letters", """
-You write letters to each other by hand. Each one travels before it is read, so it can be longer, it tells what happened since the last one, and you don't expect an answer at once. You are not in the same place."""),
+You write letters to each other by hand. Each one travels before it is read, so it can be longer, it tells what happened since the last one, and you don't expect an answer at once. You are not in the same place.""", List.of()),
                 new ChatMedium("radio", "Radio", """
-You speak over a two-way radio. You hear each other's voices through static and see nothing, one speaks at a time, and anyone on the channel could be listening. You are not in the same place."""),
+You speak over a two-way radio. You hear each other's voices through static and see nothing, one speaks at a time, and anyone on the channel could be listening. You are not in the same place.""", List.of()),
                 new ChatMedium("astral-projection", "Astral projection", """
-You meet by astral projection: your bodies lie asleep, far apart, and your minds share one dreamlike place. You perceive each other there and hear thoughts as words. The place changes with what you feel and will, a touch is felt like the memory of one, and nothing from there can be taken along when you wake."""));
+You meet by astral projection: your bodies lie asleep, far apart, and your minds share one dreamlike place. You perceive each other there and hear thoughts as words. The place changes with what you feel and will, a touch is felt like the memory of one, and nothing from there can be taken along when you wake.""", List.of()));
     }
 
     /** A kind of persona the wizard offers. */

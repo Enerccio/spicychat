@@ -424,6 +424,46 @@
     height: 38rem !important;
 }
 
+.spicy-talk-reactions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-xs);
+    margin-top: var(--lumo-space-xs);
+}
+
+.spicy-talk-reaction {
+    min-width: 0;
+    margin: 0;
+    padding: 0.1rem 0.45rem;
+    border-radius: 1rem;
+    background: var(--lumo-contrast-10pct);
+    font-size: var(--lumo-font-size-m);
+    line-height: 1.4;
+}
+
+.spicy-talk-reaction-mine {
+    background: var(--lumo-primary-color-10pct);
+    cursor: pointer;
+}
+
+.spicy-talk-react-choice {
+    display: grid;
+    grid-template-columns: repeat(4, 2.75rem);
+    gap: var(--lumo-space-xs);
+}
+
+.spicy-talk-react-choice > vaadin-button {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    font-size: var(--lumo-font-size-xl);
+}
+
+.spicy-talk-react-choice > vaadin-text-field {
+    grid-column: 1 / -1;
+    width: auto;
+}
+
 .spicy-talk-note {
     align-self: center;
     color: var(--lumo-secondary-text-color);

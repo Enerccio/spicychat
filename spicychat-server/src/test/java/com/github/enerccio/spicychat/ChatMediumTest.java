@@ -7,6 +7,7 @@ import com.github.enerccio.llm.commons.domain.model.impl.AI;
 import com.github.enerccio.llm.commons.test.PlatformTestBase;
 import com.github.enerccio.llm.commons.test.llm.MockLLMResponse;
 import com.github.enerccio.spicychat.chat.GroupTalk;
+import com.github.enerccio.spicychat.domain.model.ChatFeature;
 import com.github.enerccio.spicychat.domain.model.GroupChat;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.PersonaGroup;
@@ -94,16 +95,16 @@ class ChatMediumTest extends PlatformTestBase {
 
     @Test
     void theUserWritesTheirOwn() throws Exception {
-        Medium dreams = media.create(" Dreams ", "You meet in a dream of {{user}}.");
+        Medium dreams = media.create(" Dreams ", "You meet in a dream of {{user}}.", List.of(ChatFeature.REACTIONS));
         media.change(dreams.key(), "Shared dreams", null);
-        assertThat(media.findMedia().getLast()).isEqualTo(new Medium(dreams.key(), "Shared dreams", "You meet in a dream of {{user}}.", false));
+        assertThat(media.findMedia().getLast()).isEqualTo(new Medium(dreams.key(), "Shared dreams", "You meet in a dream of {{user}}.", List.of(ChatFeature.REACTIONS), false));
         media.setDefault(dreams.key());
         inn.setMedium(dreams.key());
         inn = groups.save(inn);
         ChatMediaPanel panel = new ChatMediaPanel();
         var shown = panel.create();
         panel.refresh();
-        assertThat(shown.getElement().getOuterHTML()).contains("Shared dreams", "Astral projection (built-in)");
+        assertThat(shown.getElement().getOuterHTML()).contains("Shared dreams", "Astral projection (built-in)", "vaadin-checkbox-group");
         // one that is gone: what is inherited counts
         media.delete(dreams.key());
         assertThat(key(dreams.key())).isEqualTo("phone");

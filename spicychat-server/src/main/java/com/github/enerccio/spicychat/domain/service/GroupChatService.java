@@ -120,6 +120,15 @@ public interface GroupChatService extends ExtendableService<GroupChat, GroupChat
     /** The part of {@link #rollBackTo} and {@link #undo} that is of the chat itself: the lines go, and who came or left in them did not. */
     void deleteLines(List<GroupLine> lines) throws Exception;
 
+    /**
+     * The persona tagged a line with an emoji in the turn of her line.
+     *
+     * @param hers the line she said, or was silent with
+     * @param to   the line she reacted to
+     * @return her line as it is stored now
+     */
+    GroupLine react(GroupLine hers, GroupLine to, String emoji) throws Exception;
+
     /** Deletes the chat (soft). What the personas wrote down for themselves in it stays theirs. */
     void deleteChat(GroupChat chat) throws Exception;
 

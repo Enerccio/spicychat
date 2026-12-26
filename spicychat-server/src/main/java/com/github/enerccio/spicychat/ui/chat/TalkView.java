@@ -4,6 +4,7 @@ import com.flowingcode.vaadin.addons.fontawesome.FontAwesome.Solid;
 import com.github.enerccio.joi.domain.chat.ChatImages;
 import com.github.enerccio.joi.domain.chat.ToolUsage;
 import com.github.enerccio.joi.domain.model.impl.ChatMessage;
+import com.github.enerccio.joi.domain.model.impl.Conversation;
 import com.github.enerccio.joi.domain.model.impl.Joi;
 import com.github.enerccio.joi.domain.service.ChatImageService;
 import com.github.enerccio.joi.domain.service.JoiWorkspaceService;
@@ -27,7 +28,11 @@ import com.github.enerccio.llm.commons.ui.widgets.Notification;
 import com.github.enerccio.llm.commons.ui.widgets.ScrollPanel;
 import com.github.enerccio.llm.commons.utils.UIUtils;
 import com.github.enerccio.spicychat.domain.model.UserProfile;
+import com.github.enerccio.spicychat.chat.ReactionTools;
+import com.github.enerccio.spicychat.chat.Reactions;
 import com.github.enerccio.spicychat.chat.Wakes;
+import com.github.enerccio.spicychat.domain.model.ChatFeature;
+import com.github.enerccio.spicychat.domain.service.ChatMediumService;
 import com.github.enerccio.spicychat.domain.model.WakesUp;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
@@ -47,8 +52,10 @@ import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.markdown.Markdown;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.popover.Popover;
 import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.server.StreamResource;
@@ -97,6 +104,10 @@ abstract class TalkView extends VerticalLayout {
     protected JoiWorkspaceService workspaceService;
     @Autowired
     private Wakes wakes;
+    @Autowired
+    protected Reactions reactions;
+    @Autowired
+    private ChatMediumService chatMediumService;
 
     protected final MessagePromptViewer promptViewer = new MessagePromptViewer();
     protected final DateFormat format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
@@ -435,6 +446,101 @@ abstract class TalkView extends VerticalLayout {
         }
     }
 
+    /** The emojis at a message, null for none. The user's own is taken back with a click. */
+    protected Component reactions(List<Reactions.Reaction> all, Consumer<String> react) {
+        if (all.isEmpty()) {
+            return null;
+        }
+        Div list = new Div();
+        list.addClassName(SpicyCssStyles.TALK_REACTIONS);
+        for (Reactions.Reaction reaction : all) {
+            if (reaction.mine()) {
+                Button mine = new Button(reaction.emoji(), e -> react.accept(null));
+                mine.setThemeName("small tertiary-inline");
+                mine.setTooltipText(loc.getValue(S_L.LABEL_REACT_REMOVE));
+                mine.addClassNames(SpicyCssStyles.TALK_REACTION, SpicyCssStyles.TALK_REACTION_MINE);
+                list.add(mine);
+            } else {
+                Span hers = new Span(reaction.emoji());
+                hers.setTitle(reaction.name());
+                hers.addClassName(SpicyCssStyles.TALK_REACTION);
+                list.add(hers);
+            }
+        }
+        return list;
+    }
+
+    /** Opens the emojis to tag a message with; made on the click, for a chat has many messages. */
+    protected Button reactButton(Consumer<String> react) {
+        Button button = new Button(Solid.FACE_SMILE.create());
+        button.setThemeName("tertiary small");
+        button.setTooltipText(loc.getValue(S_L.LABEL_REACT));
+        button.setAriaLabel(loc.getValue(S_L.LABEL_REACT));
+        button.addClickListener(e -> {
+            Popover choice = new Popover();
+            Div offered = new Div();
+            offered.addClassName(SpicyCssStyles.TALK_REACT_CHOICE);
+            Consumer<String> choose = emoji -> {
+                choice.close();
+                react.accept(emoji);
+            };
+            for (String emoji : Reactions.OFFERED) {
+                Button one = new Button(emoji, c -> choose.accept(emoji));
+                one.setThemeName("tertiary");
+                offered.add(one);
+            }
+            TextField other = new TextField();
+            other.setPlaceholder(loc.getValue(S_L.LABEL_REACT_OTHER));
+            other.setAriaLabel(loc.getValue(S_L.LABEL_REACT_OTHER));
+            other.addValueChangeListener(c -> {
+                if (Reactions.emoji(c.getValue()) != null) {
+                    choose.accept(c.getValue());
+                } else if (!c.getValue().isBlank()) {
+                    Notification.warning(loc.getValue(S_L.MSG_NO_EMOJI));
+                }
+            });
+            offered.add(other);
+            choice.add(offered);
+            choice.setTarget(button);
+            choice.setOpenOnClick(false);
+            choice.addOpenedChangeListener(c -> {
+                if (!c.isOpened()) {
+                    choice.removeFromParent();
+                }
+            });
+            add(choice);
+            choice.open();
+        });
+        return button;
+    }
+
+    protected interface Reacts {
+        void with(String emoji) throws Exception;
+    }
+
+    /** Tags a message; what is shown changes when the chat tells of it. */
+    protected Consumer<String> reacting(Reacts how) {
+        return emoji -> {
+            try {
+                how.with(emoji);
+            } catch (IllegalArgumentException e) {
+                Notification.warning(e.getMessage());
+            } catch (Exception e) {
+                UIUtils.internalServerError(loc, e);
+            }
+        };
+    }
+
+    /** Whether the medium of the chat lets messages be tagged. */
+    protected boolean canReact(Conversation conversation) {
+        try {
+            return chatMediumService.has(conversation, ChatFeature.REACTIONS);
+        } catch (Exception e) {
+            UIUtils.internalServerError(loc, e);
+            return false;
+        }
+    }
+
     /** The bubble of a persona, on the left with their picture. */
     protected static Component theirs(String picture, String name, Div bubble) {
         bubble.addClassName(SpicyCssStyles.TALK_BUBBLE);
@@ -444,7 +550,7 @@ abstract class TalkView extends VerticalLayout {
     }
 
     /** The bubble of the user, on the right. The parts may be null. */
-    protected static Component mine(UserProfile profile, String text, Component images, Component files, Component foot) {
+    protected static Component mine(UserProfile profile, String text, Component images, Component files, Component reactions, Component foot) {
         Div bubble = new Div();
         bubble.addClassName(SpicyCssStyles.TALK_BUBBLE);
         if (images != null) {
@@ -454,6 +560,9 @@ abstract class TalkView extends VerticalLayout {
             bubble.add(files);
         }
         bubble.add(new Text(StringUtils.defaultString(text)));
+        if (reactions != null) {
+            bubble.add(reactions);
+        }
         if (foot != null) {
             bubble.add(foot);
         }
@@ -469,7 +578,9 @@ abstract class TalkView extends VerticalLayout {
             reasoning.addClassName(JoiCssStyles.CHAT_REASONING);
             bubble.add(reasoning);
         }
-        List<ToolUsage> tools = ToolUsage.fromJson(message.getToolCalls());
+        List<ToolUsage> tools = ToolUsage.fromJson(message.getToolCalls()).stream()
+                // an emoji stands at the message
+                .filter(tool -> tool.failed() || !ReactionTools.NAMES.contains(tool.name())).toList();
         if (!tools.isEmpty()) {
             bubble.add(tools(tools));
         }

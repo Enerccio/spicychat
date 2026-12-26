@@ -46,7 +46,13 @@ public abstract class TextsPanel implements SettingsTabContributor.Panel {
 
     protected abstract List<NamedOne> texts() throws Exception;
 
-    protected abstract void create(String name, String text) throws Exception;
+    /** @param from the key of the one it is a copy of, null for an empty one */
+    protected abstract void create(String name, String text, String from) throws Exception;
+
+    /** What stands under the text of one, null for nothing. */
+    protected Component below(NamedOne one) throws Exception {
+        return null;
+    }
 
     /** A value that is null stays. */
     protected abstract void change(String key, String name, String text) throws Exception;
@@ -62,7 +68,7 @@ public abstract class TextsPanel implements SettingsTabContributor.Panel {
     public Component create() {
         Span hint = new Span(loc.getValue(help));
         hint.addClassName(CssStyles.HINT_TEXT);
-        Button addButton = new Button(loc.getValue(add), Solid.PLUS.create(), e -> askName(loc.getValue(add), null, name -> create(name, null)));
+        Button addButton = new Button(loc.getValue(add), Solid.PLUS.create(), e -> askName(loc.getValue(add), null, name -> create(name, null, null)));
         addButton.setThemeName("primary");
         list.setPadding(false);
         VerticalLayout layout = new VerticalLayout(hint, addButton, list);
@@ -94,12 +100,18 @@ public abstract class TextsPanel implements SettingsTabContributor.Panel {
                 }
             });
             HorizontalLayout buttons = new HorizontalLayout(button(Solid.COPY.create(), S_L.LABEL_DUPLICATE,
-                    () -> askName(loc.getValue(S_L.LABEL_DUPLICATE), String.format(loc.getValue(S_L.MSG_COPY_OF), one.name()), name -> create(name, text.getValue()))));
+                    () -> askName(loc.getValue(S_L.LABEL_DUPLICATE), String.format(loc.getValue(S_L.MSG_COPY_OF), one.name()), name -> create(name, text.getValue(), one.key()))));
             if (!one.builtIn()) {
                 buttons.add(button(Solid.PEN.create(), L.LABEL_RENAME, () -> askName(loc.getValue(L.LABEL_RENAME), one.name(), name -> change(one.key(), name, null))),
                         button(Solid.TRASH.create(), L.LABEL_DELETE, () -> ConfirmDialog.show(loc.getValue(L.MSG_CONFIRM_DELETE), () -> run(() -> delete(one.key())))));
             }
-            Details details = new Details(one.name() + (one.builtIn() ? " (" + loc.getValue(S_L.LABEL_BUILT_IN) + ")" : ""), new VerticalLayout(text, buttons));
+            VerticalLayout content = new VerticalLayout(text);
+            Component below = below(one);
+            if (below != null) {
+                content.add(below);
+            }
+            content.add(buttons);
+            Details details = new Details(one.name() + (one.builtIn() ? " (" + loc.getValue(S_L.LABEL_BUILT_IN) + ")" : ""), content);
             details.setWidthFull();
             list.add(details);
         }

@@ -5,6 +5,8 @@ import com.github.enerccio.llm.commons.domain.model.ExtendableEntity;
 import com.github.enerccio.llm.commons.domain.traits.CleanupReference;
 import com.github.enerccio.llm.commons.domain.traits.CleanupReference.Policy;
 import com.github.enerccio.llm.commons.domain.traits.ExtendedAttribute;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 import jakarta.persistence.*;
 import java.util.Date;
 import java.util.ArrayList;
@@ -64,6 +66,20 @@ public class GroupLine extends ExtendableEntity {
     @Transient
     private Long heard;
 
+    /** The emoji she tagged another line with when she said this, and the uuid of that line. */
+    @ExtendedAttribute
+    @Transient
+    private String reaction;
+
+    @ExtendedAttribute
+    @Transient
+    private String reactedTo;
+
+    /** What the personas tagged this line with, see {@link #reactions()}. */
+    @ExtendedAttribute
+    @Transient
+    private String reactions;
+
     /** Set when she wrote on her own, not because the user did. */
     @ExtendedAttribute
     @Transient
@@ -83,6 +99,44 @@ public class GroupLine extends ExtendableEntity {
     @ExtendedAttribute
     @Transient
     private Boolean accepted;
+
+    /** An emoji a persona tagged the line with. @param line the uuid of the line she did it in: it goes with that one */
+    public record Reaction(String line, String name, String emoji) {
+    }
+
+    /** What the personas tagged the line with, the first one first. */
+    public List<Reaction> reactions() {
+        return reactions == null ? List.of() : new Gson().fromJson(reactions, new TypeToken<List<Reaction>>() {
+        }.getType());
+    }
+
+    public void react(List<Reaction> reactions) {
+        this.reactions = reactions.isEmpty() ? null : new Gson().toJson(reactions);
+    }
+
+    public String getReactions() {
+        return reactions;
+    }
+
+    public void setReactions(String reactions) {
+        this.reactions = reactions;
+    }
+
+    public String getReaction() {
+        return reaction;
+    }
+
+    public void setReaction(String reaction) {
+        this.reaction = reaction;
+    }
+
+    public String getReactedTo() {
+        return reactedTo;
+    }
+
+    public void setReactedTo(String reactedTo) {
+        this.reactedTo = reactedTo;
+    }
 
     public GroupChat getChat() {
         return chat;

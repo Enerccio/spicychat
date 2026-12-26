@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/TalkReaction.schema.json",
+  "title": "TalkReaction",
+  "description": "An emoji a message is tagged with.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Who did it."
+    },
+    "emoji": {
+      "type": "string",
+      "description": "The emoji."
+    },
+    "mine": {
+      "type": "boolean",
+      "description": "Whether it is the user's own."
+    }
+  },
+  "required": [
+    "name",
+    "emoji",
+    "mine"
+  ]
+}

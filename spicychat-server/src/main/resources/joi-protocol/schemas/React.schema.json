@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/React.schema.json",
+  "title": "React",
+  "description": "POST chats/{id}/react.",
+  "type": "object",
+  "properties": {
+    "exchange": {
+      "type": "string",
+      "description": "The exchange whose reply is tagged; in a group chat the line of a persona."
+    },
+    "emoji": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "One emoji, in place of the one before; null takes it back."
+    }
+  },
+  "required": [
+    "exchange"
+  ]
+}

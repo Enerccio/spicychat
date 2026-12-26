@@ -19,6 +19,8 @@ Pages follow it with `GroupTalk.watch`.
 - `SpeakerRules` and `Names` are the rules, without Spring. `GroupDirector.setRandom` makes the draw predictable in a test.
 - `GroupTools` has the functions. They only check the call: leaving and inviting happen after the line is stored, so that they stand after it and go with it. Their descriptions name nobody, for the prompt cache.
 - A `BEFORE_STORE` listener in `GroupTalkImpl` cuts a reply where the model begins to write for another one, and drops a time the model copied.
+- Reactions stand on both lines: on the one she did it in (`GroupLine.reaction`, `reactedTo`) and on the one that was tagged (`reactions`), and go when the first is removed. The function names whose message is meant.
+  `GroupPrompts` tells the others after the line it was done in; a line with only an emoji is one of kind `SILENT`.
 - Sent files and images are kept with the line and copied for each member when she is told of them.
 
 Taking back removes the end of the transcript. For each member the core's `takeBack` starts at her first message in it.

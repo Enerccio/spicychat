@@ -19,7 +19,7 @@ The app warns when the connection is not encrypted. Pair over plain `http` only 
 - **+** sends a photo or a file. *Paste* in it takes the photos and files you copied in another app. Photos need a model that sees images.
 - While she writes, the send button is *Stop*. It keeps what is there.
 - The menu above the chat has *Undo*, and *Writing on their own* with the waits and quiet hours ([wake-ups](wake-ups.md)). In a group chat it also has *Let them talk* and *Who is here*.
-- Hold a message to copy it, or to *Roll back to here*: everything after it is taken back.
+- Hold a message to copy it, to *React* to a persona's with one of eight [emojis](chat.md#reactions), or to *Roll back to here*: everything after it is taken back.
 - To speak instead of typing, use the microphone of the keyboard.
 
 The camera above a private chat opens the [video chat](video-chat.md), when she has a 3D body.

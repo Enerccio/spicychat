@@ -24,6 +24,7 @@ import com.github.enerccio.spicychat.domain.model.*;
 import com.github.enerccio.spicychat.domain.service.GroupChatService;
 import com.github.enerccio.spicychat.domain.service.GroupChatService.SentFile;
 import com.github.enerccio.spicychat.domain.service.PrivateChatService;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.File;
 import java.nio.file.Files;
@@ -65,6 +66,10 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
     private GroupDirector groupDirector;
     @Autowired
     private GroupTools groupTools;
+    @Autowired
+    private ReactionTools reactionTools;
+    @Autowired
+    private Reactions reactions;
     @Autowired
     private ChatService chatService;
     @Autowired
@@ -437,7 +442,17 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
 
     /** Her line, then what she did with the functions of the group chat. */
     private void after(GroupChat chat, GroupMember member, ChatMessage message, long heard, boolean woke) throws Exception {
-        newMessages.said(chat, told(chat, groupChatService.said(member, message, heard, woke)));
+        GroupLine line = groupChatService.said(member, message, heard, woke);
+        JsonObject reaction = Reactions.call(message);
+        // to what she had been told: more may have been said since
+        GroupLine to = reaction == null || !reaction.has(ReactionTools.TO) ? null : reactionTools.line(member, reaction.get(ReactionTools.TO).getAsString(), heard);
+        if (to != null) {
+            line = groupChatService.react(line, to, Reactions.ofPersona(message));
+        }
+        newMessages.said(chat, told(chat, line));
+        if (to != null) {
+            reactions.tell(chat, to.getUuid());
+        }
         String invited = argument(message, GroupTools.INVITE, GroupTools.NAME);
         PersonaCard card = invited == null ? null : groupTools.findPersona(invited);
         if (card != null) {

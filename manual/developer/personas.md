@@ -23,6 +23,16 @@ world and the profile into `SpicyChatTemplateData`; `SpicyDefaults` has the mast
 `ChatMediumService` says what a chat is in the story (`{{medium}}`). A choice is a key on the card, the group chat or the group (`medium`), resolved in that order up to the default. The built-in media are in
 `SpicyDefaults.chatMedia`; the user's own and the default are attributes of the user's settings (`spicychat.media`, `spicychat.medium`). A member of a group chat gets the medium of the chat, never her own.
 
+A medium has a list of `ChatFeature`s: what can be done in its chats. The built-in ones have theirs in `SpicyDefaults`, the user's own keep the keys with their text. `ChatMediumService.has(conversation, feature)` answers for the
+functions, the pages and the API. For a new feature add a constant, its text in `S_L`, and a tool provider that asks `has`. The functions follow from the medium alone, never from the turn, for the prompt cache.
+
+`Reactions` is the first feature. `ReactionTools` offers `react` (beside her words, no round after it) and `only_react` (ends the turn without words); both stay in the history.
+
+- Her emoji on a message of the user is read from the calls of the exchange, so taking the exchange back takes it along.
+- The user's emoji is an attribute of the exchange it stands at. She is told once, by a listener that adds the note (`SpicyPromptField.REACTION_NOTE`) behind the new message and keeps it in `ChatMessage.addition`.
+  She has been told of what is older than her last stored turn; when that turn is taken back she is told anew.
+- A group chat keeps them on its lines, see [group chats](group-chats.md).
+
 `ProfilePhotoTools` offers `list_profile_photos` and `view_profile_photo` in private and group chats when the model of the turn is multimodal. A function's result is text only, so the photo follows in a message after the round
 (`afterRound`, the core's `TOOL_IMAGES` template). It is not stored with the turn: she looks again when she wants to.
 

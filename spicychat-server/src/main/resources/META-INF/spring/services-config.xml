@@ -70,6 +70,8 @@
     <bean class="com.github.enerccio.spicychat.chat.Wakes" />
     <bean class="com.github.enerccio.spicychat.chat.PrivateTools" />
     <bean class="com.github.enerccio.spicychat.chat.ProfilePhotoTools" />
+    <bean class="com.github.enerccio.spicychat.chat.ReactionTools" />
+    <bean class="com.github.enerccio.spicychat.chat.Reactions" />
     <bean class="com.github.enerccio.spicychat.chat.NewMessages" />
     <bean class="com.github.enerccio.spicychat.ui.MessageNotices" />
     <!-- what the user says in a private chat, from the web or the phone -->

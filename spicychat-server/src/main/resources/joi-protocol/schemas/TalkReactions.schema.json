@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/TalkReactions.schema.json",
+  "title": "TalkReactions",
+  "description": "The event reactions of a chat: the emojis at an entry changed.",
+  "type": "object",
+  "properties": {
+    "entry": {
+      "type": "string",
+      "description": "The id of the entry."
+    },
+    "reactions": {
+      "type": "array",
+      "items": {
+        "$ref": "TalkReaction.schema.json"
+      },
+      "description": "All that it is tagged with now."
+    }
+  },
+  "required": [
+    "entry",
+    "reactions"
+  ]
+}
