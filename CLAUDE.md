@@ -3,7 +3,7 @@
 SpicyChat: a self-hosted web app and iOS app to chat with personas the user defines, in nested groups, alone or in group chats, with wake-ups and a 3D video chat. An application on
 `joi-core`, as Joi (`../joi`) is. The rules shared by all LLM projects are in `../CLAUDE.md`.
 
-**Status:** phases 0 to 7 of `PLAN.md` are there: login, models, nested groups, personas and their wizard, profiles, private chats side by side with stop, undo and roll back, files in chats, group chats, personas who write on their own, notifications of the browser, video chat on the web, the iPhone app with pushes (not yet tried on a real phone). **`PLAN.md` is the design and the source of truth**: read it before working on anything. When the user shares a new idea or decision, write it into the
+**Status:** phases 0 to 8 of `PLAN.md` are there: login, models, nested groups, personas and their wizard, profiles, private chats side by side with stop, undo and roll back, files in chats, group chats, personas who write on their own, notifications of the browser, video chat on the web, the iPhone app with pushes (not yet tried on a real phone), the Docker image and workflows. **`PLAN.md` is the design and the source of truth**: read it before working on anything. When the user shares a new idea or decision, write it into the
 matching section (and into the phases and the decisions when it changes them); keep sections current instead of appending history.
 
 ## Where things are
@@ -16,7 +16,8 @@ matching section (and into the phases and the decisions when it changes them); k
 - `manual/developer/wake-ups.md`: when a persona writes on her own, unread messages and notifications.
 - `manual/developer/video-chat.md`: her body, voice and lip sync in a private chat.
 - `manual/developer/api.md`: our calls of the HTTP API, the event streams, pushes. `manual/developer/ios-app.md`: the iPhone app, JoiKit, how to build and test it.
-- `manual/user/`: how it is used.
+- `manual/developer/packaging.md`: the image, the workflows, releases.
+- `manual/user/`: how it is used; `server.md` is the installation.
 - `../marginalia` is the template for structure and style.
 
 ## Rules of this application

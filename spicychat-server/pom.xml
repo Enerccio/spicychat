@@ -51,9 +51,11 @@
       <scope>test</scope>
     </dependency>
 
+    <!-- the development mode of jetty:run; optional, so it is not in the WAR -->
     <dependency>
       <groupId>com.vaadin</groupId>
       <artifactId>vaadin-dev</artifactId>
+      <optional>true</optional>
     </dependency>
 
     <dependency>

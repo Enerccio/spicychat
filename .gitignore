@@ -20,3 +20,7 @@ node_modules/
 
 # JVM crash logs
 hs_err_pid*.log
+
+# the data folder of docker-compose.yml, and the commit its container was built from (rebuild.sh)
+/data/
+/.rebuild-deployed

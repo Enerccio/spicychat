@@ -3,7 +3,7 @@
 A self-hosted web app and iOS app to chat with personas the user defines. Personas live in nested groups that describe their world. They chat in text, alone or
 together, write on their own from time to time, and can appear in a video chat with a 3D body and a voice. It is an application on `joi-core`, as Joi is.
 
-This file is the design and the source of truth until the code exists. Statements about `joi-core` and Joi were checked against their sources on 2026-12-26
+This file is the design and the source of truth. Statements about `joi-core` and Joi were checked against their sources on 2026-12-26
 (`joi-core` e841887).
 
 ## 1. What we get and what we build
@@ -27,6 +27,7 @@ This file is the design and the source of truth until the code exists. Statement
 
 - **Repository:** Maven reactor `spicychat-parent`. Submodules `llm-vaadin-commons`, `llm-vaadin-commons-extensions`, `joi-core`, with `../` URLs as in Joi.
 - **Modules:** `spicychat-server` (the WAR, with the JSON Schemas and `openapi-spicychat.yaml` of our calls), `spicychat-extensions`. `spicychat-ios` is built by `tools/build_ios.sh`.
+- **Delivery:** a Docker image (`ghcr.io/enerccio/spicychat`, x86-64 with Blender and ARM without), made and tried by GitHub's workflows. It holds the extensions; the setting `SPICYCHAT_EXTENSIONS` says which to install.
 - **Names:** package `com.github.enerccio.spicychat`, application id `spicychat`, data in `~/.spicychat` (`SPICYCHAT_DATA`).
 - **Stack:** Joi's: Java 25, Vaadin Flow, Spring XML without Spring Boot, Hibernate, SQLite, Flyway.
 - **Database:** `V1` starts from the core's `core-test-migration/V1__core.sql` plus our tables. Every schema change edits `V1` until the application is deployed on the server; then it is
@@ -283,7 +284,7 @@ Each ends with tests, its manual page and something to try.
 | 5 (done) | **Wake-ups and web notifications** (4.6, 4.7) | a persona writes first within the limits, survives a restart, stays quiet at night |
 | 6 (done) | **Video chat on the web** (4.8) | body, voice, lip sync and expressions in a private chat |
 | 7 (done, but for a real phone) | **iOS app and push** (3.5, 4.7, 4.10) | a wake-up reaches a locked phone and opens the right chat |
-| 8 | **Packaging:** Docker image, workflows, manual | installed from the image by following the manual |
+| 8 (done, but for the published image) | **Packaging:** Docker image, workflows, manual | installed from the image by following the manual |
 
 Phase 1 comes before any UI because every screen and table depends on it. Phases 3, 5 and 6 are independent of each other after phase 2 (group wake-ups need phase 4).
 
@@ -301,6 +302,8 @@ With the real model (the server's GPU must be free):
 
 By hand:
 
+- **The published image:** installing it on the server by `manual/user/server.md`, behind the reverse proxy, and converting a 3D model in it (x86-64). Only an ARM image was built and tried by hand.
+- **Updating from the administration** (`tools/update-watcher`, taken from Joi) on the server.
 - **Video chat in a real browser,** with sound: does the mouth fit what is heard, also with Bluetooth headphones, and does it run smoothly in Chrome, Safari and Firefox? Only tried in the browser of the app, with a fake speech server.
 - **A real browser notification,** in Chrome, Safari and Firefox: register the browser, look at another window, click it. Only tried with a stand-in for the browser's `Notification`.
 - **A push on a real, locked phone,** from a wake-up: does the name with the words appear (the extension decrypts them), and does a tap open the chat? Needs the APNs key in the administration and the app signed by its team

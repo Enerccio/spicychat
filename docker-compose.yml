@@ -1,0 +1,27 @@
+services:
+  spicychat:
+    # the image made from the newest commit; a release is a version in place of edge (0.1.0, latest).
+    # "docker compose up -d --build" makes it from this checkout instead
+    image: ghcr.io/enerccio/spicychat:edge
+    build: .
+    container_name: spicychat-server
+    restart: unless-stopped
+    ports:
+      # only a reverse proxy on the same host should reach it: see manual/user/server.md
+      - "127.0.0.1:8100:8080"
+    volumes:
+      - ./data:/var/spicychat/data
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xms256m -Xmx1g -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/var/spicychat/data/heapdump.hprof
+      # the address of the reverse proxy as the container sees it (the Docker network), so that the log-in and the access list
+      # see the real client address
+      - SPICYCHAT_TRUSTED_PROXIES=172.16.0.0/12
+      # the time in the log
+      # - TZ=Europe/Prague
+      # the address the server is reached at from outside, for pairing phones
+      # - SPICYCHAT_API_PUBLIC_URL=https://chat.example.com
+      # providers besides OpenAI-compatible servers, and a log of all prompts; put into data/extensions at the start
+      # - SPICYCHAT_EXTENSIONS=anthropic,google-genai,grok,prompt-history
+    extra_hosts:
+      # a model server on the same host: http://host.docker.internal:<port>
+      - "host.docker.internal:host-gateway"
