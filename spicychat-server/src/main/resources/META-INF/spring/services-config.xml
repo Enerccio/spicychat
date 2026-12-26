@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The application's own services, and the beans the core finds by type. The core's are in joi-core-services.xml, the platform's in joi-core-platform.xml.
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
+
+    <!-- the features of the core: no privacy mode, one model for everything -->
+    <bean class="com.github.enerccio.spicychat.defaults.SpicyFeatures" />
+
+    <!-- the built-in texts: the master template, personalities, moods -->
+    <bean class="com.github.enerccio.spicychat.defaults.SpicyDefaultsProvider" />
+
+</beans>

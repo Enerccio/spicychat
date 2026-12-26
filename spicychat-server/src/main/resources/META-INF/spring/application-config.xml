@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The root of the application's wiring, started by SpicyChatApplicationInitializer (and by the tests). -->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:aop="http://www.springframework.org/schema/aop" xmlns:task="http://www.springframework.org/schema/task"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd http://www.springframework.org/schema/context https://www.springframework.org/schema/context/spring-context.xsd http://www.springframework.org/schema/aop https://www.springframework.org/schema/aop/spring-aop.xsd http://www.springframework.org/schema/task http://www.springframework.org/schema/task/spring-task.xsd">
+
+    <context:property-placeholder location="config/configuration.properties"
+                                  ignore-unresolvable="true" ignore-resource-not-found="true" />
+
+    <context:annotation-config/>
+    <context:spring-configured/>
+    <task:annotation-driven/>
+
+    <aop:aspectj-autoproxy proxy-target-class="true"/>
+    <!-- the platform's components and the application's -->
+    <context:component-scan base-package="com.github.enerccio" />
+
+    <import resource="datasources-config.xml" />
+    <!-- the core, from the class path as from a JAR: the platform's services it uses, then its own -->
+    <import resource="classpath:META-INF/spring/joi-core-platform.xml" />
+    <import resource="classpath:META-INF/spring/joi-core-services.xml" />
+    <import resource="services-config.xml" />
+    <import resource="container-config.xml" />
+    <import resource="extensions-config.xml" />
+
+</beans>
