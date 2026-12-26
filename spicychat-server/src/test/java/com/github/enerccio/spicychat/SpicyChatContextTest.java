@@ -1,5 +1,15 @@
 package com.github.enerccio.spicychat;
 
+import java.time.ZonedDateTime;
+import java.time.ZoneOffset;
+import java.time.LocalDate;
+import java.time.Clock;
+import com.github.enerccio.joi.domain.templates.JoiTemplateData;
+import com.github.enerccio.joi.domain.service.SummarizerService;
+import com.github.enerccio.joi.domain.service.ConversationService;
+import com.github.enerccio.joi.domain.persona.PromptField;
+import com.github.enerccio.joi.domain.model.impl.Conversation;
+import com.github.enerccio.joi.domain.model.impl.ChatMessage;
 import com.github.enerccio.joi.defaults.JoiDefaults;
 import com.github.enerccio.joi.domain.chat.ChatService;
 import com.github.enerccio.joi.domain.chat.turn.TurnInput;
@@ -45,6 +55,10 @@ class SpicyChatContextTest extends PlatformTestBase {
     private PersonaService personaService;
     @Autowired
     private PromptFields promptFields;
+    @Autowired
+    private ConversationService conversationService;
+    @Autowired
+    private SummarizerService summarizerService;
 
     /** Held here: the current UI is only weakly referenced. */
     private UI ui;
@@ -103,8 +117,48 @@ class SpicyChatContextTest extends PlatformTestBase {
         JsonObject request = llm.getCompletionRequests().getFirst().getBody();
         assertThat(request.getAsJsonArray("messages").get(0).toString()).contains("You are Mira, a character", "You are only writing now")
                 .doesNotContain("{{", "YOUR BODY RIGHT NOW");
-        assertThat(request.get("tools").toString()).contains("\"remember\"").doesNotContain("set_privacy_mode");
+        assertThat(request.get("tools").toString()).contains("\"remember\"").doesNotContain("set_privacy_mode", "play_animation", "set_stance", "set_expression", "set_outfit");
         assertThat(promptFields.all()).doesNotContain(JoiPromptField.PRIVACY_PROMPT);
+    }
+
+    /** Every template of ours and the core's, with the clock of the server on a date that is easy to find. */
+    @Test
+    void noPromptNamesARealDate() throws Exception {
+        login();
+        ZonedDateTime day = ZonedDateTime.of(2031, 2, 26, 21, 47, 0, 0, ZoneOffset.UTC);
+        Pattern real = Pattern.compile("\\b2031\\b|\\b0?2/26\\b|\\b26[./]0?2\\b|\\bFeb|\\bWed(nesday)?\\b|\\b0?9:47|\\b21:47");
+        for (PromptField field : promptFields.all()) {
+            JoiTemplateData data = (JoiTemplateData) field.dataClass().getDeclaredConstructor().newInstance();
+            data.templateContext().setClock(Clock.fixed(day.toInstant(), day.getZone()));
+            assertThat(personaService.render(field, data)).as(field.templateName()).doesNotContainPattern(real);
+            assertThat(field.fallback(personaService.defaults())).as(field.templateName())
+                    .doesNotContain("{{date", "{{weekday", "{{time", "{{isodate", "{{isotime", "plans with dates");
+        }
+    }
+
+    @Test
+    void aPersonaCountsTheDaysOfHerStory() throws Exception {
+        login();
+        Joi mira = joiService.create("Mira");
+        mira.setChatModel(createAI().getId());
+        mira = joiService.save(mira);
+        Conversation first = conversationService.create(mira, "private");
+        Conversation second = conversationService.create(mira, "private");
+        llm.enqueue(MockLLMResponse.text("Hello."), MockLLMResponse.text("Hello again."), MockLLMResponse.text("They greeted each other."));
+        ChatMessage said = chatService.chat(mira, new TurnInput("I am Alex", null, false, false).in(first), null).get(30, TimeUnit.SECONDS).message();
+        chatService.chat(mira, new TurnInput("I am Sam", null, false, false).in(second), null).get(30, TimeUnit.SECONDS);
+        summarizerService.summarize(mira, said);
+        long until = System.currentTimeMillis() + 30_000;
+        while (summarizerService.prompt(mira, first, false) == null && System.currentTimeMillis() < until) {
+            Thread.sleep(25);
+        }
+
+        String year = String.valueOf(LocalDate.now().getYear());
+        assertThat(llm.getCompletionRequests()).hasSize(3).allSatisfy(request -> assertThat(request.getPromptText()).contains("Day 1, ")
+                .doesNotContain(year).doesNotContainPattern("(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day"));
+        assertThat(llm.getCompletionRequests().get(1).getPromptText()).contains("I am Sam").doesNotContain("I am Alex");
+        assertThat(summarizerService.prompt(mira, first, false)).contains("Day 1", "They greeted each other.");
+        assertThat(summarizerService.prompt(mira, second, false)).isNull();
     }
 
     @Test

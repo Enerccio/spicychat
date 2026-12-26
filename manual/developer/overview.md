@@ -17,10 +17,23 @@ conversation, memories, body and voice, and the pages of those).
 
 The beans are in `META-INF/spring/services-config.xml` and `container-config.xml`; the core finds them by type.
 
-- `SpicyFeatures` (`FeaturesProvider`): no privacy mode, one model for everything. The core then offers no function and no field for them.
+- `SpicyFeatures` (`FeaturesProvider`): no privacy mode, one model for everything, and sent messages kept as they were (the state of her body and the recalled memories stay
+  with the message in later prompts, so the model server's cache holds). The core then offers no function and no field for what is switched off.
+- `SpicyConversations` (`ConversationContext`): what the core asks about a conversation of a persona. Her story begins when she is made, and she has a body when she was given one.
 - `SpicyDefaultsProvider` and `SpicyDefaults`: the built-in master template, personalities and moods. What they do not override is the core's.
 - `SpicyLocalizationOverride`: the texts of the platform and the core as this application words them. Its own texts are the keys of `S_L`, in `SpicyLocalizationBundleEN`.
 - `persistence.xml` lists every entity, of the platform and the core too. The tables are in `migration/V1__spicychat.sql`, and Hibernate checks them at the start.
+
+## Conversations
+
+A persona (`Joi` in the core) has one conversation that needs no row, and any number of `Conversation` rows besides. `ConversationService.create(joi, kind)` makes one, and a message is said in it with
+`chatService.chat(joi, input.in(conversation), listener)`. Its history, summaries, watchers and cache session are its own. Services that take only a `Joi` mean the conversation without a row. Memories are the
+persona's, limited by the scope that `ConversationContext.memoryScope` gives. Turns of one persona run one at a time, whichever conversation they are in.
+
+## Story time
+
+What a model reads says "Day 12, 14:20", counted from `ConversationContext.storyStart`. Weeks, months and years are blocks of 7, 30 and 360 days. A template uses `{{moment}}` for the time of a message;
+`{{date}}`, `{{weekday}}` and `{{time}}` are the platform's and always real, so no built-in template has them (`SpicyChatContextTest.noPromptNamesARealDate`).
 
 ## Settings
 

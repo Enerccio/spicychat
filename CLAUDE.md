@@ -3,7 +3,7 @@
 SpicyChat: a self-hosted web app and iOS app to chat with personas the user defines, in nested groups, alone or in group chats, with wake-ups and a 3D video chat. An application on
 `joi-core`, as Joi (`../joi`) is. The rules shared by all LLM projects are in `../CLAUDE.md`.
 
-**Status:** phase 0 of `PLAN.md` (the skeleton) is there: login, models, one persona to chat with. **`PLAN.md` is the design and the source of truth**: read it before working on anything. When the user shares a new idea or decision, write it into the
+**Status:** phases 0 and 1 of `PLAN.md` are there: login, models, one persona to chat with; the core has several conversations per character and story time, which no page shows yet. **`PLAN.md` is the design and the source of truth**: read it before working on anything. When the user shares a new idea or decision, write it into the
 matching section (and into the phases and the decisions when it changes them); keep sections current instead of appending history.
 
 ## Where things are

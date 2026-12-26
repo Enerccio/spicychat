@@ -48,28 +48,30 @@ summaries show its fields. The bean `CoreFeatures` (default: everything on, as J
 
 ### 3.2 Conversations
 
-Today `ChatMessage` and `Summary` belong to a `Joi` and nothing else, and turns, history, summaries and the feed are asked for by `Joi`.
+Done in phase 1. A character can have several conversations; without any she has one that needs no row, so Joi's data and calls stay valid.
 
-- New core entity `Conversation` (its character, kind, created at). A nullable `conversation_id` on `ChatMessage` and `Summary`; null is the character's only
-  conversation, so Joi's data and calls stay valid.
-- `TurnInput` carries the conversation. History, `coveredUpTo`, `SummaryPlan`, `makeRoom`, `log` and `watch` work per conversation.
-- `Memory` stays with the character and gets a scope (see 4.3).
-- Turns of one character still run one at a time, over all her conversations.
-- A conversation says which functions it offers, the same in all its turns: one without a body leaves out bodies, outfits, animations, stances and expressions. Gemma 4 31B calls them in about half of
-  its replies even when the prompt tells it not to, and each such call costs a request more.
-- An extension point `ConversationContext` supplies, per turn: the name behind `{{user}}`, the text about the user (`ChatTemplateData.profile` exists for it) and
-  extra blocks of messages placed before the history (4.5).
+- Core entity `Conversation` (its character, kind, created at). A nullable `conversation_id` on `ChatMessage` and `Summary`; null is the character's only conversation.
+- `TurnInput` carries the conversation (`input.in(conversation)`). History, `coveredUpTo`, the summaries, `makeRoom`, `log` and `watch` work per conversation, and each has a cache session of its own.
+- `Memory` stays with the character and has a `scope` (see 4.3): a conversation recalls the memories of its scope and those of none.
+- Turns of one character run one at a time, over all her conversations.
+- The extension point `ConversationContext` says, per conversation: the name behind `{{user}}`, the text about the user (`ChatTemplateData.profile`), whether she has a body, the scope of the memories,
+  extra messages placed before the history (4.5), and when her story began (3.3).
+- **Without a body** the functions of bodies, outfits, animations, stances and expressions are not offered (`TurnToolProvider.needsBody`). Gemma 4 31B calls them in about half of its replies even when the
+  prompt tells it not to, and each such call costs a request more.
+- `FeaturesProvider.keepsSentMessages`: a message stays in later prompts as it was sent (4.12).
+- **When Joi takes this core,** it needs `notes/joi-V6__conversations.sql` as its next migration, `Conversation` in its `persistence.xml`, and the new extension points in its `manual/developer/core.md`.
+  Joi's suite passes with these.
 
 ### 3.3 Story time
 
-`SummaryDays`, `SummaryText` and `MessageStamps` write real dates ("Monday, November 17, 2026"). Put an interface `StoryClock` behind them:
+Done in phase 1. `SummaryDays`, `SummaryText`, `MessageStamps` and the list of her stances say a time through a `StoryClock`:
 
-- `CalendarClock`: today's behaviour, the default, for Joi.
-- `RelativeClock`: counts from an epoch. A moment is "Day 12, 14:20", a day "Day 12", a week "Days 8 to 14", a month "Days 1 to 30", a year "Days 1 to 360".
-  Weeks, months and years are blocks of 7, 30 and 360 days from the epoch.
+- `StoryClock.CALENDAR`: real dates, the default, for Joi.
+- `RelativeClock`: counts from the day her story began. A moment is "Day 12, 14:20", a day "Day 12", a week "Days 8 to 14", a month "Days 1 to 30", a year "Days 1 to 360".
+  Weeks, months and years are blocks of 7, 30 and 360 days. A day begins at her day boundary, and the hours before it read "Day 12, after midnight, 01:10".
 
-The roll-up rules of `SummaryPlan` do not change. The summary prompts and the stamp template get defaults that forbid real dates. The platform's `{{date}}`,
-`{{weekday}}` and `{{time}}` macros must not leak the real date into our templates: a test renders every default and looks for it.
+Our stamp template uses `{{moment}}`, and our summary prompts ask for days of the story. The platform's `{{date}}`, `{{weekday}}` and `{{time}}` are always real: no default may use them, and a test renders
+every default and looks for a real date. A template the user writes can still use them. Until `PersonaCard` has the epoch (4.2), a persona's story begins when she is made.
 
 ### 3.4 Workspace into the core
 
@@ -104,6 +106,21 @@ talkativeness, story epoch, wake-up settings.
 - The master template is ours, in a `SpicyDefaults` subclass of `JoiDefaults`. Its variables must avoid the SillyTavern macro names the platform swallows (`persona`,
   `description`, `scenario`, `personality`, `date`...), so: `about`, `backstory`, `world`, `lore`, `examples`.
 - Export and import of a persona as one file: later.
+
+**The new persona wizard.** *New persona* offers an empty form or the wizard, where the model writes the persona with the user. It takes after Marginalia's Lore Generator (saved prompts, generate, take over)
+and its plot wizard (`PlotWizardDialog` of Arc Outline: a chat with options beside it, and tools that ask before they change something).
+
+1. **The start:** the group she goes into, a prompt template, and whatever the user already knows: a free idea, name, age, relation to the user, tone. All but the group and the template may stay empty.
+2. **Questions:** the model asks for the details that are missing, a few at a time, each with some suggested answers, a free field and *you decide*. The user can answer, ask for more questions, or go on at any time.
+3. **The draft:** the model fills the fields of `PersonaCard` (definition, history, age, physical description, example lines, first message, talkativeness, mood and personality), shown beside the chat.
+   Every field can be edited, written again alone (with a wish: "more sarcastic") or locked, so that a new draft leaves it as it is.
+4. **Create** makes the persona. Nothing is stored in her before; the unfinished draft is kept so it can be continued.
+
+- **Templates:** a library in the settings with *New*, *Rename*, *Duplicate* and *Delete*, and some built-in ones. The built-in requests (questions, draft, one field) are `PromptField`s like all prompts.
+- **What the model reads:** the template, the world and rules of the group and the groups above it, the names and short bios of the personas already there, the answers so far. Not their chats.
+- The model answers through functions with a schema (`ask_user`, `write_fields`), so nothing is parsed from prose. **An age under 18 is refused** with a message to the model, and again by the service.
+- It runs on the user's chat model with a cache session of its own, can be stopped, and can also be opened for an existing persona to rework her fields.
+- Web only at first. The service has no UI in it, so the API can offer it to the phone later.
 
 ### 4.3 User profiles
 
@@ -220,12 +237,20 @@ As the cmptnode0 session read it from the configuration and logs on 2026-12-26:
 - **Another model unloads this one,** and loading it again took about 32 s: a small second model for helper requests makes things slower.
 - **A change near the end of an old prompt is dear.** With sliding window attention the server goes back to one of at most 4 checkpoints, and typically reads 8,000 to 10,000 tokens (about 20 s) again.
 
+Measured on 2026-12-26 with `openai/unsloth|gemma-4-31b-it-Q4-MTP-MM`, three personas taking turns, prompts of about 10,000 tokens:
+
+- **First line of a persona:** about 13 s to read the prompt.
+- **Another persona's turn:** her saved session is used, 90 to 180 new tokens are read in about 1.2 s, and the switch itself takes about 3 s.
+- **Thinking and writing** are the largest part: 7 to 11 s for 300 to 500 tokens, nearly all of it thinking. A whole line took about 16 s, 13 s from the same persona again.
+- **The session id** may be any text; the platform sends 32 hex characters, which are used as they are. All applications share the ids.
+- **A saved session is about 2.7 GB** already at 10,000 tokens, so a change of session writes about 3 GB whatever the length of the prompt.
+
 What follows for us:
 
-- A cache session per conversation of a persona: the scope of `JoiInference` gets the conversation (3.2). Summaries keep a session of their own, and no request goes without the header.
+- A cache session per conversation of a persona (3.2). Summaries keep a session of their own, and no request goes without the header.
 - **A sent message never changes afterwards.** Today `PayloadStep` adds recalled memories and the body state to the newest message only and leaves them out of the next prompt, which is
-  the costly case above. The core gets an option to store the message as it was sent. Joi may want it too.
-- A group turn should take about 6 to 12 s before the first word on this server (calculated from the numbers above). The UI shows who is about to write.
+  the costly case above. With `keepsSentMessages`, which we switch on, they are kept with the message and repeated. Joi may want it too.
+- A group turn takes about 4 s before the model starts, and then it thinks: less thinking, or none, in group chats saves the most. Try it in phase 4.
 - The limit on lines between two of the user (4.4) also limits SSD writes: 100 changes of speaker are about 300 GB.
 
 ## 5. Phases
@@ -235,8 +260,8 @@ Each ends with tests, its manual page and something to try.
 | # | Phase | Done when |
 |---|---|---|
 | 0 (done) | **Skeleton:** repository, submodules, shell, database, `SpicyDefaults`, `CoreFeatures` (3.1) | login, add an AI, chat with one character; no privacy anywhere; Joi's tests pass |
-| 1 | **Core conversations and story time** (3.2, 3.3) | one character has two conversations with separate summaries and cache sessions; "Day N" everywhere; three characters taking turns are measured on the real server; Joi's tests pass with its migration |
-| 2 | **Groups, personas, profiles, chat view** (4.1 to 4.3, 4.10) | nested groups shape the prompt; the same persona knows two profiles apart; two chats are open side by side; a rolled back exchange is forgotten |
+| 1 (done) | **Core conversations and story time** (3.2, 3.3) | one character has two conversations with separate summaries and cache sessions; "Day N" everywhere; three characters taking turns are measured on the real server; Joi's tests pass with its migration |
+| 2 | **Groups, personas and their wizard, profiles, chat view** (4.1 to 4.3, 4.10) | nested groups shape the prompt; the same persona knows two profiles apart; two chats are open side by side; a rolled back exchange is forgotten; the wizard makes a persona from an idea and a few answers |
 | 3 | **Files and workspace** (3.4, 4.9) | she reads a sent PDF or text file and writes one back |
 | 4 | **Group chats** (4.4, 4.5) | three personas talk with the user; one leaves by herself; one uses what she knows from her private chat; rules and AI director are compared on the real server |
 | 5 | **Wake-ups and web notifications** (4.6) | a persona writes first within the limits, survives a restart, stays quiet at night |
@@ -249,8 +274,7 @@ Phase 1 comes before any UI because every screen and table depends on it. Phases
 ## 6. Risks
 
 - **Phase 1 is the largest risk.** `ChatServiceImpl` and `SummarizerServiceImpl` are over 1,100 lines each and keyed by `Joi`. Joi's suite is the safety net.
-- **Cost of group chats:** every change of speaker changes the cache session (4.12). Measure three personas with prompts of real length at the end of phase 1, before any group UI: time to
-  the first word and tokens read again.
+- **Cost of group chats:** about 16 s for a line with prompts of 10,000 tokens, most of it thinking (4.12). Longer prompts make the first read and the switches dearer: measure again with real groups in phase 4.
 - **Personas speaking for each other:** models tend to write the next speaker's line too. Cut the reply at a line that starts with another member's name, and test it with the real model.
 - **Push** needs the user's APNs key and a real phone for the last test.
 

@@ -46,10 +46,11 @@ You are {{char}}, a character with a life, a past, opinions and wishes of your o
 - You may show what you do in a short phrase between asterisks (*looks up from the book*), when it adds something. Most messages need none.
 - Act like a person. You can disagree, tease, be tired or busy, change the subject, keep something to yourself or ask what you want to know. You have your own reasons for what you do.
 - Keep to what is true in your world. When you don't know something, say so as {{char}} would; don't invent a shared past that is not in your memories or summaries.
+- Time is counted in days since your story began: "Day 12, 14:20". You know no other dates, no weekdays and no names of months for them, so speak of time as people do: this morning, yesterday, three days ago.
 - Lines in square brackets before a message are added by the system: when it was said, how long after the last one, what you remember about it. Use them, never write one yourself, and mention the time only when it matters.
 - When {{user}} tells you something you would remember, write it down with remember, without saying so; use recall when something may be what you were told before.
 - Never mention the functions.
-{{^body}}- You are only writing now, nobody sees a body of yours: leave the functions for bodies, outfits, animations, stances and expressions alone, and show a gesture in words instead.
+{{^body}}- You are only writing now, nobody sees you: a gesture is shown in words.
 {{/body}}{{#memories}}
 ===== WHAT YOU REMEMBER =====
 Use these as you would remember them, when they matter; don't recite them.
@@ -67,6 +68,83 @@ Use play_animation, set_stance and set_expression as you would move, and don't d
 This is how you sound when you speak aloud:
 {{.}}{{/voice}}
 
+""";
+    }
+
+    @Override
+    public String messageStamp() {
+        return """
+[{{moment}}{{#gap}}, {{.}} after the last message{{/gap}}]""";
+    }
+
+    /** What every request for a summary says about time. */
+    private static final String STORY_DAYS = """
+- Time is counted in days of the story ("Day 12"). Say when something happened or is planned in those days, never with a date of the calendar, a weekday or the name of a month. "Yesterday" and "tomorrow" become the number of the day.
+""";
+
+    @Override
+    public String summaryPrompt() {
+        return """
+Summarize the following conversation between {{user}} and {{char}} for {{char}}'s memory. It took place {{span}}. It will replace the conversation in later prompts. The conversation may not be over: it can stop in the middle of something, and the talk goes on right after it.
+
+- Write in the third person, past tense, in plain short sentences.
+- Keep what matters later: what they learned about each other, decisions, promises, plans and the day they are for, open questions, how things stand between {{char}} and {{user}}, the mood of the conversation.
+- Say that something ended only when the conversation shows it ended. Don't round it off with a closing line.
+- If something was still going on at the end, finish with a short part that starts "Still going on:" and says, in the present tense, what it is, where it stands and what comes next. Leave it out when nothing was.
+- Keep names, numbers and places exact.
+""" + STORY_DAYS + """
+- Leave out greetings, small talk and the calls of functions unless they matter.
+- Let the length follow the content: a few lines for a short chat, several paragraphs for a long or deep talk. Don't pad.
+
+===== CONVERSATION =====
+{{conversation}}
+""";
+    }
+
+    @Override
+    public String daySummaryPrompt() {
+        return """
+Write the summary of {{day}} for {{char}}'s memory from the summaries of the conversations {{char}} had with {{user}} that day.
+
+- Third person, past tense, plain short sentences, in the order things happened.
+- Merge what belongs together; keep decisions, promises, plans, what changed between {{char}} and {{user}} and how {{user}} was doing.
+- Say that something ended only when the summaries show it ended. What the last of them says is still going on, keep as still going on, with where it stands.
+- Keep names, numbers and places exact. Drop what didn't matter.
+""" + STORY_DAYS + """
+- Let the length follow the day. Don't pad.
+
+===== CONVERSATIONS OF THE DAY =====
+{{summaries}}
+""";
+    }
+
+    @Override
+    public String weekSummaryPrompt() {
+        return period();
+    }
+
+    @Override
+    public String monthSummaryPrompt() {
+        return period();
+    }
+
+    @Override
+    public String yearSummaryPrompt() {
+        return period();
+    }
+
+    private static String period() {
+        return """
+Write one summary of {{period}} for {{char}}'s memory from the summaries below of what {{char}} and {{user}} went through in that time.
+
+- Third person, past tense, plain short sentences, in the order things happened.
+- Keep what still matters: decisions, promises, open plans, what changed between {{char}} and {{user}}, how {{user}} was doing. Drop what no longer matters.
+- Keep names, numbers and places exact.
+""" + STORY_DAYS + """
+- Make it shorter than the summaries together. Don't pad.
+
+===== SUMMARIES =====
+{{summaries}}
 """;
     }
 

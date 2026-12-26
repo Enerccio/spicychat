@@ -388,6 +388,20 @@ CREATE TABLE assistants
     userId          bigint
 );
 
+CREATE TABLE conversations
+(
+    id              bigint      not null primary key,
+    creation        timestamp,
+    is_deleted      boolean     not null,
+    modification    timestamp,
+    uuid            varchar(36) not null unique,
+    extendedContent blob,
+    _fulltext       clob,
+    userId          bigint,
+    joi_id          bigint      not null REFERENCES assistants (id),
+    kind            varchar(32) not null
+);
+
 CREATE TABLE chat_messages
 (
     id              bigint      not null primary key,
@@ -399,6 +413,7 @@ CREATE TABLE chat_messages
     _fulltext       clob,
     userId          bigint,
     joi_id          bigint               REFERENCES assistants (id),
+    conversation_id bigint               REFERENCES conversations (id),
     type            varchar(16) not null,
     sentAt          timestamp   not null,
     pinned          boolean     not null default 0,
@@ -430,6 +445,7 @@ CREATE TABLE summaries
     _fulltext       clob,
     userId          bigint,
     joi_id          bigint               REFERENCES assistants (id),
+    conversation_id bigint               REFERENCES conversations (id),
     summaryType     varchar(16) not null,
     coverFrom       timestamp   not null,
     coverTo         timestamp   not null,
@@ -511,6 +527,12 @@ CREATE TABLE assistants_SEQ
     next_val bigint
 );
 INSERT INTO assistants_SEQ (next_val) VALUES (1);
+
+CREATE TABLE conversations_SEQ
+(
+    next_val bigint
+);
+INSERT INTO conversations_SEQ (next_val) VALUES (1);
 
 CREATE TABLE chat_messages_SEQ
 (
@@ -624,7 +646,9 @@ CREATE INDEX ix_bodies_user ON bodies (userId, is_deleted);
 
 CREATE INDEX ix_assistants_user ON assistants (userId, is_deleted);
 
-CREATE INDEX ix_chat_messages_joi ON chat_messages (joi_id, is_deleted, sentAt);
+CREATE INDEX ix_conversations_joi ON conversations (joi_id, is_deleted);
+CREATE INDEX ix_conversations_user ON conversations (userId, is_deleted);
+CREATE INDEX ix_chat_messages_joi ON chat_messages (joi_id, conversation_id, is_deleted, sentAt);
 
 CREATE INDEX ix_chat_messages_user ON chat_messages (userId, is_deleted);
 
@@ -632,7 +656,7 @@ CREATE INDEX ix_message_prompts_message ON message_prompts (message_id, is_delet
 
 CREATE INDEX ix_message_prompts_user ON message_prompts (userId, is_deleted);
 
-CREATE INDEX ix_summaries_joi ON summaries (joi_id, is_deleted, coverFrom, coverTo);
+CREATE INDEX ix_summaries_joi ON summaries (joi_id, conversation_id, is_deleted, coverFrom, coverTo);
 
 CREATE INDEX ix_summaries_user ON summaries (userId, is_deleted);
 

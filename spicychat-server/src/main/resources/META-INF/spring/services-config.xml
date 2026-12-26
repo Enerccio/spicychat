@@ -9,6 +9,9 @@
     <!-- the features of the core: no privacy mode, one model for everything -->
     <bean class="com.github.enerccio.spicychat.defaults.SpicyFeatures" />
 
+    <!-- what the core asks about a persona's conversations: when her story began, whether she has a body -->
+    <bean class="com.github.enerccio.spicychat.chat.SpicyConversations" />
+
     <!-- the built-in texts: the master template, personalities, moods -->
     <bean class="com.github.enerccio.spicychat.defaults.SpicyDefaultsProvider" />
 
