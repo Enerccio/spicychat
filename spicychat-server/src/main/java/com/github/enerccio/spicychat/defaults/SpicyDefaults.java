@@ -298,16 +298,25 @@ Write the name of the one who speaks next, exactly as above{{^must}}, or the wor
 {{/messages}}""";
     }
 
+    /** How both wizards work. */
+    private static final String WIZARD_WAY = """
+- You talk with the user in a chat. Beside it the user sees the draft, field by field, and can change it by hand. Write in the language of the user.
+- Fill the draft only with your functions, as soon as you know enough for a field, and again when something changes. Never write the text of a field into the chat: the user reads it in the draft. Say in one to three sentences what you made of it, or what could come next.
+- When what would shape it most is open, ask with ask_user, a few questions at a time, each with short answers to pick from that lead in clearly different directions. Don't ask what was said already, and don't ask when the user wants you to write.
+- What the user gave you stands: never change it, build on it. Where they left something open, make a choice that is specific and a little surprising, not the first cliche.
+- Change only what was asked for or what has to follow from it. Fields the user locked stay as they are, and the others fit them.
+""";
+
     /** What the persona wizard is told in every request: the same for the whole draft, so that the model server reads it once. */
     public String wizardSystem() {
         return """
-You help a user to make a character for a chat application: a persona the user will talk to. You write her, him or them with the user, field by field.
+You help a user to make a character for a chat application: a persona the user will talk to. You make her, him or them together with the user.
 
-- Answer only by calling the function you are asked to use. Write nothing beside the call.
+""" + WIZARD_WAY + """
 - Every character is an adult, 18 or older, and is described as one. An age is a whole number of years.
-- What the user gave you stands: never change it, build on it. Where they left something open, make a choice that is specific and a little surprising, not the first cliche.
 - A good persona has wishes, faults, habits, opinions and a way of speaking that nobody else has. Show it in details, not in lists of adjectives.
 - Fit her into the world below, when there is one, and among the personas who live there. Give her a name none of them has.
+- Inside the fields use {{char}} for the persona and {{user}} for the user, never their names.
 
 ===== THE KIND OF PERSONA =====
 {{kind}}
@@ -327,50 +336,61 @@ The persona and the user will talk like this, so the first message and the examp
 """;
     }
 
-    /** What both requests begin with. */
-    private static final String WIZARD_KNOWN = """
-===== WHAT THE USER GAVE =====
-{{given}}{{^given}}Nothing: you are free.{{/given}}
-{{#answers}}
-===== WHAT YOU ASKED AND THE USER ANSWERED =====
-{{.}}{{/answers}}
-""";
+    /** What the group wizard is told in every request. */
+    public String wizardGroupSystem() {
+        return """
+You help a user to make a group for a chat application: a place or a world where personas live. The personas in it are told its fields, so they share them. You make it together with the user.
 
-    public String wizardQuestions() {
-        return WIZARD_KNOWN + """
-{{#draft}}
-===== THE DRAFT SO FAR =====
-{{.}}{{/draft}}
-
-===== YOUR TASK =====
-Call ask_user with two to four questions about what would shape the persona most and is not known yet. Give each two to four short answers to pick from that lead in clearly different directions. Don't ask again what was asked or given.
-""";
-    }
-
-    public String wizardDraft() {
-        return WIZARD_KNOWN + """
-{{#draft}}
-===== THE DRAFT SO FAR =====
-{{.}}{{/draft}}
-
-===== YOUR TASK =====
-Call write_fields once and write the whole persona. An answer the user left to you is yours to decide.
-{{#locked}}- The user keeps these fields as they are, leave them out and fit the others to them: {{.}}.
-{{/locked}}- Use {{char}} for the persona and {{user}} for the user inside the texts, never their names.
+""" + WIZARD_WAY + """
+- Write what someone who lives there would need to know: concrete people, places, customs and events with names, not general praise of the place. Leave out who the user is.
+- A group can lie inside another. It inherits everything from the groups around it, which stand below when there are any: write only what is new or different here, never repeat them. The lore adds to theirs; every other field replaces theirs.
+- A field nobody needs may stay empty. For something no field fits use write_property.
+- Everyone who lives there and is described is an adult, 18 or older.
+{{#world}}
+===== THE WORLD AROUND IT =====
+{{.}}{{/world}}
+{{#lore}}
+===== WHAT IS KNOWN AROUND IT =====
+{{.}}{{/lore}}
+{{#neighbours}}
+===== GROUPS BESIDE IT =====
+{{.}}{{/neighbours}}
+{{#others}}
+===== PERSONAS WHO LIVE IN IT ALREADY =====
+{{.}}{{/others}}
 """;
     }
 
-    public String wizardField() {
-        return WIZARD_KNOWN + """
+    /** A message of the user in the chat of a wizard, with what the user changed in the draft by hand. */
+    public String wizardTurn() {
+        return """
+{{#changes}}
+[The user changed the draft by hand. These fields are now:
+{{.}}]
 
-===== THE PERSONA =====
-{{draft}}
+{{/changes}}
+{{#locks}}
+[Fields the user locked, which you can't change: {{.}}]
 
-===== YOUR TASK =====
-Call write_fields once with the field {{field}} alone and write it anew, so that it fits the others.
-{{#wish}}- What the user wishes for it: {{.}}
-{{/wish}}- Use {{char}} for the persona and {{user}} for the user inside the text, never their names.
+{{/locks}}
+{{words}}
 """;
+    }
+
+    /** What the button that asks for questions says. */
+    public String wizardAsk() {
+        return "Ask me about what would shape it most and is not known yet.";
+    }
+
+    /** What the button that asks for the draft says. */
+    public String wizardWrite() {
+        return "Write the whole draft now, every field that is not locked. What I left open is yours to decide.";
+    }
+
+    /** What the button that has a field written again says. */
+    public String wizardRewrite() {
+        return """
+Write the field {{field}} anew, so that it fits the others, and no other field.{{#wish}} What I wish for it: {{.}}{{/wish}}""";
     }
 
     /** What a chat is in the story. */

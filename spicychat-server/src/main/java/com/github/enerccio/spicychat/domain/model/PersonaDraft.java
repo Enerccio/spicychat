@@ -11,13 +11,18 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A persona the wizard is making: what the user gave it, the questions and answers, and the fields so far. Kept until she is made.
+ * What a wizard is making, a persona or a group: the chat with the model and the fields so far. Kept until it is made.
  */
 @Entity
 @Table(name = "persona_drafts")
 public class PersonaDraft extends ExtendableEntity {
 
-    /** The group she goes into, null for the top. */
+    /** The wizard it belongs to ({@code Wizard.kind}); null for the one of personas. */
+    @ExtendedAttribute
+    @Transient
+    private String kind;
+
+    /** The group she, or the group that is made, goes into; null for the top. */
     @ExtendedAttribute
     @Transient
     private String groupUuid;
@@ -27,45 +32,58 @@ public class PersonaDraft extends ExtendableEntity {
     @Transient
     private String personaUuid;
 
+    /** The group that is reworked, null for a new one. */
+    @ExtendedAttribute
+    @Transient
+    private String reworkedGroupUuid;
+
     /** The key of a built-in template, or the uuid of one of the user. */
     @ExtendedAttribute
     @Transient
     private String template;
 
+    /** What the user has written and not sent yet. */
     @ExtendedAttribute
     @Transient
     private String idea;
 
+    /** The chat, in order. */
+    @ExtendedAttribute(inject = true, injectPrefix = "messages")
+    @Transient
+    private List<WizardMessage> messages = new ArrayList<>();
+
+    /** The first message the model still reads; those before it did not fit any more. */
     @ExtendedAttribute
     @Transient
-    private String name;
+    private Integer since;
 
-    @ExtendedAttribute
-    @Transient
-    private String relation;
-
-    @ExtendedAttribute
-    @Transient
-    private String tone;
-
-    @ExtendedAttribute
-    @Transient
-    private Integer age;
-
-    /** All that were asked, in order. */
-    @ExtendedAttribute(inject = true, injectPrefix = "questions")
-    @Transient
-    private List<WizardQuestion> questions = new ArrayList<>();
-
-    /** The draft, by the key of the field ({@code WizardField}). */
+    /** The draft, by the key of the field. */
     @ExtendedAttribute(inject = true, injectPrefix = "fields")
     @Transient
     private Map<String, String> fields = new LinkedHashMap<>();
 
-    /** The keys of the fields a new draft leaves as they are. */
+    /** The keys of the fields the model can not change. */
     @ExtendedAttribute(inject = true, injectPrefix = "locked")
     @Transient
     private List<String> locked = new ArrayList<>();
+
+    /** The fields as the model knows them from the chat. */
+    @ExtendedAttribute(inject = true, injectPrefix = "known")
+    @Transient
+    private Map<String, String> known = new LinkedHashMap<>();
+
+    /** The locked fields as the model knows them. */
+    @ExtendedAttribute(inject = true, injectPrefix = "knownLocked")
+    @Transient
+    private List<String> knownLocked = new ArrayList<>();
+
+    public String getKind() {
+        return kind;
+    }
+
+    public void setKind(String kind) {
+        this.kind = kind;
+    }
 
     public String getGroupUuid() {
         return groupUuid;
@@ -81,6 +99,14 @@ public class PersonaDraft extends ExtendableEntity {
 
     public void setPersonaUuid(String personaUuid) {
         this.personaUuid = personaUuid;
+    }
+
+    public String getReworkedGroupUuid() {
+        return reworkedGroupUuid;
+    }
+
+    public void setReworkedGroupUuid(String reworkedGroupUuid) {
+        this.reworkedGroupUuid = reworkedGroupUuid;
     }
 
     public String getTemplate() {
@@ -99,47 +125,23 @@ public class PersonaDraft extends ExtendableEntity {
         this.idea = idea;
     }
 
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getRelation() {
-        return relation;
-    }
-
-    public void setRelation(String relation) {
-        this.relation = relation;
-    }
-
-    public String getTone() {
-        return tone;
-    }
-
-    public void setTone(String tone) {
-        this.tone = tone;
-    }
-
-    public Integer getAge() {
-        return age;
-    }
-
-    public void setAge(Integer age) {
-        this.age = age;
-    }
-
-    public List<WizardQuestion> getQuestions() {
-        if (questions == null) {
-            questions = new ArrayList<>();
+    public List<WizardMessage> getMessages() {
+        if (messages == null) {
+            messages = new ArrayList<>();
         }
-        return questions;
+        return messages;
     }
 
-    public void setQuestions(List<WizardQuestion> questions) {
-        this.questions = questions == null ? new ArrayList<>() : new ArrayList<>(questions);
+    public void setMessages(List<WizardMessage> messages) {
+        this.messages = messages == null ? new ArrayList<>() : new ArrayList<>(messages);
+    }
+
+    public Integer getSince() {
+        return since;
+    }
+
+    public void setSince(Integer since) {
+        this.since = since;
     }
 
     public Map<String, String> getFields() {
@@ -162,5 +164,27 @@ public class PersonaDraft extends ExtendableEntity {
 
     public void setLocked(List<String> locked) {
         this.locked = locked == null ? new ArrayList<>() : new ArrayList<>(locked);
+    }
+
+    public Map<String, String> getKnown() {
+        if (known == null) {
+            known = new LinkedHashMap<>();
+        }
+        return known;
+    }
+
+    public void setKnown(Map<String, String> known) {
+        this.known = known == null ? new LinkedHashMap<>() : new LinkedHashMap<>(known);
+    }
+
+    public List<String> getKnownLocked() {
+        if (knownLocked == null) {
+            knownLocked = new ArrayList<>();
+        }
+        return knownLocked;
+    }
+
+    public void setKnownLocked(List<String> knownLocked) {
+        this.knownLocked = knownLocked == null ? new ArrayList<>() : new ArrayList<>(knownLocked);
     }
 }

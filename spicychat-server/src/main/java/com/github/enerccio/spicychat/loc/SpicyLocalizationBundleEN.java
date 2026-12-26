@@ -32,10 +32,6 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_PROMPT_GROUP_DIRECTOR, "Group chat: who speaks next");
         setValue(S_L.LABEL_PROMPT_WAKE, "Writing on their own");
         setValue(S_L.LABEL_PROMPT_OTHER_CHAT, "What is known from another chat");
-        setValue(S_L.LABEL_PROMPT_WIZARD_DRAFT, "Persona wizard: the whole draft");
-        setValue(S_L.LABEL_PROMPT_WIZARD_FIELD, "Persona wizard: one field");
-        setValue(S_L.LABEL_PROMPT_WIZARD_QUESTIONS, "Persona wizard: questions");
-        setValue(S_L.LABEL_PROMPT_WIZARD_SYSTEM, "Persona wizard: system prompt");
         setValue(S_L.LABEL_ABOUT, "About");
         setValue(S_L.LABEL_ADD_PROPERTY, "Add a property");
         setValue(S_L.LABEL_AGE, "Age");
@@ -57,7 +53,6 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_EXAMPLES, "Example lines");
         setValue(S_L.LABEL_FIRST_MESSAGE, "First message");
         setValue(S_L.LABEL_GROUP, "Group");
-        setValue(S_L.LABEL_IDEA, "Your idea");
         setValue(S_L.LABEL_KEEP_DRAFT, "Keep the draft for later");
         setValue(S_L.LABEL_LATER, "Move one place later");
         setValue(S_L.LABEL_LOCK_FIELD, "Lock: the model leaves it as it is");
@@ -71,6 +66,30 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_NEW_TEMPLATE, "New template");
         setValue(S_L.LABEL_PERSONAS, "All personas");
         setValue(S_L.LABEL_PERSONA_WIZARD, "Persona wizard");
+        setValue(S_L.LABEL_PROMPT_WIZARD_SYSTEM, "Persona wizard: system prompt");
+        setValue(S_L.LABEL_PROMPT_WIZARD_GROUP_SYSTEM, "Group wizard: system prompt");
+        setValue(S_L.LABEL_PROMPT_WIZARD_TURN, "Wizards: a message of the user");
+        setValue(S_L.LABEL_PROMPT_WIZARD_ASK, "Wizards: ask me questions");
+        setValue(S_L.LABEL_PROMPT_WIZARD_WRITE, "Wizards: write the draft");
+        setValue(S_L.LABEL_PROMPT_WIZARD_REWRITE, "Wizards: write a field again");
+        setValue(S_L.LABEL_GROUP_WIZARD, "Group wizard");
+        setValue(S_L.LABEL_GROUP_DRAFT, "Group");
+        setValue(S_L.LABEL_CREATE_GROUP, "Create group");
+        setValue(S_L.LABEL_SEND_ANSWERS, "Send the answers");
+        setValue(S_L.DESC_WIZARD_NEIGHBOURS, "The names and the start of the description of the groups beside it.");
+        setValue(S_L.DESC_WIZARD_CHANGES, "What the user changed in the draft by hand since the last message.");
+        setValue(S_L.DESC_WIZARD_LOCKS, "The names of the fields the user locked, when that changed since the last message.");
+        setValue(S_L.DESC_WIZARD_WORDS, "What the user wrote.");
+        setValue(S_L.DESC_WIZARD_FIELD, "The name of the field to write again.");
+        setValue(S_L.DESC_WIZARD_WISH, "What the user wishes for the field.");
+        setValue(S_L.MSG_WIZARD_WROTE, "Wrote: %s");
+        setValue(S_L.MSG_WIZARD_KEPT, "Wanted to change, but left as it is: %s");
+        setValue(S_L.MSG_WIZARD_REFUSED, "Tried something the draft does not take, and was told why.");
+        setValue(S_L.MSG_WIZARD_FAILED, "The model did not answer: %s");
+        setValue(S_L.HELP_DRAFT, "The draft. Edit anything, lock what the model should leave alone, and have it write a field again.");
+        setValue(S_L.HELP_PERSONA_WIZARD, "Say who you want to meet, as much or as little as you know. The model asks, and writes the draft on the right while you talk.");
+        setValue(S_L.HELP_GROUP_WIZARD, "Say what place or world you want, as much or as little as you know. The model asks, and writes the draft on the right while you talk.");
+        setValue(S_L.PLACEHOLDER_WIZARD, "Your message");
         setValue(S_L.LABEL_PICTURE_FROM_MODEL, "From the 3D model");
         setValue(S_L.LABEL_PREFERRED_PROFILE, "Used for new chats");
         setValue(S_L.LABEL_PREFER_PROFILE, "Use for new chats");
@@ -86,7 +105,6 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_MEDIUM_INHERITED, "%s (from %s)");
         setValue(S_L.LABEL_PRONOUNS, "Pronouns");
         setValue(S_L.LABEL_PROPERTY_TEXT, "Text");
-        setValue(S_L.LABEL_RELATION, "Who they are to you");
         setValue(S_L.LABEL_REWORK_PERSONA, "Rework with the wizard");
         setValue(S_L.LABEL_REWORK_TITLE, "Rework %s");
         setValue(S_L.LABEL_REWRITE_FIELD, "Write this again");
@@ -185,14 +203,8 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.DESC_TEMPLATE_MEDIUM, "What the chat is in the story, such as messages on the phone.");
         setValue(S_L.DESC_TEMPLATE_WORLD, "The properties of the group and the groups above it, a line each.");
         setValue(S_L.DESC_TEMPLATE_YEARS, "The age of the persona, empty when it is not given.");
-        setValue(S_L.DESC_WIZARD_ANSWERS, "The questions asked so far with their answers.");
-        setValue(S_L.DESC_WIZARD_DRAFT, "The fields written so far.");
-        setValue(S_L.DESC_WIZARD_FIELD, "The name of the field to write again.");
-        setValue(S_L.DESC_WIZARD_GIVEN, "What the user gave at the start: the idea, the name, the age, the relation, the tone.");
         setValue(S_L.DESC_WIZARD_KIND, "The template the user chose: what kind of persona to make.");
-        setValue(S_L.DESC_WIZARD_LOCKED, "The names of the fields the user locked.");
         setValue(S_L.DESC_WIZARD_OTHERS, "The names and short descriptions of the personas in the same world.");
-        setValue(S_L.DESC_WIZARD_WISH, "What the user wishes for the field.");
 
         // --- ERROR ---
         setValue(S_L.ERROR_AGE, "The age is 18 or more.");
@@ -206,7 +218,6 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.HELP_ABOUT, "Character, way of speaking, wishes and faults. The start of it is shown in the overview.");
         setValue(S_L.HELP_AGE, "18 or more. May be empty.");
         setValue(S_L.HELP_CARD, "Write {{char}} for the persona and {{user}} for yourself; the names are put in. Changes are saved as you make them.");
-        setValue(S_L.HELP_DRAFT, "The draft. Edit anything, lock what should stay, and have the model write a field again. {{char}} and {{user}} stand for the names.");
         setValue(S_L.HELP_EXAMPLES, "A few lines as the persona would say them, one below the other.");
         setValue(S_L.HELP_FIRST_MESSAGE, "The message a new chat begins with. Empty: you begin.");
         setValue(S_L.HELP_GROUP, "What you write here is known to every persona in the group and in the groups inside it. A property that is empty is taken from the group above.");
@@ -268,13 +279,11 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.MSG_BODY_LOADS, "Loading the body…");
         setValue(S_L.MSG_NO_BODY, "No body to show now.");
         setValue(S_L.MSG_TYPING, "Typing…");
-        setValue(S_L.MSG_WIZARD_FAILED, "The model gave no usable answer: %s");
         setValue(S_L.MSG_WIZARD_NO_MODEL, "There is no chat model yet. Choose one in User Settings.");
         setValue(S_L.MSG_WIZARD_THINKING, "Thinking…");
 
         // --- PLACEHOLDER ---
         setValue(S_L.PLACEHOLDER_ANSWER, "Your answer");
-        setValue(S_L.PLACEHOLDER_IDEA, "A lighthouse keeper who collects storms and does not trust visitors…");
         setValue(S_L.PLACEHOLDER_MESSAGE, "Message %s");
     }
 }

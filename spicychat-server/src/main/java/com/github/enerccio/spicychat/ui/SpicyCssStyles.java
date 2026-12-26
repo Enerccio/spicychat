@@ -76,7 +76,10 @@ public final class SpicyCssStyles {
     public static final String WIZARD_SUGGESTIONS = "spicy-wizard-suggestions";
     public static final String WIZARD_FIELD = "spicy-wizard-field";
     public static final String WIZARD_FIELD_TOOLS = "spicy-wizard-field-tools";
-    public static final String WIZARD_STATUS = "spicy-wizard-status";
+    public static final String WIZARD_OPTIONS = "spicy-wizard-options";
+    public static final String WIZARD_MESSAGES = "spicy-wizard-messages";
+    public static final String WIZARD_COMPOSE = "spicy-wizard-compose";
+    public static final String WIZARD_ROWS = "spicy-wizard-rows";
 
     private SpicyCssStyles() {
     }

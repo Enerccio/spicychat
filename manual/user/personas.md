@@ -13,6 +13,7 @@ What you write in a group is known to every persona in it and in the groups insi
 - **Medium** is what the chats in the group are in the story ([Chat media](#chat-media)).
 - **Moving** asks where to, and whether the days of the story are counted as in the new place.
 - **Deleting** a group that is not empty asks whether its content moves one level up or is deleted with it.
+- **The wizard** writes a group with you: [The wizards](#the-wizards).
 
 ## Personas
 
@@ -35,18 +36,22 @@ reworking her with the wizard, and changing the order.
 
 Write `{{char}}` for her and `{{user}}` for yourself, and the names are put in. *Model and voice* has her name, model, voice and personality; the other tabs her 3D body, animations and prompts. Changes are saved as you make them.
 
-## The persona wizard
+## The wizards
 
-The wizard writes a persona with you.
+*Persona wizard* and *Group wizard* make a persona or a group with you, in a chat with the model. The draft stands beside the chat and fills while you talk.
 
-1. Choose the kind of persona and the group, and write what you know already. Everything else may stay empty.
-2. *Ask me questions* brings a few questions with suggested answers. Pick one, write your own, or leave it to the model. Ask for more as often as you like, or skip this.
-3. *Write the draft* fills the fields on the right. Edit them, have one written again (with a wish, such as "more sarcastic"), or lock one so that a new draft leaves it as it is.
-4. *Create persona* makes her. Until then nothing is made; a draft you leave is kept under *Continue a draft*.
+1. Choose the group it goes into, and for a persona the kind. Then write what you want, as much or as little as you know.
+2. The model asks what is open, with answers to pick from. Pick one, write your own, or choose *You decide*, and press *Send the answers*. You can also just write on.
+3. It writes the fields on the right, and changes them when you ask for something else. *Ask me questions* and *Write the draft* do what they say with one click.
+4. In the draft you can edit everything, have a field written again (with a wish, such as "more sarcastic"), or lock a field so that the model leaves it alone. It is told what you changed, and the chat says when it wanted to change a locked one.
+5. *Create persona* or *Create group* makes it. Until then nothing is made; a draft you leave is kept with its chat under *Continue a draft*.
 
-*Rework with the wizard* opens the wizard with the fields of a persona you have; she changes when you save.
+*Stop* ends an answer; what was written until then stays.
 
-The model knows the world of the group, the personas in it, and the [medium](#chat-media) of the chat, so a first message fits a phone or a talk in person.
+*Rework with the wizard*, in the menu of a card (right click), opens the wizard with what you have already. It changes when you save.
+
+For a persona the model knows the world of the group, the personas in it, and the [medium](#chat-media) of the chat, so a first message fits a phone or a talk in person. For a group it knows the groups around
+it, whose properties it does not repeat, those beside it, and the personas in it. It can add properties of its own, such as *Currency*. The picture and the medium of a group are in its dialog.
 
 The kinds of persona are in *User Settings → Wizard templates*. Duplicate a built-in one to change it.
 

@@ -109,6 +109,7 @@
     <bean class="com.github.enerccio.spicychat.domain.service.impl.ChatMediumServiceImpl" />
 
     <bean class="com.github.enerccio.spicychat.domain.wizard.PersonaWizardImpl" />
+    <bean class="com.github.enerccio.spicychat.domain.wizard.GroupWizardImpl" />
 
     <!-- the tabs: the personas, the card of a persona, the profiles -->
     <bean class="com.github.enerccio.spicychat.ui.SpicyTabs" />

@@ -1,6 +1,8 @@
 package com.github.enerccio.spicychat;
 
 import com.github.enerccio.joi.domain.service.PersonaService;
+import com.github.enerccio.llm.commons.domain.model.impl.OpenAICompatible;
+import com.github.enerccio.llm.commons.domain.service.AIService;
 import com.github.enerccio.llm.commons.domain.service.SettingService;
 import com.github.enerccio.llm.commons.domain.service.CancellationToken;
 import com.github.enerccio.llm.commons.test.PlatformTestBase;
@@ -14,21 +16,28 @@ import com.github.enerccio.spicychat.domain.service.PersonaDraftService;
 import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
 import com.github.enerccio.spicychat.domain.wizard.PersonaWizard;
 import com.github.enerccio.spicychat.domain.wizard.WizardField;
+import com.github.enerccio.spicychat.domain.model.NamedText;
+import com.github.enerccio.spicychat.domain.model.WizardMessage;
+import com.github.enerccio.spicychat.domain.wizard.GroupWizard;
+import com.github.enerccio.spicychat.domain.wizard.Wizard;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** The persona wizard: from an idea and a few answers to a persona, with what the model may and may not do on the way. */
+/** The wizards: a chat in which the model asks and fills the draft, with what it may and may not do on the way. */
 class WizardTest extends PlatformTestBase {
 
     @Autowired
     private PersonaWizard wizard;
+    @Autowired
+    private GroupWizard groupWizard;
     @Autowired
     private PersonaDraftService drafts;
     @Autowired
@@ -40,6 +49,10 @@ class WizardTest extends PlatformTestBase {
     @Autowired
     private SettingService settingService;
 
+    @Autowired
+    private AIService aiService;
+
+    private PersonaGroup world;
     private PersonaDraft draft;
 
     @BeforeEach
@@ -48,45 +61,61 @@ class WizardTest extends PlatformTestBase {
         var setting = personaService.getUserSetting();
         setting.setChatModel(createAI().getId());
         settingService.save(setting);
-        PersonaGroup world = groups.create("Aldermoor", null);
+        world = groups.create("Aldermoor", null);
         world.setRules("Magic is forbidden");
-        groups.save(world);
+        world.setLore("The tower burned.");
+        world = groups.save(world);
         PersonaCard kairo = cards.create("Kairo", world);
         kairo.setAbout("{{char}} is the smith.");
         cards.save(kairo);
         draft = new PersonaDraft();
         draft.setGroupUuid(world.getUuid());
-        draft.setIdea("A lighthouse keeper");
         draft = drafts.save(draft);
     }
 
-    private void take(PersonaWizard.Answer answer) {
-        wizard.take(draft, answer);
+    /** Runs the turn and stores the draft after it, as the page does. */
+    private void run(Wizard of, Wizard.Request request) throws Exception {
+        of.run(request, (message, written) -> of.take(draft, request, message, written), new CancellationToken());
+        assertThat(of.end(draft)).isNull();
+        draft = drafts.findForUser(drafts.save(draft).getUuid());
+    }
+
+    private void say(String words) throws Exception {
+        run(wizard, wizard.say(draft, words));
     }
 
     private static MockLLMResponse fields(String json) {
         return MockLLMResponse.toolCall("write_fields", json);
     }
 
-    @Test
-    void anIdeaAndAFewAnswersMakeAPersona() throws Exception {
-        llm.enqueue(MockLLMResponse.toolCall("ask_user", "{\"questions\":[{\"question\":\"What does she hide?\",\"suggestions\":[\"A wreck\",\"A letter\"]}]}"));
-        take(wizard.ask(draft, new CancellationToken()));
-        assertThat(draft.getQuestions()).hasSize(1);
-        assertThat(draft.getQuestions().getFirst().getSuggestions()).containsExactly("A wreck", "A letter");
-        draft.getQuestions().getFirst().setAnswer("A wreck");
-        assertThat(llm.getCompletionRequests().getFirst().getPromptText()).contains("A lighthouse keeper", "Magic is forbidden", "Kairo is the smith.");
+    private MockLLMRequest last() {
+        return llm.getCompletionRequests().getLast();
+    }
 
-        llm.enqueue(fields("{\"name\":\"Mira\",\"age\":34,\"about\":\"{{char}} keeps the light.\",\"examples\":[\"Go away.\",\"Stay.\"],\"talkativeness\":2,\"first_message\":\"Who is there, {{user}}?\"}"));
-        take(wizard.write(draft, new CancellationToken()));
-        List<MockLLMRequest> requests = llm.getCompletionRequests();
-        assertThat(requests.getLast().getPromptText()).contains("What does she hide?", "A wreck");
+    @Test
+    void aChatMakesAPersona() throws Exception {
+        llm.enqueue(MockLLMResponse.toolCall("ask_user", "{\"questions\":[{\"question\":\"What does she hide?\",\"suggestions\":[\"A wreck\",\"A letter\"]}]}"));
+        say("A lighthouse keeper");
+        assertThat(llm.getCompletionRequests()).as("a question ends the turn").hasSize(1);
+        assertThat(last().getPromptText()).contains("A lighthouse keeper", "Magic is forbidden", "Kairo is the smith.", "HOW THEY WILL TALK", "messaging app on your phones",
+                "use {{char}} for the persona and {{user}} for the user");
+        assertThat(draft.getMessages()).hasSize(2);
+        assertThat(draft.getMessages().getLast().getQuestions().getFirst().getSuggestions()).containsExactly("A wreck", "A letter");
+
+        llm.enqueue(fields("{\"name\":\"Mira\",\"age\":34,\"about\":\"{{char}} keeps the light.\",\"examples\":[\"Go away.\",\"Stay.\"],\"talkativeness\":2}"));
+        llm.enqueue(MockLLMResponse.text("She is there. What about her past?"));
+        say("What does she hide?\nA wreck");
+        assertThat(draft.getMessages()).hasSize(5);
+        assertThat(draft.getMessages().get(3).getWritten()).containsExactly("name", "age", "about", "examples", "talkativeness");
+        assertThat(draft.getMessages().getLast().getText()).isEqualTo("She is there. What about her past?");
         // the same start for every request of the draft
+        List<MockLLMRequest> requests = llm.getCompletionRequests();
         assertThat(requests.getLast().getMessages("system")).isEqualTo(requests.getFirst().getMessages("system"));
         assertThat(requests.getLast().getBody().get("tools")).isEqualTo(requests.getFirst().getBody().get("tools"));
+        assertThat(requests.getLast().getRawBody()).contains("The user sees the questions", "Written: name, age, about, examples, talkativeness.");
 
-        PersonaCard mira = wizard.finish(drafts.save(draft));
-        assertThat(cards.name(mira)).isEqualTo("Mira");
+        wizard.finish(draft);
+        PersonaCard mira = cards.findPersonas().stream().filter(card -> "Mira".equals(name(card))).findFirst().orElseThrow();
         assertThat(mira.getAge()).isEqualTo(34);
         assertThat(mira.getAbout()).isEqualTo("{{char}} keeps the light.");
         assertThat(mira.getExamples()).isEqualTo("Go away.\nStay.");
@@ -95,79 +124,154 @@ class WizardTest extends PlatformTestBase {
         assertThat(drafts.findAllForUser()).isEmpty();
     }
 
-    @Test
-    void theModelKnowsHowTheyWillTalk() throws Exception {
-        llm.enqueue(fields("{\"name\":\"Mira\",\"about\":\"New.\"}"));
-        wizard.write(draft, new CancellationToken());
-        assertThat(llm.getCompletionRequests().getLast().getPromptText()).contains("HOW THEY WILL TALK", "messaging app on your phones");
+    private String name(PersonaCard card) {
+        try {
+            return cards.name(card);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
-        PersonaCard kairo = cards.findPersonas().getFirst();
-        kairo.setMedium("letters");
-        kairo = cards.save(kairo);
-        PersonaDraft rework = new PersonaDraft();
-        wizard.fill(rework, kairo);
-        llm.enqueue(fields("{\"about\":\"New.\"}"));
-        wizard.write(drafts.save(rework), new CancellationToken());
-        assertThat(llm.getCompletionRequests().getLast().getPromptText()).contains("letters to each other by hand").doesNotContain("messaging app");
+    @Test
+    void theModelIsToldWhatTheUserChangedByHand() throws Exception {
+        llm.enqueue(fields("{\"name\":\"Mira\",\"about\":\"Old.\"}"), MockLLMResponse.text("Done."));
+        say("Begin");
+        assertThat(last().getPromptText()).doesNotContain("changed the draft by hand");
+        draft.getFields().put("about", "Mine.");
+        draft.getFields().remove("name");
+        draft.getLocked().add("about");
+        llm.enqueue(MockLLMResponse.text("I see."));
+        say("Look");
+        String sent = draft.getMessages().get(3).getSent();
+        assertThat(sent).contains("changed the draft by hand", "about: Mine.", "name: (empty now)", "locked, which you can't change: about", "Look");
+        assertThat(draft.getMessages().get(3).getText()).isEqualTo("Look");
+        llm.enqueue(MockLLMResponse.text("Yes."));
+        say("And now");
+        assertThat(draft.getMessages().get(5).getSent()).as("told once").isEqualTo("And now");
+        assertThat(last().getRawBody()).as("and kept in the history").contains("about: Mine.");
+    }
+
+    @Test
+    void whatIsLockedStaysAndOneFieldIsOneField() throws Exception {
+        draft.getFields().put("looks", "Tall.");
+        draft.getLocked().add("looks");
+        llm.enqueue(fields("{\"name\":\"Mira\",\"about\":\"New.\",\"looks\":\"Short.\"}"), MockLLMResponse.text("Done."));
+        run(wizard, wizard.write(draft));
+        assertThat(draft.getFields()).containsEntry("name", "Mira").containsEntry("looks", "Tall.").containsEntry("about", "New.");
+        assertThat(last().getRawBody()).contains("Left as the user wants them: looks.");
+        assertThat(draft.getMessages().get(1).getKept()).as("the page says it").containsExactly("looks");
+
+        llm.enqueue(fields("{\"backstory\":\"Lost at sea.\",\"about\":\"Other.\"}"), MockLLMResponse.text("Done."));
+        run(wizard, wizard.rewrite(draft, WizardField.BACKSTORY.key(), "sadder"));
+        assertThat(draft.getFields()).containsEntry("backstory", "Lost at sea.").containsEntry("about", "New.");
+        assertThat(last().getPromptText()).contains("sadder", "backstory");
     }
 
     @Test
     void theModelIsToldWhatIsWrongAndTriesAgain() throws Exception {
-        llm.enqueue(MockLLMResponse.text("Sure, here she is."));
-        llm.enqueue(fields("{\"name\":\"Mira\",\"age\":16,\"about\":\"Young.\"}"));
-        llm.enqueue(fields("{\"name\":\"Mira\",\"age\":26,\"about\":\"Grown.\"}"));
-        PersonaWizard.Answer answer = wizard.write(draft, new CancellationToken());
-        assertThat(answer.fields()).containsEntry("age", "26").containsEntry("about", "Grown.");
-        assertThat(llm.getCompletionRequests()).hasSize(3);
-        assertThat(llm.getCompletionRequests().getLast().getRawBody()).contains("18");
+        llm.enqueue(fields("{\"name\":\"Mira\",\"age\":16,\"about\":\"Young.\"}"), fields("{\"name\":\"Mira\",\"age\":26,\"about\":\"Grown.\"}"), MockLLMResponse.text("Done."));
+        say("Make her");
+        assertThat(draft.getFields()).containsEntry("age", "26").containsEntry("about", "Grown.");
+        assertThat(draft.getMessages().get(1).getCalls().getFirst().isFailed()).isTrue();
+        assertThat(draft.getMessages().get(1).getWritten()).isEmpty();
+        assertThat(last().getRawBody()).contains("18");
     }
 
     @Test
-    void aModelThatNeverAnswersWithAFunctionIsGivenUp() throws Exception {
-        for (int n = 0; n < 4; n++) {
-            llm.enqueue(MockLLMResponse.text("No."));
+    void aCallWrittenAsTextIsMade() throws Exception {
+        llm.enqueue(MockLLMResponse.text("Here she is. <call:write_fields{name:<|\"|>Mira<|\"|>} />"), MockLLMResponse.text("Done."));
+        say("Make her");
+        assertThat(draft.getFields()).containsEntry("name", "Mira");
+        assertThat(draft.getMessages().get(1).getText()).isEqualTo("Here she is.");
+    }
+
+    @Test
+    void aTurnWithoutAnAnswerLeavesNothingBehind() throws Exception {
+        CancellationToken token = new CancellationToken();
+        token.cancel();
+        Wizard.Request request = wizard.say(draft, "Hello");
+        assertThatThrownBy(() -> wizard.run(request, (_, _) -> {
+        }, token)).isInstanceOf(CancellationException.class);
+        assertThat(llm.getCompletionRequests()).isEmpty();
+        assertThat(wizard.end(draft)).isEqualTo("Hello");
+        assertThat(draft.getMessages()).isEmpty();
+    }
+
+    @Test
+    void aChatThatIsTooLongIsCutAndTheDraftIsToldAgain() throws Exception {
+        var ai = createAI();
+        ai.setMaxContext(8000);
+        ai.setMaxCompletionTokens(500);
+        ai = (OpenAICompatible) aiService.save(ai);
+        var setting = personaService.getUserSetting();
+        setting.setChatModel(ai.getId());
+        settingService.save(setting);
+        draft.getFields().put("name", "Mira");
+        for (int n = 0; n < 6; n++) {
+            llm.enqueue(MockLLMResponse.text("word ".repeat(900)));
+            say("Message " + n);
         }
-        assertThatThrownBy(() -> wizard.ask(draft, new CancellationToken())).isInstanceOf(IllegalStateException.class).hasMessageContaining("ask_user");
-        assertThat(llm.getCompletionRequests()).hasSize(4);
+        assertThat(draft.getMessages()).as("the page keeps all").hasSize(12);
+        assertThat(draft.getSince()).isPositive();
+        assertThat(last().getRawBody()).doesNotContain("Message 0").contains("Message 5", "name: Mira");
+        assertThat(draft.getMessages().get(draft.getSince()).isFromUser()).isTrue();
     }
 
     @Test
-    void whatIsLockedOrGivenStays() throws Exception {
-        draft.setName("Mira");
-        draft.getFields().put("looks", "Tall.");
-        draft.getLocked().add("looks");
-        llm.enqueue(fields("{\"name\":\"Bob\",\"about\":\"New.\",\"looks\":\"Short.\"}"));
-        take(wizard.write(draft, new CancellationToken()));
-        assertThat(draft.getFields()).containsEntry("name", "Mira").containsEntry("looks", "Tall.").containsEntry("about", "New.");
-
-        llm.enqueue(fields("{\"backstory\":\"Lost at sea.\",\"about\":\"Other.\"}"));
-        take(wizard.rewrite(draft, WizardField.BACKSTORY, "sadder", new CancellationToken()));
-        assertThat(draft.getFields()).containsEntry("backstory", "Lost at sea.").containsEntry("about", "New.");
-        assertThat(llm.getCompletionRequests().getLast().getPromptText()).contains("sadder", "backstory");
-    }
-
-    @Test
-    void aPersonaIsReworkedAndNothingChangesBeforeTheEnd() throws Exception {
+    void aPersonaIsReworkedWithHerOwnMediumAndNothingChangesBeforeTheEnd() throws Exception {
         PersonaCard kairo = cards.findPersonas().getFirst();
-        PersonaDraft rework = new PersonaDraft();
-        wizard.fill(rework, kairo);
-        rework = drafts.save(rework);
-        rework.getFields().put("name", "Kai");
-        rework.getFields().put("about", "{{char}} was the smith.");
+        kairo.setMedium("letters");
+        kairo = cards.save(kairo);
+        draft = new PersonaDraft();
+        draft.setPersonaUuid(kairo.getUuid());
+        wizard.fill(draft);
+        draft = drafts.save(draft);
+        llm.enqueue(fields("{\"name\":\"Kai\",\"about\":\"{{char}} was the smith.\"}"), MockLLMResponse.text("Done."));
+        say("He is retired now");
+        assertThat(last().getPromptText()).contains("letters to each other by hand", "about: {{char}} is the smith.").doesNotContain("messaging app");
         assertThat(cards.findForUser(kairo.getUuid()).getAbout()).isEqualTo("{{char}} is the smith.");
-        PersonaCard done = wizard.finish(rework);
-        assertThat(done.getId()).isEqualTo(kairo.getId());
+        wizard.finish(draft);
         assertThat(cards.findPersonas()).hasSize(1);
         assertThat(cards.name(cards.findForUser(kairo.getUuid()))).isEqualTo("Kai");
         assertThat(cards.findForUser(kairo.getUuid()).getAbout()).isEqualTo("{{char}} was the smith.");
     }
 
     @Test
-    void aStoppedRequestEnds() throws Exception {
-        CancellationToken token = new CancellationToken();
-        token.cancel();
-        assertThatThrownBy(() -> wizard.write(draft, token)).isInstanceOf(CancellationException.class);
-        assertThat(llm.getCompletionRequests()).isEmpty();
+    void aChatMakesAGroupInsideAnother() throws Exception {
+        groups.create("The Mill", world);
+        llm.enqueue(fields("{\"name\":\"The Inn\",\"location\":\"By the bridge.\",\"world\":\"Low ceilings.\"}"),
+                MockLLMResponse.toolCall("write_property", "{\"name\":\"Currency\",\"text\":\"Copper.\"}"), MockLLMResponse.text("Done."));
+        run(groupWizard, groupWizard.say(draft, "An inn"));
+        assertThat(last().getPromptText()).contains("Magic is forbidden", "The tower burned.", "- The Mill");
+        assertThat(draft.getFields()).containsEntry("own:Currency", "Copper.");
+        groupWizard.finish(draft);
+        PersonaGroup inn = groups.findChildren(world).stream().filter(group -> group.getName().equals("The Inn")).findFirst().orElseThrow();
+        assertThat(inn.getLocation()).isEqualTo("By the bridge.");
+        assertThat(inn.getSetting()).isEqualTo("Low ceilings.");
+        assertThat(inn.getRules()).isNull();
+        assertThat(inn.getCustom()).extracting(NamedText::getName, NamedText::getText).containsExactly(org.assertj.core.groups.Tuple.tuple("Currency", "Copper."));
+        assertThat(drafts.findAllForUser()).isEmpty();
+    }
+
+    @Test
+    void aGroupIsReworkedAndKeepsWhatTheWizardDoesNotKnow() throws Exception {
+        world.setMedium("letters");
+        world.setCustom(new ArrayList<>(List.of(new NamedText("Currency", "Copper."), new NamedText("Drink", "Ale."))));
+        world = groups.save(world);
+        draft = new PersonaDraft();
+        draft.setReworkedGroupUuid(world.getUuid());
+        groupWizard.fill(draft);
+        draft = drafts.save(draft);
+        llm.enqueue(MockLLMResponse.toolCall("write_property", "{\"name\":\"currency\",\"text\":\"Silver.\"}"),
+                MockLLMResponse.toolCall("write_property", "{\"name\":\"Drink\",\"text\":\"\"}"), MockLLMResponse.text("Done."));
+        run(groupWizard, groupWizard.say(draft, "They are rich now and don't drink"));
+        assertThat(last().getPromptText()).contains("Kairo is the smith.", "Currency: Copper.").doesNotContain("THE WORLD AROUND IT");
+        groupWizard.finish(draft);
+        PersonaGroup stored = groups.findForUser(world.getUuid());
+        assertThat(stored.getCustom()).extracting(NamedText::getName, NamedText::getText).containsExactly(org.assertj.core.groups.Tuple.tuple("Currency", "Silver."));
+        assertThat(stored.getMedium()).isEqualTo("letters");
+        assertThat(stored.getRules()).isEqualTo("Magic is forbidden");
+        assertThat(stored.getLore()).isEqualTo("The tower burned.");
     }
 
     @Test
@@ -175,6 +279,7 @@ class WizardTest extends PlatformTestBase {
         var setting = personaService.getUserSetting();
         setting.setChatModel(null);
         settingService.save(setting);
-        assertThatThrownBy(() -> wizard.ask(draft, new CancellationToken())).isInstanceOf(PersonaWizard.NoModelException.class);
+        assertThatThrownBy(() -> wizard.say(draft, "Hello")).isInstanceOf(Wizard.NoModelException.class);
+        assertThat(draft.getMessages()).isEmpty();
     }
 }

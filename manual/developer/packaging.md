@@ -26,4 +26,4 @@ Images go to `ghcr.io/enerccio/spicychat`: `edge` from `master`, and `<version>`
 
 Push a tag `v<major>.<minor>.<patch>`. `tools/version_from_tag.sh` gives its version to the POMs of the application in the build, not to the libraries. The WAR and the extensions are attached to the GitHub release.
 
-Once a server holds data that matters, `V1__spicychat.sql` is frozen, and every change of the schema is a new migration.
+`V1__spicychat.sql` is frozen, since servers have databases made from it: every change of the schema is a new migration.

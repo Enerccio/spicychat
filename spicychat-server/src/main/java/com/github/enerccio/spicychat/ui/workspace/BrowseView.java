@@ -28,7 +28,10 @@ import com.github.enerccio.spicychat.ui.SpicyCssStyles;
 import com.github.enerccio.spicychat.ui.dialogs.GroupActions;
 import com.github.enerccio.spicychat.ui.dialogs.GroupChatDialog;
 import com.github.enerccio.spicychat.ui.dialogs.GroupDialog;
+import com.github.enerccio.spicychat.domain.wizard.GroupWizard;
+import com.github.enerccio.spicychat.ui.dialogs.GroupWizardDialog;
 import com.github.enerccio.spicychat.ui.dialogs.PersonaWizardDialog;
+import com.github.enerccio.spicychat.ui.dialogs.WizardDialog;
 import com.github.enerccio.spicychat.ui.widgets.Picture;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Key;
@@ -112,9 +115,10 @@ public class BrowseView extends VerticalLayout {
         Button persona = new Button(loc.getValue(S_L.LABEL_NEW_PERSONA), Solid.PLUS.create(), e -> newPersona());
         Button wizard = new Button(loc.getValue(S_L.LABEL_PERSONA_WIZARD), Solid.WAND_MAGIC_SPARKLES.create(), e -> startWizard(null));
         wizard.setThemeName("primary");
+        Button groupWizard = new Button(loc.getValue(S_L.LABEL_GROUP_WIZARD), Solid.WAND_MAGIC_SPARKLES.create(), e -> startGroupWizard(null));
         draftButton = new Button(loc.getValue(S_L.LABEL_CONTINUE_DRAFT), Solid.PEN.create(), e -> continueDraft());
         Button groupChat = new Button(loc.getValue(S_L.LABEL_NEW_GROUP_CHAT), Solid.COMMENTS.create(), e -> newGroupChat());
-        Div header = new Div(path, search, draftButton, group, groupChat, persona, wizard);
+        Div header = new Div(path, search, draftButton, group, groupWizard, groupChat, persona, wizard);
         header.addClassName(SpicyCssStyles.BROWSE_HEADER);
         empty.addClassName(CssStyles.HINT_TEXT);
         tiles.addClassName(SpicyCssStyles.TILES);
@@ -226,7 +230,7 @@ public class BrowseView extends VerticalLayout {
         Div buttons = buttons(tile);
         buttons.add(button(Solid.PEN.create(), L.LABEL_EDIT, () -> edit(group)), button(Solid.FOLDER_TREE.create(), L.LABEL_MOVE, () -> actions.move(group, this::refreshQuietly)),
                 button(Solid.TRASH.create(), L.LABEL_DELETE, () -> actions.delete(group, this::refreshQuietly)));
-        orderMenu(tile, by -> personaGroupService.shift(group, by), List.of());
+        orderMenu(tile, by -> personaGroupService.shift(group, by), List.of(new MenuEntry(loc.getValue(S_L.LABEL_REWORK_PERSONA), () -> startGroupWizard(group))));
         return tile;
     }
 
@@ -410,10 +414,37 @@ public class BrowseView extends VerticalLayout {
         }
     }
 
+    /** @param rework the group to rework, null for a new one */
+    private void startGroupWizard(PersonaGroup rework) {
+        try {
+            PersonaDraft draft = new PersonaDraft();
+            draft.setKind(GroupWizard.KIND);
+            draft.setGroupUuid(getHere());
+            if (rework != null) {
+                draft.setReworkedGroupUuid(rework.getUuid());
+            }
+            openWizard(draft);
+        } catch (Exception e) {
+            UIUtils.internalServerError(loc, e);
+        }
+    }
+
     private void openWizard(PersonaDraft draft) throws Exception {
-        PersonaWizardDialog dialog = new PersonaWizardDialog(draft, this::refreshQuietly);
+        WizardDialog dialog = isGroup(draft) ? new GroupWizardDialog(draft, this::refreshQuietly) : new PersonaWizardDialog(draft, this::refreshQuietly);
         dialog.create();
         dialog.open();
+    }
+
+    private static boolean isGroup(PersonaDraft draft) {
+        return GroupWizard.KIND.equals(draft.getKind());
+    }
+
+    /** The name of what is made, or how the chat began. */
+    private String title(PersonaDraft draft) {
+        String begin = draft.getMessages().isEmpty() ? draft.getIdea() : draft.getMessages().getFirst().getText();
+        String name = StringUtils.defaultIfBlank(StringUtils.firstNonBlank(draft.getFields().get("name"), StringUtils.abbreviate(StringUtils.normalizeSpace(begin), 60)),
+                loc.getValue(S_L.LABEL_DRAFT));
+        return isGroup(draft) ? loc.getValue(S_L.LABEL_GROUP_DRAFT) + ": " + name : name;
     }
 
     private void continueDraft() {
@@ -426,8 +457,7 @@ public class BrowseView extends VerticalLayout {
             }
             DateFormat format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
             ListSelectDialog<PersonaDraft> dialog = new ListSelectDialog<>(loc.getValue(S_L.LABEL_CONTINUE_DRAFT), loc.getValue(S_L.LABEL_DRAFT),
-                    draft -> StringUtils.defaultIfBlank(StringUtils.firstNonBlank(draft.getFields().get("name"), draft.getName(), StringUtils.abbreviate(draft.getIdea(), 60)),
-                            loc.getValue(S_L.LABEL_DRAFT)) + " · " + format.format(draft.getModification()), draft -> {
+                    draft -> title(draft) + " · " + format.format(draft.getModification()), draft -> {
                 try {
                     openWizard(draft);
                 } catch (Exception e) {

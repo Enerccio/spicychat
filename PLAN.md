@@ -30,8 +30,8 @@ This file is the design and the source of truth. Statements about `joi-core` and
 - **Delivery:** a Docker image (`ghcr.io/enerccio/spicychat`, x86-64 with Blender and ARM without), made and tried by GitHub's workflows. It holds the extensions; the setting `SPICYCHAT_EXTENSIONS` says which to install.
 - **Names:** package `com.github.enerccio.spicychat`, application id `spicychat`, data in `~/.spicychat` (`SPICYCHAT_DATA`).
 - **Stack:** Joi's: Java 25, Vaadin Flow, Spring XML without Spring Boot, Hibernate, SQLite, Flyway.
-- **Database:** `V1` starts from the core's `core-test-migration/V1__core.sql` plus our tables. Every schema change edits `V1` until the application is deployed on the server; then it is
-  frozen and changes are new migrations. A development database made before a change is made anew.
+- **Database:** `V1` starts from the core's `core-test-migration/V1__core.sql` plus our tables. The application is deployed on the user's server since 2026-12-26, so `V1` is
+  frozen: every schema change is a new migration.
 - **Our entities point to the core's, never the other way.** A persona is a core `Joi` with a `PersonaCard` of ours beside it.
 
 ## 3. Changes in the shared libraries
@@ -114,20 +114,25 @@ talkativeness, medium (4.13), story epoch.
   `description`, `scenario`, `personality`, `date`...), so: `about`, `backstory`, `world`, `lore`, `examples`.
 - Export and import of a persona as one file: later.
 
-**The new persona wizard.** *New persona* offers an empty form or the wizard, where the model writes the persona with the user. It takes after Marginalia's Lore Generator (saved prompts, generate, take over)
-and its plot wizard (`PlotWizardDialog` of Arc Outline: a chat with options beside it, and tools that ask before they change something).
+**The wizards.** There is one for a persona and one for a group (4.1). A wizard is a chat with the model, and the draft stands beside it. It takes after Marginalia's plot wizard (`PlotWizardDialog` of Arc
+Outline: a chat with options beside it, and tools for what the model does).
 
-1. **The start:** the group she goes into, a prompt template, and whatever the user already knows: a free idea, name, age, relation to the user, tone. All but the group and the template may stay empty.
-2. **Questions:** the model asks for the details that are missing, a few at a time, each with some suggested answers, a free field and *you decide*. The user can answer, ask for more questions, or go on at any time.
-3. **The draft:** the model fills the fields of `PersonaCard` (definition, history, age, physical description, example lines, first message, talkativeness), shown beside the chat.
-   Mood and personality are lists of the core, chosen in her dialog afterwards.
-   Every field can be edited, written again alone (with a wish: "more sarcastic") or locked, so that a new draft leaves it as it is.
-4. **Create** makes the persona. Nothing is stored in her before; the unfinished draft is kept so it can be continued.
+1. **The start:** the group it goes into, for a persona the kind (a template), and whatever the user writes. *Ask me questions* and *Write the draft* are messages with one click.
+2. **The chat:** the model talks, asks with `ask_user` (questions with answers to pick from, a free field and *You decide*), and fills the draft with `write_fields` as soon as it knows enough. For a group
+   `write_property` makes, changes and removes the user's own properties.
+3. **The draft:** every field can be edited, written again alone (with a wish: "more sarcastic") or locked. The model can't change a locked field. What the user changed or locked by hand is told to it with the
+   next message.
+4. **Create** makes the persona or the group. Nothing is stored in it before; the unfinished draft is kept with its chat, so it can be continued.
 
-- **Templates:** a library in the settings with *New*, *Rename*, *Duplicate* and *Delete*, and some built-in ones. The built-in requests (questions, draft, one field) are `PromptField`s like all prompts.
-- **What the model reads:** the template, the world and rules of the group and the groups above it, the names and short bios of the personas already there, the answers so far. Not their chats.
-- The model answers through functions with a schema (`ask_user`, `write_fields`), so nothing is parsed from prose. **An age under 18 is refused** with a message to the model, and again by the service.
-- It runs on the user's chat model with a cache session of its own, can be stopped, and can also be opened for an existing persona to rework her fields.
+- **Fields:** for a persona definition, history, age, physical description, example lines, first message, talkativeness (mood and personality are lists of the core, chosen in her dialog). For a group the name
+  and its properties; picture and medium are chosen in its dialog.
+- **Rework:** both can be opened for something that exists, which changes with *Save*.
+- **Templates:** the kinds of persona are a library in the settings with *New*, *Rename*, *Duplicate* and *Delete*, and some built-in ones. All prompts are `PromptField`s.
+- **What the model reads:** for a persona the kind, the world of the group and the groups above it, the medium, and the personas already there; for a group the world around it, the groups beside it, and the
+  personas in it. Not their chats.
+- Nothing is parsed from prose. **An age under 18 is refused** with a message to the model, and again by the service.
+- It runs on the user's chat model with a cache session of its own, streams, and can be stopped.
+- **A chat that no longer fits the model** is sent from a later message on, with the whole draft told again. The page keeps all of it.
 - Web only at first. The service has no UI in it, so the API can offer it to the phone later.
 
 ### 4.3 User profiles

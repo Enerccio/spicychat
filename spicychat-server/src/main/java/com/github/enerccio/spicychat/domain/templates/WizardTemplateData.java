@@ -3,7 +3,7 @@ package com.github.enerccio.spicychat.domain.templates;
 import com.github.enerccio.joi.domain.templates.JoiTemplateData;
 import com.github.enerccio.spicychat.loc.S_L;
 
-/** The data of the requests of the persona wizard. */
+/** The data of the prompts of the wizards. Each prompt has only some of it. */
 public class WizardTemplateData extends JoiTemplateData {
 
     @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_KIND)
@@ -18,34 +18,26 @@ public class WizardTemplateData extends JoiTemplateData {
     @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_OTHERS)
     private String others;
 
+    @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_NEIGHBOURS)
+    private String neighbours;
+
     @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_MEDIUM)
     private String medium;
 
-    @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_GIVEN)
-    private String given;
+    @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_CHANGES)
+    private String changes;
 
-    @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_ANSWERS)
-    private String answers;
+    @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_LOCKS)
+    private String locks;
 
-    @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_DRAFT)
-    private String draft;
-
-    @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_LOCKED)
-    private String locked;
+    @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_WORDS)
+    private String words;
 
     @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_FIELD)
     private String field;
 
     @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_WISH)
     private String wish;
-
-    public String getMedium() {
-        return medium;
-    }
-
-    public void setMedium(String medium) {
-        this.medium = medium;
-    }
 
     public String getKind() {
         return kind;
@@ -79,36 +71,44 @@ public class WizardTemplateData extends JoiTemplateData {
         this.others = others;
     }
 
-    public String getGiven() {
-        return given;
+    public String getNeighbours() {
+        return neighbours;
     }
 
-    public void setGiven(String given) {
-        this.given = given;
+    public void setNeighbours(String neighbours) {
+        this.neighbours = neighbours;
     }
 
-    public String getAnswers() {
-        return answers;
+    public String getMedium() {
+        return medium;
     }
 
-    public void setAnswers(String answers) {
-        this.answers = answers;
+    public void setMedium(String medium) {
+        this.medium = medium;
     }
 
-    public String getDraft() {
-        return draft;
+    public String getChanges() {
+        return changes;
     }
 
-    public void setDraft(String draft) {
-        this.draft = draft;
+    public void setChanges(String changes) {
+        this.changes = changes;
     }
 
-    public String getLocked() {
-        return locked;
+    public String getLocks() {
+        return locks;
     }
 
-    public void setLocked(String locked) {
-        this.locked = locked;
+    public void setLocks(String locks) {
+        this.locks = locks;
+    }
+
+    public String getWords() {
+        return words;
+    }
+
+    public void setWords(String words) {
+        this.words = words;
     }
 
     public String getField() {
@@ -127,7 +127,7 @@ public class WizardTemplateData extends JoiTemplateData {
         this.wish = wish;
     }
 
-    /** The names stay macros: the model writes the texts with them, and the persona has no name yet. */
+    /** The model writes the names as these two words, so they stay in the prompt. */
     @Override
     public String character() {
         return "{{char}}";

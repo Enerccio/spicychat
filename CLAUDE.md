@@ -3,7 +3,7 @@
 SpicyChat: a self-hosted web app and iOS app to chat with personas the user defines, in nested groups, alone or in group chats, with wake-ups and a 3D video chat. An application on
 `joi-core`, as Joi (`../joi`) is. The rules shared by all LLM projects are in `../CLAUDE.md`.
 
-**Status:** phases 0 to 8 of `PLAN.md` are there: login, models, nested groups, personas and their wizard, profiles, private chats side by side with stop, undo and roll back, files in chats, group chats, personas who write on their own, notifications of the browser, video chat on the web, the iPhone app with pushes (not yet tried on a real phone), the Docker image and workflows. **`PLAN.md` is the design and the source of truth**: read it before working on anything. When the user shares a new idea or decision, write it into the
+**Status:** phases 0 to 8 of `PLAN.md` are there: login, models, nested groups, personas, wizards for both, profiles, private chats side by side with stop, undo and roll back, files in chats, group chats, personas who write on their own, notifications of the browser, video chat on the web, the iPhone app with pushes (not yet tried on a real phone), the Docker image and workflows. **`PLAN.md` is the design and the source of truth**: read it before working on anything. When the user shares a new idea or decision, write it into the
 matching section (and into the phases and the decisions when it changes them); keep sections current instead of appending history.
 
 ## Where things are
@@ -11,7 +11,7 @@ matching section (and into the phases and the decisions when it changes them); k
 - `../joi/CLAUDE.md`, `../joi/DESIGN.md`, `../joi/manual/developer/`: how the core and an application on it work. Start with `core.md` (what an application brings, the extension points), then
   `chat-turn.md`, `summaries.md`, `bodies.md`, `ios-app.md`, `testing.md`.
 - `joi-core/CLAUDE.md`: read it before changing the core.
-- `manual/developer/overview.md`: the modules, what the application gives the core, how to run and test it. `manual/developer/personas.md`: groups, personas, chats, the wizard and their pages.
+- `manual/developer/overview.md`: the modules, what the application gives the core, how to run and test it. `manual/developer/personas.md`: groups, personas, chats, the wizards and their pages.
 - `manual/developer/group-chats.md`: rounds, who speaks, what a persona is told and knows from her other chats.
 - `manual/developer/wake-ups.md`: when a persona writes on her own, unread messages and notifications.
 - `manual/developer/video-chat.md`: her body, voice and lip sync in a private chat.
@@ -42,8 +42,8 @@ matching section (and into the phases and the decisions when it changes them); k
 - Vaadin Flow UI without a separate frontend. Spring **XML** wiring without Spring Boot: a new service or repository needs its bean. Hibernate, SQLite, Flyway with `hbm2ddl=validate`.
 - `BaseEntity` / `OwnedEntity` / `ExtendableEntity`, soft deletes, `Jpa*Repository`, `*ServiceImpl`, `@CommonTx` / `@CommonTxReadOnly`. Ownership is checked through `findForUser`, never raw ids.
 - **Prefer an `@ExtendedAttribute`** (no schema change) for a field no query, index or constraint needs. Add a column only when the database must see the value.
-- **Migrations:** every schema change edits `V1__spicychat.sql`, no new migrations, until the user has deployed the application on the server; then `V1` is frozen and a change is a new migration. Joi's own
-  database is frozen: a changed entity of the core needs a migration there. Never delete a user's database without asking.
+- **Migrations:** the application is deployed on the user's server (since 2026-12-26), so `V1__spicychat.sql` is frozen: never edit it, Flyway would refuse the server's database. A
+  schema change is a new migration (`V2__...sql`). Joi's own database is frozen too: a changed entity of the core needs a migration there and one here. Never delete a user's database without asking.
 - UI classes are made with `new` and `@Configurable` (AspectJ weaving). Updates from other threads go through `ui.access(...)`.
 - UI texts in a localization enum and its bundle, CSS classes instead of inline styles, dialogs with focus and keyboard submit.
 - **Every prompt is a template** the user can change: a `PromptField` with its default in our defaults and its variables in a `*TemplateData`. No prompt from strings in a service. Do not name a variable after a

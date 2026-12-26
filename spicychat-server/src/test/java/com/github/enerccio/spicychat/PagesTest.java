@@ -1,5 +1,12 @@
 package com.github.enerccio.spicychat;
 
+import com.github.enerccio.spicychat.ui.dialogs.WizardDialog;
+import com.github.enerccio.spicychat.ui.dialogs.GroupWizardDialog;
+import com.github.enerccio.spicychat.ui.dialogs.PersonaWizardDialog;
+import com.github.enerccio.llm.commons.domain.service.SettingService;
+import com.github.enerccio.joi.domain.service.PersonaService;
+import com.github.enerccio.spicychat.domain.service.PersonaDraftService;
+import com.github.enerccio.spicychat.domain.model.PersonaDraft;
 import com.vaadin.flow.function.DeploymentConfiguration;
 import java.lang.reflect.Proxy;
 import com.vaadin.flow.server.VaadinSession;
@@ -96,6 +103,12 @@ class PagesTest extends PlatformTestBase {
     private Wakes wakes;
     @Autowired
     private MessageNotices notices;
+    @Autowired
+    private PersonaDraftService drafts;
+    @Autowired
+    private PersonaService personaService;
+    @Autowired
+    private SettingService settingService;
 
     private UI ui;
     /** What the pages show as an unexpected failure, which they log: a test with one fails. */
@@ -236,6 +249,47 @@ class PagesTest extends PlatformTestBase {
         PersonaGroup inn = groups.findChildren(world).getFirst();
         assertThat(inn.getRules()).isEqualTo("No fights");
         assertThat(inn.getTone()).isNull();
+    }
+
+    @Test
+    void theWizardsFillTheDraftWhileTheUserTalks() throws Exception {
+        var setting = personaService.getUserSetting();
+        setting.setChatModel(createAI().getId());
+        settingService.save(setting);
+        boolean[] closed = new boolean[1];
+        PersonaWizardDialog dialog = new PersonaWizardDialog(new PersonaDraft(), () -> closed[0] = true);
+        dialog.create();
+        llm.enqueue(MockLLMResponse.toolCall("ask_user", "{\"questions\":[{\"question\":\"What does she hide?\",\"suggestions\":[\"A wreck\"]}]}"));
+        talk(dialog, "A lighthouse keeper");
+        assertThat(text(dialog)).contains("A lighthouse keeper", "What does she hide?", "A wreck", "You decide");
+        llm.enqueue(MockLLMResponse.toolCall("write_fields", "{\"name\":\"Mira\",\"about\":\"Keeps the light.\"}"), MockLLMResponse.text("There she is."));
+        talk(dialog, "A wreck");
+        assertThat(text(dialog)).contains("There she is.", "Wrote: Name").doesNotContain("You decide");
+        assertThat(dialog.getDraft().getFields()).containsEntry("name", "Mira");
+        // the draft can be opened again where it was left
+        PersonaDraft kept = drafts.findAllForUser().getFirst();
+        PersonaWizardDialog again = new PersonaWizardDialog(kept, () -> {
+        });
+        again.create();
+        assertThat(text(again)).contains("A lighthouse keeper", "There she is.");
+        dialog.finishForTest();
+        assertThat(cards.findPersonas()).extracting(card -> card.getJoi().getAssistantName()).contains("Mira");
+
+        GroupWizardDialog group = new GroupWizardDialog(new PersonaDraft(), () -> {
+        });
+        group.create();
+        llm.enqueue(MockLLMResponse.toolCall("write_property", "{\"name\":\"Currency\",\"text\":\"Copper.\"}"), MockLLMResponse.text("Money it is."));
+        talk(group, "A town");
+        assertThat(text(group)).contains("Wrote: Currency", "Money it is.");
+        assertThat(drafts.findAllForUser().getFirst().getKind()).isEqualTo("group-wizard");
+    }
+
+    private void talk(WizardDialog dialog, String text) throws Exception {
+        on(() -> {
+            dialog.sendForTest(text);
+            return null;
+        });
+        until(() -> !dialog.isBusy());
     }
 
     @Test

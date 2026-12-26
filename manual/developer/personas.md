@@ -1,4 +1,4 @@
-# Groups, personas, chats and the wizard
+# Groups, personas, chats and the wizards
 
 ## Entities
 
@@ -10,7 +10,7 @@ They are in `domain/model`, their tables in `V1__spicychat.sql`. They point to t
 | `PersonaCard` | one to one with a core `Joi`: who she is, her place, and her epoch (when her story began) |
 | `UserProfile` | who the user is in a chat; one is preferred. `handle` (the column `name`) is for the pages and the API, `getName()` for everything a model reads |
 | `PrivateChat` | one for each persona and profile, one to one with a core `Conversation`; `readAt` is what the unread count goes by |
-| `PersonaTemplate`, `PersonaDraft` | the user's templates of the wizard, and its unfinished drafts |
+| `PersonaTemplate`, `PersonaDraft` | the user's templates of the persona wizard, and the unfinished drafts of both wizards |
 
 The core's name of a persona is her name; deleting her deletes the `Joi`, and the card returns with it from the trash. A group that is deleted while a card still names it counts as none.
 `Ages.check` refuses an age under 18 in every service that stores one.
@@ -50,10 +50,19 @@ memories made in them. It throws an `IllegalStateException` while she answers. E
 
 A class that uses an injected service in its constructor needs `@Configurable(preConstruction = true)`.
 
-## The wizard
+## The wizards
 
-`PersonaWizard` has no UI in it. A request is the system prompt and one user message, both templates (`SpicyPromptField.WIZARD_*`), and two functions: `ask_user` and `write_fields`. They are only described to
-the model; `PersonaWizardImpl` reads the calls itself, tells the model what is wrong (an age under 18, no call), and gives up after four rounds. The system prompt and the functions are the same for every
-request of a draft, and its cache session is `persona-wizard` with the uuid of the draft.
+`Wizard` has no UI in it: `PersonaWizard` and `GroupWizard` bring their fields, their system prompt and how a draft is filled and finished; `WizardBase` is the chat. `WizardDialog` is the page of both.
 
-`WizardField` is the list of fields: a new one needs an entry there and a line in `fill` and `finish`.
+- A turn: `say`, `ask`, `write` or `rewrite` puts the message of the user into the draft and gives a `Request` of copies; `run` asks the model on another thread and tells each round to a listener; `take` puts the
+  round into the draft on the page; `end` takes the message of the user back when nothing was answered.
+- The functions `ask_user`, `write_fields` and, for a group, `write_property` are only described to the model. `WizardBase` reads the calls itself, also those written as text (`WrittenCalls`), and answers what was
+  written, locked or wrong (an age under 18). A turn ends when the model calls nothing, asks the user, or after eight rounds.
+- **Prompt cache:** the system prompt and the functions are the same for every request of a draft. What the user changed or locked by hand goes into the new message (`SpicyPromptField.WIZARD_TURN`), which is
+  stored as it was sent (`WizardMessage.sent`). `PersonaDraft.known` is what the model knows of the fields. The session is the kind of the wizard with the uuid of the draft.
+- When the chat no longer fits, `PersonaDraft.since` moves on to where about half of the room is free, and the whole draft is told again.
+- `PersonaDraft` holds the drafts of both (`kind`). Everything in it is an extended attribute. A property of a group the user or the model made up has the key `own:<name>`.
+- `{{char}}` and `{{user}}` stay as they are in the prompts of the wizards (`WizardTemplateData`), since the model writes them into the fields.
+
+`WizardField` is the list of the fields of a persona: a new one needs an entry there and a line in `fill` and `finish`. The fields of a group are those of `GroupField`; a new one needs a description in
+`GroupWizardImpl`.

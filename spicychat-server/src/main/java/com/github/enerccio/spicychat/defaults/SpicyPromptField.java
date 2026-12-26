@@ -22,10 +22,12 @@ public enum SpicyPromptField implements PromptField {
     GROUP_DIRECTOR(5030, "groupDirector", GroupDirectorTemplateData.class, S_L.LABEL_PROMPT_GROUP_DIRECTOR, SpicyDefaults::groupDirector),
     OTHER_CHAT(5040, "otherChat", OtherChatTemplateData.class, S_L.LABEL_PROMPT_OTHER_CHAT, SpicyDefaults::otherChat),
     WAKE(5050, "wake", WakeTemplateData.class, S_L.LABEL_PROMPT_WAKE, SpicyDefaults::wake),
-    WIZARD_SYSTEM(5100, "wizardSystem", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_SYSTEM, SpicyDefaults::wizardSystem),
-    WIZARD_QUESTIONS(5200, "wizardQuestions", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_QUESTIONS, SpicyDefaults::wizardQuestions),
-    WIZARD_DRAFT(5300, "wizardDraft", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_DRAFT, SpicyDefaults::wizardDraft),
-    WIZARD_FIELD(5400, "wizardField", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_FIELD, SpicyDefaults::wizardField);
+    WIZARD_SYSTEM(5100, "wizardChatSystem", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_SYSTEM, SpicyDefaults::wizardSystem),
+    WIZARD_GROUP_SYSTEM(5110, "wizardGroupSystem", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_GROUP_SYSTEM, SpicyDefaults::wizardGroupSystem),
+    WIZARD_TURN(5200, "wizardTurn", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_TURN, SpicyDefaults::wizardTurn),
+    WIZARD_ASK(5300, "wizardAsk", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_ASK, SpicyDefaults::wizardAsk),
+    WIZARD_WRITE(5400, "wizardWrite", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_WRITE, SpicyDefaults::wizardWrite),
+    WIZARD_REWRITE(5500, "wizardRewrite", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_REWRITE, SpicyDefaults::wizardRewrite);
 
     private final Definition definition;
 
