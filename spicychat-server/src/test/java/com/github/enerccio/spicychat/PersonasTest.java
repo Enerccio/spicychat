@@ -164,6 +164,24 @@ class PersonasTest extends PlatformTestBase {
     }
 
     @Test
+    void aPersonaIsToldTheNameAndNotTheHandle() throws Exception {
+        PersonaCard mira = mira(null);
+        UserProfile secret = new UserProfile();
+        secret.setHandle(" Work me ");
+        secret.setDescription("{{user}} is a baker.");
+        secret = profiles.save(secret);
+        assertThat(secret.getName()).as("without a name it is the handle").isEqualTo("Work me");
+        secret.setName("Sam");
+        secret = profiles.findForUser(profiles.save(secret).getUuid());
+        assertThat(secret.getHandle()).isEqualTo("Work me");
+        assertThat(profiles.findProfiles()).extracting(UserProfile::getHandle).contains("Work me");
+        llm.enqueue(MockLLMResponse.text("Hello Sam."));
+        say(mira, chats.open(mira, secret), "Hi");
+        assertThat(prompt(0)).contains("a chat with Sam", "Sam is a baker.").doesNotContain("Work me");
+        assertThat(profile("Alex", null).getHandle()).as("a name alone is shown, too").isEqualTo("Alex");
+    }
+
+    @Test
     void twoProfilesAreTwoPeople() throws Exception {
         PersonaCard mira = mira(null);
         UserProfile alex = profile("Alex", "A sailor.");

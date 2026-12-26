@@ -231,7 +231,7 @@ public class ChatsApi implements JoiApiRoute {
     }
 
     private static Profile profile(UserProfile profile) {
-        return new Profile(profile.getUuid(), profile.getName(), profile.getPicture(), profile.isPreferred());
+        return new Profile(profile.getUuid(), profile.getHandle(), profile.getPicture(), profile.isPreferred());
     }
 
     private void picture(ApiCall call, String id, ApiSink sink) throws Exception {

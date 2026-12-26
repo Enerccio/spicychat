@@ -171,6 +171,56 @@
     display: none;
 }
 
+/* it has the focus: what is pasted goes here */
+.spicy-photos:focus,
+.spicy-picture-field-picture:focus {
+    outline: 2px solid var(--lumo-primary-color-50pct);
+    outline-offset: 4px;
+}
+
+.spicy-photos {
+    border-radius: var(--lumo-border-radius-m);
+}
+
+/* the photos of a profile, each with its description */
+.spicy-photos {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-s);
+    width: 100%;
+}
+
+.spicy-photos > label {
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+    font-weight: 500;
+}
+
+.spicy-photos-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-s);
+}
+
+.spicy-photos-row {
+    display: flex;
+    align-items: center;
+    gap: var(--lumo-space-s);
+}
+
+.spicy-photos-row vaadin-text-area {
+    flex: 1;
+    min-width: 0;
+}
+
+.spicy-photos-picture {
+    flex: none;
+    width: 5.5rem;
+    height: 5.5rem;
+    overflow: hidden;
+    border-radius: var(--lumo-border-radius-m);
+}
+
 /* --- the dialog of a group --- */
 
 .spicy-inherited {

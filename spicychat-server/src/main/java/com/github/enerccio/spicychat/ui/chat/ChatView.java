@@ -153,7 +153,7 @@ public class ChatView extends TalkView {
         if (profiles.size() > 1) {
             Select<UserProfile> as = new Select<>();
             as.setItems(profiles);
-            as.setItemLabelGenerator(profile -> String.format(loc.getValue(S_L.LABEL_CHAT_AS), profile.getName()));
+            as.setItemLabelGenerator(profile -> String.format(loc.getValue(S_L.LABEL_CHAT_AS), profile.getHandle()));
             UserProfile mine = profiles.stream().filter(profile -> profile.getId().equals(chat.getProfile().getId())).findFirst().orElse(null);
             as.setValue(mine);
             as.setAriaLabel(loc.getValue(S_L.LABEL_PROFILE));

@@ -75,6 +75,11 @@ public class PersonaCard extends ExtendableEntity {
     @Transient
     private Integer talkativeness;
 
+    /** What the chat is in the story ({@code ChatMediumService}); null for the inherited one. */
+    @ExtendedAttribute
+    @Transient
+    private String medium;
+
     /** When Day 1 of her story was; null is when she was made. */
     @ExtendedAttribute
     @Transient
@@ -174,5 +179,13 @@ public class PersonaCard extends ExtendableEntity {
 
     public void setEpoch(Date epoch) {
         this.epoch = epoch;
+    }
+
+    public String getMedium() {
+        return medium;
+    }
+
+    public void setMedium(String medium) {
+        this.medium = medium;
     }
 }

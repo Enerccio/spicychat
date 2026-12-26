@@ -12,6 +12,7 @@ import com.github.enerccio.spicychat.domain.service.Ages;
 import com.github.enerccio.spicychat.domain.service.PersonaCardService;
 import com.github.enerccio.spicychat.domain.service.PictureService;
 import com.github.enerccio.spicychat.loc.S_L;
+import com.github.enerccio.spicychat.ui.widgets.MediumSelect;
 import com.github.enerccio.spicychat.ui.widgets.PictureField;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Span;
@@ -101,7 +102,13 @@ public class PersonaCardPart implements JoiDialogPart {
                 store(stored -> stored.setTalkativeness(e.getValue()));
             }
         });
-        HorizontalLayout numbers = new HorizontalLayout(ageField, talk);
+        MediumSelect medium = new MediumSelect(card.getMedium(), card.getGroup());
+        medium.addValueChangeListener(e -> {
+            if (e.isFromClient()) {
+                store(stored -> stored.setMedium(medium.getKey()));
+            }
+        });
+        HorizontalLayout numbers = new HorizontalLayout(ageField, talk, medium);
         numbers.setPadding(false);
         numbers.setWrap(true);
         layout.add(hint, picture, numbers);

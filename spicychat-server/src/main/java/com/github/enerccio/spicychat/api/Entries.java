@@ -64,7 +64,7 @@ public class Entries {
     }
 
     private TalkEntry user(PrivateChat chat, String id, String exchange, String text, List<String> images, List<String> files, Date at) {
-        return new TalkEntry(id, exchange, "user", chat.getProfile().getName(), chat.getProfile().getPicture(), StringUtils.defaultString(text), images, workspace(files), iso(at), null);
+        return new TalkEntry(id, exchange, "user", chat.getProfile().getHandle(), chat.getProfile().getPicture(), StringUtils.defaultString(text), images, workspace(files), iso(at), null);
     }
 
     public TalkEntry of(GroupLine line) throws Exception {
@@ -74,7 +74,7 @@ public class Entries {
         String picture = null;
         switch (line.getKind()) {
             case USER -> {
-                name = line.getChat().getProfile().getName();
+                name = line.getChat().getProfile().getHandle();
                 picture = line.getChat().getProfile().getPicture();
                 for (String uuid : line.getFiles()) {
                     Resource resource = resourceService.findForUser(uuid);

@@ -205,7 +205,7 @@ public class PersonasPart implements WorkspacePart {
             place(id);
             chats.put(id, view);
             dock.setClosable(id, true);
-            dock.add(id, userProfileService.findProfiles().size() > 1 ? name + " · " + chat.getProfile().getName() : name, view);
+            dock.add(id, userProfileService.findProfiles().size() > 1 ? name + " · " + chat.getProfile().getHandle() : name, view);
         }
         if (select) {
             dock.select(id);

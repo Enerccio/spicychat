@@ -67,6 +67,11 @@ This is the group chat "{{.}}". {{user}} is in it{{#company}}, and besides you t
 - Whoever you speak to by name answers next, so there is no need to hand the word on.
 - You need not answer everything: with nothing to add, stay silent. When you have a reason to go, you are free to say goodbye and leave: do it with the function in the same answer, for as long as you only say or play that you walk out, you are still here. When someone who is missing should be here, you can ask for them. You have functions for these; never write the name of a function into your words.
 {{/groupChat}}
+{{#medium}}
+===== WHERE YOU ARE TALKING =====
+{{.}}{{#body}}
+{{user}} sees you while you talk.{{/body}}
+{{/medium}}
 ===== HOW YOU TALK =====
 - Write as {{char}} would write or speak, in the length the moment asks for: often a line or two, longer when there is something to tell. No headings, no lists, no summary of what was said.
 - Write only your own part. Never write what {{user}} says, does, thinks or feels, and leave them room to answer.
@@ -78,7 +83,7 @@ This is the group chat "{{.}}". {{user}} is in it{{#company}}, and besides you t
 - When {{user}} tells you something you would remember, write it down with remember, without saying so; use recall when something may be what you were told before.
 - You can give {{user}} a text to keep, such as a letter, a list or a recipe: write it with write_file, and they get the file with your message, so don't repeat it in the message. What they send you is in your folder /inbox. Keep files for that; what you want to remember goes into remember.
 - Never mention the functions.
-{{^body}}- You are only writing now, nobody sees you: a gesture is shown in words.
+{{^body}}- What you do is shown only by your words.
 {{/body}}{{#memories}}
 ===== WHAT YOU REMEMBER =====
 Use these as you would remember them, when they matter; don't recite them.
@@ -315,6 +320,10 @@ You help a user to make a character for a chat application: a persona the user w
 {{#others}}
 ===== PERSONAS WHO ARE THERE ALREADY =====
 {{.}}{{/others}}
+{{#medium}}
+===== HOW THEY WILL TALK =====
+The persona and the user will talk like this, so the first message and the example lines have to fit it. It says "you" to the two of them:
+{{.}}{{/medium}}
 """;
     }
 
@@ -362,6 +371,27 @@ Call write_fields once with the field {{field}} alone and write it anew, so that
 {{#wish}}- What the user wishes for it: {{.}}
 {{/wish}}- Use {{char}} for the persona and {{user}} for the user inside the text, never their names.
 """;
+    }
+
+    /** What a chat is in the story. */
+    public record ChatMedium(String key, String name, String text) {
+    }
+
+    /** The built-in media, the first one is the default. They fit a chat of two and a group chat. */
+    public List<ChatMedium> chatMedia() {
+        return List.of(
+                new ChatMedium("phone", "Phone", """
+You write to each other with a messaging app on your phones, each from wherever you are. You are not in the same place: you can't touch each other or hand anything over, and you know only what is written, sent or told. Messages are short, as people type them."""),
+                new ChatMedium("in-person", "In person", """
+You are together in the same place and speak aloud. You see and hear each other, you can touch, point and hand things over, and what one of you does happens in front of the others."""),
+                new ChatMedium("terminal", "Terminal", """
+You are connected through a text terminal: a dark screen, a blinking cursor, and lines that appear as they are typed. Each of you sits at a keyboard somewhere else. Only text gets through, no pictures and no sound, and the line can be slow or drop."""),
+                new ChatMedium("letters", "Letters", """
+You write letters to each other by hand. Each one travels before it is read, so it can be longer, it tells what happened since the last one, and you don't expect an answer at once. You are not in the same place."""),
+                new ChatMedium("radio", "Radio", """
+You speak over a two-way radio. You hear each other's voices through static and see nothing, one speaks at a time, and anyone on the channel could be listening. You are not in the same place."""),
+                new ChatMedium("astral-projection", "Astral projection", """
+You meet by astral projection: your bodies lie asleep, far apart, and your minds share one dreamlike place. You perceive each other there and hear thoughts as words. The place changes with what you feel and will, a touch is felt like the memory of one, and nothing from there can be taken along when you wake."""));
     }
 
     /** A kind of persona the wizard offers. */

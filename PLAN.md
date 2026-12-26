@@ -98,14 +98,14 @@ large bodies in calls of an application (`JoiApiRoute.Endpoint`).
 
 - **Properties:** location, setting (world), period and calendar, tone, rules, relationships, plus the user's own name and text pairs.
 - **Inheritance:** the nearest value wins, so an inner group overrides an outer one. *Lore* is the exception: it adds up from the outermost group inwards. The dialog shows
-  the effective value and the group it comes from.
+  the effective value and the group it comes from. The medium of its chats (4.13) is inherited the same way.
 - **Deleting** a group works as deleting a folder in Marginalia (`FolderActions`, `FolderService`): the dialog says what is in it, and its content moves to the group above (ungrouping, the default) or is
   deleted with it after a second question that counts it. An empty group asks only once.
 
 ### 4.2 Personas
 
 `PersonaCard`, one to one with a core `Joi`: group, definition (who she is, how she talks), history, age, physical description, example lines, first message, picture,
-talkativeness, story epoch.
+talkativeness, medium (4.13), story epoch.
 
 - The name, model, voice, moods, memories and 3D body are the core's.
 - The prompt's look comes from the active 3D body when there is one, else from the physical description.
@@ -132,16 +132,19 @@ and its plot wizard (`PlotWizardDialog` of Arc Outline: a chat with options besi
 
 ### 4.3 User profiles
 
-`UserProfile`: name, picture, description, age, pronouns; several per user, one the default. Each conversation is bound to one profile, chosen when it is created, and
+`UserProfile`: handle (what the user sees in the app), name (what the personas are told, the handle when empty), picture, description, age, pronouns; several per user, one the default. Each conversation is bound to one profile, chosen when it is created, and
 the binding does not change afterwards.
 
 - A persona has **one private chat per profile**. To her, two profiles are two people.
 - Memories carry the profile they were made with, and only those are recalled. The user can mark a memory as shared by all profiles.
 - In a group chat a persona sees her private chat with **that chat's** profile only.
+- **Profile photos:** a profile has up to 30 pictures, each with a description of the user. A persona has two functions for them, `list_profile_photos` (the descriptions, numbered) and `view_profile_photo` (one
+  of them, shown to her in the next message). They are offered only when her model is multimodal, and then in every turn, also with no photos, so the functions stay the same. Tried with Gemma 4 31B: asked about
+  a photo, it lists, looks and describes it.
 
 ### 4.4 Group chats
 
-`GroupChat` (name, picture, profile, optional group, who chooses the speaker, the limit of lines, its model) with `GroupMember` (persona, present or not) and `GroupLine` (kind, who, text, images, files, time).
+`GroupChat` (name, picture, profile, optional group, who chooses the speaker, the limit of lines, its model, its medium) with `GroupMember` (persona, present or not) and `GroupLine` (kind, who, text, images, files, time).
 `GroupLine` is the one transcript the user sees. Who is there follows from its lines, so taking lines back also undoes a leaving.
 
 Each member has her own core conversation derived from it. An exchange there is "what the others said since I last looked" as the input and her line as the response,
@@ -219,7 +222,7 @@ A button of a private chat with a persona that has a 3D body: the core's viewer 
 
 ### 4.9 Files
 
-- Images go with a message as in the core.
+- Images go with a message as in the core. Files and images can be pasted into both kinds of chat, on the phone with *Paste* in the menu; pictures of personas, groups and profiles and profile photos can be pasted on the web.
 - Any other file goes to the persona's workspace under `/inbox`, and the message names it. She has a workspace for each profile. In a group chat every member who hears of it gets a copy in her own.
 - Files a persona makes are shown under her message to download. Undo and roll back delete sent and new files; one she only changed stays changed.
 
@@ -272,6 +275,14 @@ What follows for us:
 - **No thinking in group chats pays:** measured with real group chats (prompts of 4,000 to 5,000 tokens), a line took 4 to 11 s without thinking and 12 to 37 s with it, and was as natural. Thinking is part of how a
   model is set up, so a group chat can have a model of its own.
 - The limit on lines between two of the user (4.4) also limits SSD writes: 100 changes of speaker are about 300 GB.
+
+### 4.13 Chat media
+
+What a chat is in the story: messages on the phone, a talk in person, a terminal, letters, radio, astral projection. The text of the medium goes into the system prompt, so a persona knows whether you are in the same
+room. The built-in ones can be duplicated, and the user writes their own, in User Settings, which also has the default (phone).
+
+The nearest choice wins: the persona (for her private chats) or the group chat, then the group it is in, then the groups around that, then the default. One that was deleted counts as no choice.
+The persona wizard is told the medium too, so the first message and the example lines fit it.
 
 ## 5. Phases
 

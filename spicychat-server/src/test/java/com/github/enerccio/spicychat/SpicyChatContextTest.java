@@ -115,7 +115,7 @@ class SpicyChatContextTest extends PlatformTestBase {
 
         assertThat(result.message().getResponse()).contains("Oh, hello.");
         JsonObject request = llm.getCompletionRequests().getFirst().getBody();
-        assertThat(request.getAsJsonArray("messages").get(0).toString()).contains("You are Mira, a character", "You are only writing now")
+        assertThat(request.getAsJsonArray("messages").get(0).toString()).contains("You are Mira, a character", "What you do is shown only by your words", "with a messaging app on your phones")
                 .doesNotContain("{{", "YOUR BODY RIGHT NOW");
         assertThat(request.get("tools").toString()).contains("\"remember\"").doesNotContain("set_privacy_mode", "play_animation", "set_stance", "set_expression", "set_outfit");
         assertThat(promptFields.all()).doesNotContain(JoiPromptField.PRIVACY_PROMPT);

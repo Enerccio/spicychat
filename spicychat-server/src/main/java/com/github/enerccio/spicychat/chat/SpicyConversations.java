@@ -12,6 +12,7 @@ import com.github.enerccio.spicychat.domain.model.GroupMember;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.PrivateChat;
 import com.github.enerccio.spicychat.domain.model.UserProfile;
+import com.github.enerccio.spicychat.domain.service.ChatMediumService;
 import com.github.enerccio.spicychat.domain.service.GroupChatService;
 import com.github.enerccio.spicychat.domain.service.PersonaCardService;
 import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
@@ -50,6 +51,8 @@ public class SpicyConversations implements ConversationContext {
     private AIService aiService;
     @Autowired
     private Elsewhere elsewhere;
+    @Autowired
+    private ChatMediumService chatMediumService;
 
     private UserProfile profileOf(Conversation conversation) throws Exception {
         PrivateChat chat = privateChatService.of(conversation);
@@ -138,6 +141,9 @@ public class SpicyConversations implements ConversationContext {
         data.setExamples(cardTexts.render(card.getExamples(), joi, user));
         data.setWorld(cardTexts.render(world.text(), joi, user));
         data.setLore(cardTexts.render(world.loreText(), joi, user));
+        ChatMediumService.Medium medium = member == null ? chatMediumService.effective(card.getMedium(), card.getGroup())
+                : chatMediumService.effective(member.getChat().getMedium(), member.getChat().getGroup());
+        data.setMedium(cardTexts.render(medium.text(), joi, user));
         data.setGroupChat(member == null ? null : member.getChat().getName());
         data.setCompany(member == null ? null : groupPrompts.company(member));
         data.setElsewhere(elsewhere.of(joi, conversation));

@@ -29,6 +29,7 @@ The world is the one of the group the chat is in; a persona whose own group lies
 
 | Setting | What it does |
 |---|---|
+| Medium | what the chat is in the story ([Chat media](personas.md#chat-media)) |
 | Who speaks next | *By rules*: by who is addressed, how talkative each is, and how long she was silent. *The model decides*: it reads the last lines before each one, which takes a few seconds more |
 | Lines in a row | how many lines they say between two of yours, 1 to 20 |
 | Model of this chat | one model for everyone in it. Without thinking they answer several times faster: copy your model in the settings, turn thinking off in the copy, and choose it here |

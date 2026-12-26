@@ -242,6 +242,7 @@ struct Composer: View {
                 Menu("Add", systemImage: "plus.circle.fill") {
                     if model.chat?.images == true { Button("Photo", systemImage: "photo") { choosing = true } }
                     Button("File", systemImage: "doc") { importing = true }
+                    Button("Paste", systemImage: "doc.on.clipboard") { paste() }
                 }
                 .labelStyle(.iconOnly).font(.title2)
                 TextField("Message", text: $model.text, axis: .vertical).lineLimit(1...6)
@@ -276,6 +277,28 @@ struct Composer: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             guard let files = try? result.get() else { return }
             for file in files { take(file) }
+        }
+    }
+
+    /// Takes the images and files of the clipboard. Words are pasted into the field itself.
+    private func paste() {
+        let copied = Clipboard.items(UIPasteboard.general.itemProviders)
+        guard !copied.isEmpty else {
+            model.error = "There is no image or file in the clipboard."
+            return
+        }
+        Task {
+            for item in copied {
+                if item.image, model.chat?.images != true {
+                    model.error = "This persona's model takes no images."
+                    continue
+                }
+                do {
+                    model.attach(try await item.copy(), name: item.name, image: item.image)
+                } catch {
+                    model.error = describe(error)
+                }
+            }
         }
     }
 

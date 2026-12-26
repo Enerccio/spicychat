@@ -71,6 +71,11 @@ public class PersonaGroup extends ExtendableEntity {
     @Transient
     private String lore;
 
+    /** What a chat of those in it is in the story ({@code ChatMediumService}); null for the inherited one. */
+    @ExtendedAttribute
+    @Transient
+    private String medium;
+
     /** The user's own properties. */
     @ExtendedAttribute(inject = true, injectPrefix = "custom")
     @Transient
@@ -173,5 +178,13 @@ public class PersonaGroup extends ExtendableEntity {
 
     public void setCustom(List<NamedText> custom) {
         this.custom = custom == null ? new ArrayList<>() : new ArrayList<>(custom);
+    }
+
+    public String getMedium() {
+        return medium;
+    }
+
+    public void setMedium(String medium) {
+        this.medium = medium;
     }
 }

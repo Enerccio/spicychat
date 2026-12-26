@@ -25,6 +25,7 @@ import com.github.enerccio.spicychat.domain.model.PersonaDraft;
 import com.github.enerccio.spicychat.domain.model.PersonaGroup;
 import com.github.enerccio.spicychat.domain.model.PersonaTemplate;
 import com.github.enerccio.spicychat.domain.model.WizardQuestion;
+import com.github.enerccio.spicychat.domain.service.ChatMediumService;
 import com.github.enerccio.spicychat.domain.service.PersonaCardService;
 import com.github.enerccio.spicychat.domain.service.PersonaDraftService;
 import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
@@ -77,6 +78,8 @@ public class PersonaWizardImpl implements PersonaWizard {
     private PersonaCardService personaCardService;
     @Autowired
     private PersonaGroupService personaGroupService;
+    @Autowired
+    private ChatMediumService chatMediumService;
 
     private final FunctionSet functions = functions();
 
@@ -157,6 +160,9 @@ public class PersonaWizardImpl implements PersonaWizard {
         World world = personaGroupService.world(group);
         data.setWorld(world.text());
         data.setLore(world.loreText());
+        // one who is reworked may have a medium of her own
+        PersonaCard reworked = personaCardService.findForUser(draft.getPersonaUuid());
+        data.setMedium(StringUtils.trimToNull(chatMediumService.effective(reworked == null ? null : reworked.getMedium(), group).text()));
         List<String> others = new ArrayList<>();
         for (PersonaCard card : personaCardService.findIn(group)) {
             if (!card.getUuid().equals(draft.getPersonaUuid()) && others.size() < OTHERS) {

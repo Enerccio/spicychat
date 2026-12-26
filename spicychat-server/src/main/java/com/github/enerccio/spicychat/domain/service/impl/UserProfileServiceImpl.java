@@ -30,12 +30,14 @@ public class UserProfileServiceImpl extends ExtendableServiceImpl<UserProfile, U
     @Override
     @CommonTx
     public UserProfile save(UserProfile profile) throws Exception {
-        String name = StringUtils.strip(profile.getName());
-        if (StringUtils.isEmpty(name)) {
-            throw new IllegalArgumentException("A profile needs a name");
+        // one with a name alone is shown by it
+        String handle = StringUtils.strip(StringUtils.defaultIfBlank(profile.getHandle(), profile.getGivenName()));
+        if (StringUtils.isEmpty(handle)) {
+            throw new IllegalArgumentException("A profile needs a handle");
         }
         Ages.check(profile.getAge());
-        profile.setName(StringUtils.abbreviate(name, 255));
+        profile.setHandle(StringUtils.abbreviate(handle, 255));
+        profile.setName(StringUtils.abbreviate(StringUtils.stripToNull(profile.getGivenName()), 255));
         return super.save(profile);
     }
 
@@ -45,11 +47,11 @@ public class UserProfileServiceImpl extends ExtendableServiceImpl<UserProfile, U
         List<UserProfile> profiles = new ArrayList<>(findAllForUser());
         if (profiles.isEmpty()) {
             UserProfile first = new UserProfile();
-            first.setName(StringUtils.defaultIfBlank(personaService.userName(), "User"));
+            first.setHandle(StringUtils.defaultIfBlank(personaService.userName(), "User"));
             first.setPreferred(true);
             profiles.add(save(first));
         }
-        profiles.sort(Comparator.comparing((UserProfile profile) -> !profile.isPreferred()).thenComparing(UserProfile::getName, String.CASE_INSENSITIVE_ORDER));
+        profiles.sort(Comparator.comparing((UserProfile profile) -> !profile.isPreferred()).thenComparing(UserProfile::getHandle, String.CASE_INSENSITIVE_ORDER));
         return profiles;
     }
 

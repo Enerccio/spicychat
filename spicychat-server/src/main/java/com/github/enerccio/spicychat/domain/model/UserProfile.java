@@ -6,6 +6,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Who the user is in a chat. To a persona two profiles are two people.
@@ -14,7 +16,13 @@ import jakarta.persistence.Transient;
 @Table(name = "user_profiles")
 public class UserProfile extends ExtendableEntity {
 
-    @Column(nullable = false)
+    /** What the user sees in the application; no persona is told. */
+    @Column(name = "name", nullable = false)
+    private String handle;
+
+    /** What the personas call the user; blank for the handle. */
+    @ExtendedAttribute
+    @Transient
     private String name;
 
     /** The one a new chat starts with; one of a user is. */
@@ -39,7 +47,26 @@ public class UserProfile extends ExtendableEntity {
     @Transient
     private String pronouns;
 
+    /** What a persona who can see may look at, in the order of the user. */
+    @ExtendedAttribute(inject = true, injectPrefix = "photos")
+    @Transient
+    private List<ProfilePhoto> photos = new ArrayList<>();
+
+    public String getHandle() {
+        return handle;
+    }
+
+    public void setHandle(String handle) {
+        this.handle = handle;
+    }
+
+    /** What the personas call the user: the name, or the handle when none is given. */
     public String getName() {
+        return name == null || name.isBlank() ? handle : name;
+    }
+
+    /** The name as the user gave it, null for none. */
+    public String getGivenName() {
         return name;
     }
 
@@ -85,5 +112,16 @@ public class UserProfile extends ExtendableEntity {
 
     public void setPronouns(String pronouns) {
         this.pronouns = pronouns;
+    }
+
+    public List<ProfilePhoto> getPhotos() {
+        if (photos == null) {
+            photos = new ArrayList<>();
+        }
+        return photos;
+    }
+
+    public void setPhotos(List<ProfilePhoto> photos) {
+        this.photos = photos == null ? new ArrayList<>() : new ArrayList<>(photos);
     }
 }

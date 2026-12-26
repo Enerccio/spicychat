@@ -282,7 +282,7 @@ public class BrowseView extends VerticalLayout {
         List<MenuEntry> chats = new ArrayList<>();
         List<UserProfile> profiles = userProfileService.findProfiles();
         if (profiles.size() > 1) {
-            profiles.forEach(profile -> chats.add(new MenuEntry(String.format(loc.getValue(S_L.LABEL_CHAT_AS), profile.getName()), () -> onOpen.accept(card, profile))));
+            profiles.forEach(profile -> chats.add(new MenuEntry(String.format(loc.getValue(S_L.LABEL_CHAT_AS), profile.getHandle()), () -> onOpen.accept(card, profile))));
         }
         chats.add(new MenuEntry(loc.getValue(S_L.LABEL_REWORK_PERSONA), () -> startWizard(card)));
         orderMenu(tile, by -> personaCardService.shift(card, by), chats);

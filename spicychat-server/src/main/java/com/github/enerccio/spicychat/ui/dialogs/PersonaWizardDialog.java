@@ -17,6 +17,7 @@ import com.github.enerccio.llm.commons.ui.dialogs.ConfirmDialog;
 import com.github.enerccio.llm.commons.ui.dialogs.TextInputDialog;
 import com.github.enerccio.llm.commons.ui.widgets.DialogFocus;
 import com.github.enerccio.llm.commons.ui.widgets.Notification;
+import com.github.enerccio.llm.commons.ui.widgets.ResizableTextArea;
 import com.github.enerccio.llm.commons.ui.widgets.ScrollPanel;
 import com.github.enerccio.llm.commons.utils.UIUtils;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
@@ -61,6 +62,8 @@ import org.springframework.beans.factory.annotation.Configurable;
  */
 @Configurable
 public class PersonaWizardDialog extends Dialog {
+
+    private static final String TEXT_HEIGHT = "8em";
 
     @Autowired
     private Localization loc;
@@ -185,6 +188,7 @@ public class PersonaWizardDialog extends Dialog {
         idea.setPlaceholder(loc.getValue(S_L.PLACEHOLDER_IDEA));
         idea.setValue(StringUtils.defaultString(draft.getIdea()));
         idea.addValueChangeListener(e -> draft.setIdea(StringUtils.trimToNull(e.getValue())));
+        ResizableTextArea.install(loc, idea, TEXT_HEIGHT);
         TextField name = field(L.LABEL_NAME, draft.getName(), value -> draft.setName(value));
         IntegerField age = new IntegerField(loc.getValue(S_L.LABEL_AGE));
         age.setMin(Ages.LEAST);
@@ -222,6 +226,8 @@ public class PersonaWizardDialog extends Dialog {
         area.setWidthFull();
         if (field.number() || field == WizardField.NAME) {
             area.setMinRows(1);
+        } else {
+            ResizableTextArea.install(loc, area, TEXT_HEIGHT);
         }
         area.addValueChangeListener(e -> {
             if (e.isFromClient()) {

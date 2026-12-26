@@ -72,4 +72,19 @@ public class PictureServiceImpl implements PictureService {
             resourceService.softDelete(List.of(before));
         }
     }
+
+    @Override
+    @CommonTx
+    public void link(ExtendableEntity owner, List<String> before, List<String> now) throws Exception {
+        for (String added : now) {
+            if (!before.contains(added)) {
+                link(owner, null, added);
+            }
+        }
+        for (String removed : before) {
+            if (!now.contains(removed)) {
+                link(owner, removed, null);
+            }
+        }
+    }
 }

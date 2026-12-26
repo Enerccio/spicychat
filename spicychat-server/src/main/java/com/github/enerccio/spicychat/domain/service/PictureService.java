@@ -4,6 +4,7 @@ import com.github.enerccio.joi.domain.chat.ChatImages;
 import com.github.enerccio.joi.domain.model.impl.Joi;
 import com.github.enerccio.llm.commons.domain.model.ExtendableEntity;
 import java.io.File;
+import java.util.List;
 
 /** The pictures of personas, groups and profiles: images of the user, kept as the ones of the chat are (turned upright, scaled down, a JPEG). */
 public interface PictureService {
@@ -27,4 +28,7 @@ public interface PictureService {
 
     /** The entity has the picture now instead of {@code before}, which is deleted; either may be null. */
     void link(ExtendableEntity owner, String before, String now) throws Exception;
+
+    /** The entity has these pictures now: those of {@code before} that are not among them are deleted. */
+    void link(ExtendableEntity owner, List<String> before, List<String> now) throws Exception;
 }

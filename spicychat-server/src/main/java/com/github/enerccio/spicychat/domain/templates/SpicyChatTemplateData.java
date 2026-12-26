@@ -27,6 +27,9 @@ public class SpicyChatTemplateData extends ChatTemplateData {
     @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_LORE)
     private String lore;
 
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_MEDIUM)
+    private String medium;
+
     @SpicyTemplateDescription(loc = S_L.DESC_GROUP_CHAT)
     private String groupChat;
 
@@ -114,5 +117,13 @@ public class SpicyChatTemplateData extends ChatTemplateData {
 
     public void setElsewhere(String elsewhere) {
         this.elsewhere = elsewhere;
+    }
+
+    public String getMedium() {
+        return medium;
+    }
+
+    public void setMedium(String medium) {
+        this.medium = medium;
     }
 }

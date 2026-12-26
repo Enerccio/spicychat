@@ -52,13 +52,16 @@ public class ProfilesPanel implements SettingsTabContributor.Panel {
         tiles.removeAll();
         List<UserProfile> profiles = userProfileService.findProfiles();
         for (UserProfile profile : profiles) {
-            Div picture = new Div(new Picture(profile.getPicture(), profile.getName()));
+            Div picture = new Div(new Picture(profile.getPicture(), profile.getHandle()));
             picture.addClassName(SpicyCssStyles.TILE_PICTURE);
-            Span name = new Span(profile.getName());
+            Span name = new Span(profile.getHandle());
             name.addClassName(SpicyCssStyles.TILE_NAME);
             Span about = new Span(StringUtils.abbreviate(StringUtils.normalizeSpace(StringUtils.defaultString(profile.getDescription())), 160));
             about.addClassName(SpicyCssStyles.TILE_BIO);
             Div body = new Div(name, about);
+            if (!profile.getName().equals(profile.getHandle())) {
+                body.addComponentAtIndex(1, new Span(String.format(loc.getValue(S_L.LABEL_PROFILE_NAME), profile.getName())));
+            }
             body.addClassName(SpicyCssStyles.TILE_BODY);
             Button prefer = new Button(loc.getValue(profile.isPreferred() ? S_L.LABEL_PREFERRED_PROFILE : S_L.LABEL_PREFER_PROFILE), e -> run(() -> userProfileService.prefer(profile)));
             prefer.setThemeName("tertiary small");

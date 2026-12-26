@@ -61,6 +61,12 @@ public final class SpicyCssStyles {
     public static final String TALK_NOTE = "spicy-talk-note";
     public static final String TALK_TYPING = "spicy-talk-typing";
     public static final String PERSONA_INFO = "spicy-persona-info";
+    /** A field that takes pasted pictures, see {@link SpicyJavascriptLibrary#pastePictures}. */
+    public static final String PASTES_PICTURES = "spicy-pastes-pictures";
+    public static final String PHOTOS = "spicy-photos";
+    public static final String PHOTOS_LIST = "spicy-photos-list";
+    public static final String PHOTOS_ROW = "spicy-photos-row";
+    public static final String PHOTOS_PICTURE = "spicy-photos-picture";
     public static final String UPLOAD_BUTTON = "spicy-upload-button";
     public static final String WIZARD = "spicy-wizard";
     public static final String WIZARD_CHAT = "spicy-wizard-chat";

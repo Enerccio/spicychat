@@ -238,7 +238,7 @@ public struct PersonaTile: Codable, Hashable, Sendable {
 public struct Profile: Codable, Hashable, Sendable {
     /// Its stable id.
     public var id: String
-    /// The name.
+    /// The handle, which the user sees; the personas may call the user by another name.
     public var name: String
     /// The id of the picture.
     public var picture: String?

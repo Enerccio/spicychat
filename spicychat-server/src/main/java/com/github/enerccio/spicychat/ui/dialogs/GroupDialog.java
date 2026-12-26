@@ -17,6 +17,7 @@ import com.github.enerccio.spicychat.domain.world.GroupField;
 import com.github.enerccio.spicychat.domain.world.World;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
+import com.github.enerccio.spicychat.ui.widgets.MediumSelect;
 import com.github.enerccio.spicychat.ui.widgets.PictureField;
 import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.button.Button;
@@ -55,6 +56,7 @@ public class GroupDialog extends Dialog {
     private final Div own = new Div();
     private final List<OwnRow> rows = new ArrayList<>();
     private Button saveButton;
+    private MediumSelect medium;
 
     /** The name and the text of a property the user made up. */
     private record OwnRow(TextField name, TextArea text) {
@@ -81,6 +83,9 @@ public class GroupDialog extends Dialog {
         VerticalLayout content = new VerticalLayout(nameField, new PictureField(picture, group.getName(), null, uuid -> picture = uuid), hint);
         content.setPadding(false);
 
+        medium = new MediumSelect(group.getMedium(), group.getParent());
+        medium.setWidthFull();
+        content.add(medium);
         World inherited = personaGroupService.world(group.getParent());
         for (GroupField field : GroupField.values()) {
             TextArea area = new TextArea(loc.getValue(field.label()));
@@ -156,6 +161,7 @@ public class GroupDialog extends Dialog {
             String before = stored.getPicture();
             stored.setName(nameField.getValue());
             stored.setPicture(picture);
+            stored.setMedium(medium.getKey());
             areas.forEach((field, area) -> field.set(stored, StringUtils.trimToNull(area.getValue())));
             stored.setCustom(rows.stream().filter(row -> StringUtils.isNoneBlank(row.name().getValue(), row.text().getValue()))
                     .map(row -> new NamedText(row.name().getValue().strip(), row.text().getValue().strip())).toList());
@@ -181,5 +187,9 @@ public class GroupDialog extends Dialog {
     /** What Save does, for tests. */
     public void saveForTest() {
         save();
+    }
+
+    public MediumSelect getMedium() {
+        return medium;
     }
 }

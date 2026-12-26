@@ -8,7 +8,7 @@ import java.util.List;
 /** Who the user is in the chats, see {@link UserProfile}. */
 public interface UserProfileService extends ExtendableService<UserProfile, UserProfileRepository> {
 
-    /** The profiles of the user, the preferred one first, the others by name. The first one is made when there is none, named as the user. */
+    /** The profiles of the user, the preferred one first, the others by handle. The first one is made when there is none, with the name of the user as its handle. */
     List<UserProfile> findProfiles() throws Exception;
 
     /** The one a new chat starts with. */

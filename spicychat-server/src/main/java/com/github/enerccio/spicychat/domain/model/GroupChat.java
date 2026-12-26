@@ -60,6 +60,11 @@ public class GroupChat extends ExtendableEntity implements WakesUp {
     @Transient
     private Long model;
 
+    /** What the chat is in the story ({@code ChatMediumService}); null for the inherited one. */
+    @ExtendedAttribute
+    @Transient
+    private String medium;
+
     /** How many lines the personas say between two of the user; null is {@link #MOST_LINES}. */
     @ExtendedAttribute
     @Transient
@@ -151,5 +156,13 @@ public class GroupChat extends ExtendableEntity implements WakesUp {
     @Override
     public void setWakesAt(Date wakesAt) {
         this.wakesAt = wakesAt;
+    }
+
+    public String getMedium() {
+        return medium;
+    }
+
+    public void setMedium(String medium) {
+        this.medium = medium;
     }
 }

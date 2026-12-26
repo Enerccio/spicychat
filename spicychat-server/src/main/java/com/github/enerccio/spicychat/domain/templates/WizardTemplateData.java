@@ -18,6 +18,9 @@ public class WizardTemplateData extends JoiTemplateData {
     @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_OTHERS)
     private String others;
 
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_MEDIUM)
+    private String medium;
+
     @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_GIVEN)
     private String given;
 
@@ -35,6 +38,14 @@ public class WizardTemplateData extends JoiTemplateData {
 
     @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_WISH)
     private String wish;
+
+    public String getMedium() {
+        return medium;
+    }
+
+    public void setMedium(String medium) {
+        this.medium = medium;
+    }
 
     public String getKind() {
         return kind;

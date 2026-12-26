@@ -96,6 +96,22 @@ class WizardTest extends PlatformTestBase {
     }
 
     @Test
+    void theModelKnowsHowTheyWillTalk() throws Exception {
+        llm.enqueue(fields("{\"name\":\"Mira\",\"about\":\"New.\"}"));
+        wizard.write(draft, new CancellationToken());
+        assertThat(llm.getCompletionRequests().getLast().getPromptText()).contains("HOW THEY WILL TALK", "messaging app on your phones");
+
+        PersonaCard kairo = cards.findPersonas().getFirst();
+        kairo.setMedium("letters");
+        kairo = cards.save(kairo);
+        PersonaDraft rework = new PersonaDraft();
+        wizard.fill(rework, kairo);
+        llm.enqueue(fields("{\"about\":\"New.\"}"));
+        wizard.write(drafts.save(rework), new CancellationToken());
+        assertThat(llm.getCompletionRequests().getLast().getPromptText()).contains("letters to each other by hand").doesNotContain("messaging app");
+    }
+
+    @Test
     void theModelIsToldWhatIsWrongAndTriesAgain() throws Exception {
         llm.enqueue(MockLLMResponse.text("Sure, here she is."));
         llm.enqueue(fields("{\"name\":\"Mira\",\"age\":16,\"about\":\"Young.\"}"));

@@ -17,6 +17,7 @@ import com.github.enerccio.spicychat.domain.service.PersonaCardService;
 import com.github.enerccio.spicychat.domain.service.PictureService;
 import com.github.enerccio.spicychat.domain.service.UserProfileService;
 import com.github.enerccio.spicychat.loc.S_L;
+import com.github.enerccio.spicychat.ui.widgets.MediumSelect;
 import com.github.enerccio.spicychat.ui.widgets.PictureField;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
@@ -58,6 +59,7 @@ public class GroupChatDialog extends Dialog {
     private RadioButtonGroup<SpeakerChoice> choice;
     private IntegerField mostLines;
     private Select<AI> model;
+    private MediumSelect medium;
 
     /** @param chat one that is not stored yet is a new one in its group */
     public GroupChatDialog(GroupChat chat, Consumer<GroupChat> onSave) {
@@ -93,7 +95,7 @@ public class GroupChatDialog extends Dialog {
             profile.setLabel(loc.getValue(S_L.LABEL_PROFILE));
             profile.setHelperText(loc.getValue(S_L.HELP_GROUP_CHAT_PROFILE));
             profile.setItems(profiles);
-            profile.setItemLabelGenerator(UserProfile::getName);
+            profile.setItemLabelGenerator(UserProfile::getHandle);
             profile.setValue(profiles.stream().filter(one -> one.getId().equals(preferred.getId())).findFirst().orElse(profiles.getFirst()));
             profile.setWidthFull();
             content.add(profile);
@@ -119,7 +121,9 @@ public class GroupChatDialog extends Dialog {
         model.setEmptySelectionCaption(loc.getValue(S_L.LABEL_OWN_MODEL));
         model.setValue(models.stream().filter(ai -> ai.getId().equals(chat.getModel())).findFirst().orElse(null));
         model.setWidthFull();
-        content.add(choice, mostLines, model);
+        medium = new MediumSelect(chat.getMedium(), chat.getGroup());
+        medium.setWidthFull();
+        content.add(medium, choice, mostLines, model);
         add(content);
         Button saveButton = new Button(loc.getValue(L.LABEL_SAVE), e -> save());
         saveButton.setThemeName("primary");
@@ -158,6 +162,7 @@ public class GroupChatDialog extends Dialog {
             chat.setChoice(choice.getValue());
             chat.setMostLines(mostLines.getValue());
             chat.setPicture(picture);
+            chat.setMedium(medium.getKey());
             chat.setModel(model.getValue() == null ? null : model.getValue().getId());
             if (isNew()) {
                 chat.setProfile(profile.getValue());
@@ -193,5 +198,9 @@ public class GroupChatDialog extends Dialog {
     /** What Save does, for tests. */
     public void saveForTest() {
         save();
+    }
+
+    public MediumSelect getMedium() {
+        return medium;
     }
 }

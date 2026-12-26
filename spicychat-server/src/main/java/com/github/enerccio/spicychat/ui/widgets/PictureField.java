@@ -3,6 +3,7 @@ package com.github.enerccio.spicychat.ui.widgets;
 import com.flowingcode.vaadin.addons.fontawesome.FontAwesome.Solid;
 import com.github.enerccio.joi.domain.chat.ChatImages;
 import com.github.enerccio.joi.domain.model.impl.Joi;
+import com.github.enerccio.llm.commons.CssStyles;
 import com.github.enerccio.llm.commons.loc.L;
 import com.github.enerccio.llm.commons.loc.Localization;
 import com.github.enerccio.llm.commons.ui.widgets.Notification;
@@ -10,9 +11,11 @@ import com.github.enerccio.llm.commons.utils.UIUtils;
 import com.github.enerccio.spicychat.domain.service.PictureService;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
+import com.github.enerccio.spicychat.ui.SpicyJavascriptLibrary;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.server.streams.UploadHandler;
@@ -71,7 +74,15 @@ public class PictureField extends Div {
         }
         removeButton = new Button(loc.getValue(L.LABEL_REMOVE), Solid.XMARK.create(), e -> change(null));
         buttons.add(removeButton);
+        Span paste = new Span(loc.getValue(S_L.HELP_PASTE_PICTURE));
+        paste.addClassName(CssStyles.HINT_TEXT);
+        buttons.add(paste);
         add(shown, buttons);
+        addClassName(SpicyCssStyles.PASTES_PICTURES);
+        getElement().setAttribute("data-one-picture", true);
+        shown.getElement().setAttribute("tabindex", "0");
+        shown.getElement().setAttribute("aria-label", loc.getValue(S_L.HELP_PASTE_PICTURE));
+        addAttachListener(e -> SpicyJavascriptLibrary.pastePictures(this, upload));
         draw();
     }
 

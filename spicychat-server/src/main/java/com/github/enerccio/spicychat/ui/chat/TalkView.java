@@ -457,7 +457,7 @@ abstract class TalkView extends VerticalLayout {
         if (foot != null) {
             bubble.add(foot);
         }
-        Div line = new Div(bubble, icon(profile.getPicture(), profile.getName()));
+        Div line = new Div(bubble, icon(profile.getPicture(), profile.getHandle()));
         line.addClassName(SpicyCssStyles.TALK_MINE);
         return line;
     }

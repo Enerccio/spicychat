@@ -69,6 +69,7 @@
     <bean class="com.github.enerccio.spicychat.chat.WakeStore" />
     <bean class="com.github.enerccio.spicychat.chat.Wakes" />
     <bean class="com.github.enerccio.spicychat.chat.PrivateTools" />
+    <bean class="com.github.enerccio.spicychat.chat.ProfilePhotoTools" />
     <bean class="com.github.enerccio.spicychat.chat.NewMessages" />
     <bean class="com.github.enerccio.spicychat.ui.MessageNotices" />
     <!-- what the user says in a private chat, from the web or the phone -->
@@ -105,6 +106,7 @@
         <property name="repository" ref="personaDraftRepository" />
     </bean>
     <bean class="com.github.enerccio.spicychat.domain.service.impl.PictureServiceImpl" />
+    <bean class="com.github.enerccio.spicychat.domain.service.impl.ChatMediumServiceImpl" />
 
     <bean class="com.github.enerccio.spicychat.domain.wizard.PersonaWizardImpl" />
 

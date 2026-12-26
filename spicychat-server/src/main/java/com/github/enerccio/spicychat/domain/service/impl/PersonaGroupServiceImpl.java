@@ -55,7 +55,9 @@ public class PersonaGroupServiceImpl extends ExtendableServiceImpl<PersonaGroup,
 
     /** The group as stored when it is the user's, else null. */
     private PersonaGroup mine(PersonaGroup group) throws Exception {
-        return group == null ? null : findForUser(group.getUuid());
+        // by its id: it may be the proxy of a parent read in a transaction that is over
+        PersonaGroup stored = group == null || group.getId() == null ? null : find(group.getId());
+        return stored == null ? null : findForUser(stored.getUuid());
     }
 
     @Override
