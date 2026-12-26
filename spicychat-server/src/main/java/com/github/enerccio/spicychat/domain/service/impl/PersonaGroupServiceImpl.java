@@ -3,9 +3,11 @@ package com.github.enerccio.spicychat.domain.service.impl;
 import com.github.enerccio.llm.commons.domain.service.impl.ExtendableServiceImpl;
 import com.github.enerccio.llm.commons.domain.traits.CommonTx;
 import com.github.enerccio.llm.commons.domain.traits.CommonTxReadOnly;
+import com.github.enerccio.spicychat.domain.model.GroupChat;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.PersonaGroup;
 import com.github.enerccio.spicychat.domain.repository.PersonaGroupRepository;
+import com.github.enerccio.spicychat.domain.service.GroupChatService;
 import com.github.enerccio.spicychat.domain.service.PersonaCardService;
 import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
 import com.github.enerccio.spicychat.domain.world.World;
@@ -19,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -28,6 +31,8 @@ public class PersonaGroupServiceImpl extends ExtendableServiceImpl<PersonaGroup,
 
     @Autowired
     private PersonaCardService personaCardService;
+    @Autowired
+    private GroupChatService groupChatService;
 
     @Override
     @CommonTx
@@ -195,11 +200,16 @@ public class PersonaGroupServiceImpl extends ExtendableServiceImpl<PersonaGroup,
         return cards;
     }
 
+    private List<GroupChat> chatsIn(List<PersonaGroup> groups) throws Exception {
+        Set<Long> ids = groups.stream().map(PersonaGroup::getId).collect(Collectors.toSet());
+        return groupChatService.findChats().stream().filter(chat -> chat.getGroup() != null && ids.contains(chat.getGroup().getId())).toList();
+    }
+
     @Override
     @CommonTxReadOnly
     public Content content(PersonaGroup group) throws Exception {
         List<PersonaGroup> subtree = subtree(group);
-        return new Content(subtree.size() - 1, personasIn(subtree).size());
+        return new Content(subtree.size() - 1, personasIn(subtree).size(), chatsIn(subtree).size());
     }
 
     @Override
@@ -220,6 +230,9 @@ public class PersonaGroupServiceImpl extends ExtendableServiceImpl<PersonaGroup,
             // she stays in the world she was in, or keeps counting its days
             personaCardService.move(card, parent, false);
         }
+        for (GroupChat chat : groupChatService.findIn(stored)) {
+            groupChatService.move(chat, parent);
+        }
         delete(stored, false);
     }
 
@@ -231,6 +244,9 @@ public class PersonaGroupServiceImpl extends ExtendableServiceImpl<PersonaGroup,
             return;
         }
         List<PersonaGroup> subtree = subtree(stored);
+        for (GroupChat chat : chatsIn(subtree)) {
+            groupChatService.deleteChat(chat);
+        }
         for (PersonaCard card : personasIn(subtree)) {
             personaCardService.deletePersona(card);
         }

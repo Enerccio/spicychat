@@ -6,6 +6,7 @@ import com.github.enerccio.llm.commons.domain.traits.CommonTx;
 import com.github.enerccio.spicychat.domain.model.UserProfile;
 import com.github.enerccio.spicychat.domain.repository.UserProfileRepository;
 import com.github.enerccio.spicychat.domain.service.Ages;
+import com.github.enerccio.spicychat.domain.service.GroupChatService;
 import com.github.enerccio.spicychat.domain.service.PrivateChatService;
 import com.github.enerccio.spicychat.domain.service.UserProfileService;
 import java.util.ArrayList;
@@ -22,6 +23,9 @@ public class UserProfileServiceImpl extends ExtendableServiceImpl<UserProfile, U
     @Autowired
     @Lazy
     private PrivateChatService privateChatService;
+    @Autowired
+    @Lazy
+    private GroupChatService groupChatService;
 
     @Override
     @CommonTx
@@ -78,6 +82,7 @@ public class UserProfileServiceImpl extends ExtendableServiceImpl<UserProfile, U
         if (others.isEmpty()) {
             throw new IllegalStateException("The last profile stays");
         }
+        groupChatService.deleteOf(stored);
         privateChatService.deleteOf(stored);
         delete(stored, false);
         if (stored.isPreferred()) {

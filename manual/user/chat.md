@@ -13,6 +13,8 @@ What is taken back is forgotten: the memories and summaries made of it go too, a
 The person button above the chat opens a panel with what you wrote about her, what she remembers with this profile, the summaries of this chat and its files. With more than one profile, the list above the chat opens
 the chat with another one.
 
+Several personas at once are a [group chat](group-chats.md). She knows here what was said there, and the other way round.
+
 ## Files
 
 - **Images** go with your words when her model can look at images. When it can't, they are refused with a message.

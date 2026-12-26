@@ -24,6 +24,8 @@ Memories carry the scope `profile:<uuid>` (`PrivateChatService.memoryScope`), so
 
 A first message is stored as a reply to an event of the kind `first-message`, so the model reads it as her own.
 
+Group chats are in [group-chats.md](group-chats.md), with what a persona knows from her other chats.
+
 ## Taking back
 
 `PrivateChatService.undo` and `rollBackTo` use the core's `SummarizerService.takeBack(joi, first)`: it deletes the message and all after it (softly), the summaries that reach into their time, and the
@@ -33,7 +35,8 @@ memories made in them. It throws an `IllegalStateException` while she answers. E
 
 `SpicyTabs` contributes them to the core's workspace, the dialog of a persona, and User Settings. `SpicyFeatures.hiddenTabs` hides the core's pages they replace.
 
-- `PersonasPart`: a `TabDock` with `BrowseView` and a `ChatView` per open chat. Its state has the layout, the open chats and the group.
+- `PersonasPart`: a `TabDock` with `BrowseView` and a `ChatView` or `GroupChatView` per open chat. Its state has the layout, the open chats and the group.
+- `TalkView`: what `ChatView` and `GroupChatView` have alike: the bubbles, the row to write in with its uploads, the panel.
 - `ChatView`: follows the conversation through `ChatService.Feed` from its attach to its detach, and draws the pieces of a reply every 100 ms.
 - `Picture`, `PictureField`: pictures are resources of the user (`PictureService`). An upload has no owner until the entity is saved and is swept after an hour without one.
 

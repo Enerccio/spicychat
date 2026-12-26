@@ -35,6 +35,7 @@ public class MoveDialog extends Dialog {
     private final PersonaGroup except;
     private final PersonaGroup current;
     private final boolean group;
+    private boolean chat;
     private final BiConsumer<PersonaGroup, Boolean> onMove;
 
     /**
@@ -49,6 +50,12 @@ public class MoveDialog extends Dialog {
         this.current = current;
         this.group = group;
         this.onMove = onMove;
+    }
+
+    /** A chat is moved: the days of the personas in it stay their own. */
+    public MoveDialog ofChat() {
+        chat = true;
+        return this;
     }
 
     public void create() throws Exception {
@@ -67,6 +74,7 @@ public class MoveDialog extends Dialog {
         place.setWidthFull();
         Checkbox worldTime = new Checkbox(loc.getValue(S_L.LABEL_TAKE_WORLD_TIME));
         worldTime.setHelperText(loc.getValue(group ? S_L.HELP_TAKE_WORLD_TIME_GROUP : S_L.HELP_TAKE_WORLD_TIME));
+        worldTime.setVisible(!chat);
         VerticalLayout content = new VerticalLayout(place, worldTime);
         content.setPadding(false);
         add(content);

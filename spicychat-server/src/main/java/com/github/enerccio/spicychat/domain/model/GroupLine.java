@@ -1,0 +1,185 @@
+package com.github.enerccio.spicychat.domain.model;
+
+import com.github.enerccio.joi.domain.model.impl.ChatMessage;
+import com.github.enerccio.llm.commons.domain.model.ExtendableEntity;
+import com.github.enerccio.llm.commons.domain.traits.CleanupReference;
+import com.github.enerccio.llm.commons.domain.traits.CleanupReference.Policy;
+import com.github.enerccio.llm.commons.domain.traits.ExtendedAttribute;
+import jakarta.persistence.*;
+import java.util.Date;
+import java.util.ArrayList;
+import java.util.List;
+
+/** One line of a group chat, in the order of the ids. */
+@Entity
+@Table(name = "group_lines")
+public class GroupLine extends ExtendableEntity {
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "chat_id", nullable = false)
+    @CleanupReference(Policy.OWNED_BY)
+    private GroupChat chat;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private GroupLineKind kind;
+
+    /** Whose line it is, or who came or left; null for the user. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "member_id")
+    @CleanupReference(Policy.WEAK)
+    private GroupMember member;
+
+    /** Her turn in the core that said it. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "message_id")
+    @CleanupReference(Policy.WEAK)
+    private ChatMessage message;
+
+    @Column(nullable = false)
+    private Date sentAt;
+
+    /** The name of who it is about, as it was then. */
+    @ExtendedAttribute
+    @Transient
+    private String name;
+
+    /** What was said, or why she left. */
+    @ExtendedAttribute
+    @Transient
+    private String text;
+
+    /** The uuids of the images the user sent. */
+    @ExtendedAttribute(inject = true, injectPrefix = "images")
+    @Transient
+    private List<String> images = new ArrayList<>();
+
+    /** The uuids of the other files the user sent, resources with their names. */
+    @ExtendedAttribute(inject = true, injectPrefix = "files")
+    @Transient
+    private List<String> files = new ArrayList<>();
+
+    /** The id of the last line she had been told when she said this. */
+    @ExtendedAttribute
+    @Transient
+    private Long heard;
+
+    /** Set on the lines of those who were there from the start: nobody is told of them. */
+    @ExtendedAttribute
+    @Transient
+    private Boolean start;
+
+    /** The uuid of the persona she would like to invite. */
+    @ExtendedAttribute
+    @Transient
+    private String invited;
+
+    /** What the user answered to an invitation, null while it is open. */
+    @ExtendedAttribute
+    @Transient
+    private Boolean accepted;
+
+    public GroupChat getChat() {
+        return chat;
+    }
+
+    public void setChat(GroupChat chat) {
+        this.chat = chat;
+    }
+
+    public GroupLineKind getKind() {
+        return kind;
+    }
+
+    public void setKind(GroupLineKind kind) {
+        this.kind = kind;
+    }
+
+    public GroupMember getMember() {
+        return member;
+    }
+
+    public void setMember(GroupMember member) {
+        this.member = member;
+    }
+
+    public ChatMessage getMessage() {
+        return message;
+    }
+
+    public void setMessage(ChatMessage message) {
+        this.message = message;
+    }
+
+    public Date getSentAt() {
+        return sentAt;
+    }
+
+    public void setSentAt(Date sentAt) {
+        this.sentAt = sentAt;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getText() {
+        return text;
+    }
+
+    public void setText(String text) {
+        this.text = text;
+    }
+
+    public List<String> getImages() {
+        return images;
+    }
+
+    public void setImages(List<String> images) {
+        this.images = images == null ? new ArrayList<>() : new ArrayList<>(images);
+    }
+
+    public List<String> getFiles() {
+        return files;
+    }
+
+    public void setFiles(List<String> files) {
+        this.files = files == null ? new ArrayList<>() : new ArrayList<>(files);
+    }
+
+    public Long getHeard() {
+        return heard;
+    }
+
+    public void setHeard(Long heard) {
+        this.heard = heard;
+    }
+
+    public Boolean getStart() {
+        return start;
+    }
+
+    public void setStart(Boolean start) {
+        this.start = start;
+    }
+
+    public String getInvited() {
+        return invited;
+    }
+
+    public void setInvited(String invited) {
+        this.invited = invited;
+    }
+
+    public Boolean getAccepted() {
+        return accepted;
+    }
+
+    public void setAccepted(Boolean accepted) {
+        this.accepted = accepted;
+    }
+}

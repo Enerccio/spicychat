@@ -45,6 +45,26 @@
     <bean class="com.github.enerccio.spicychat.domain.service.impl.PrivateChatServiceImpl">
         <property name="repository" ref="privateChatRepository" />
     </bean>
+    <!-- group chats: who is in them and what was said, who speaks next, what a persona is told and can do there -->
+    <bean id="groupChatRepository" class="com.github.enerccio.spicychat.domain.repository.impl.JpaGroupChatRepository">
+        <property name="entityManager" ref="em" />
+    </bean>
+    <bean id="groupMemberRepository" class="com.github.enerccio.spicychat.domain.repository.impl.JpaGroupMemberRepository">
+        <property name="entityManager" ref="em" />
+    </bean>
+    <bean id="groupLineRepository" class="com.github.enerccio.spicychat.domain.repository.impl.JpaGroupLineRepository">
+        <property name="entityManager" ref="em" />
+    </bean>
+    <bean class="com.github.enerccio.spicychat.domain.service.impl.GroupChatServiceImpl">
+        <property name="repository" ref="groupChatRepository" />
+    </bean>
+    <bean class="com.github.enerccio.spicychat.chat.GroupPrompts" />
+    <bean class="com.github.enerccio.spicychat.chat.GroupDirector" />
+    <bean class="com.github.enerccio.spicychat.chat.GroupTools" />
+    <bean class="com.github.enerccio.spicychat.chat.GroupTalkImpl" />
+    <!-- what a persona knows in one chat from her others -->
+    <bean class="com.github.enerccio.spicychat.chat.Elsewhere" />
+    <bean class="com.github.enerccio.spicychat.chat.ElsewhereStore" />
     <bean id="personaTemplateRepository" class="com.github.enerccio.spicychat.domain.repository.impl.JpaPersonaTemplateRepository">
         <property name="entityManager" ref="em" />
     </bean>

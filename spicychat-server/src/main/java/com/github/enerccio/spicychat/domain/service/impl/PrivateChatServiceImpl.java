@@ -16,6 +16,7 @@ import com.github.enerccio.llm.commons.domain.service.impl.ExtendableServiceImpl
 import com.github.enerccio.llm.commons.domain.traits.CommonTx;
 import com.github.enerccio.llm.commons.domain.traits.CommonTxReadOnly;
 import com.github.enerccio.spicychat.chat.CardTexts;
+import com.github.enerccio.spicychat.chat.Elsewhere;
 import com.github.enerccio.spicychat.defaults.SpicyPromptField;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.PrivateChat;
@@ -27,6 +28,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 
 public class PrivateChatServiceImpl extends ExtendableServiceImpl<PrivateChat, PrivateChatRepository> implements PrivateChatService {
 
@@ -44,6 +46,9 @@ public class PrivateChatServiceImpl extends ExtendableServiceImpl<PrivateChat, P
     private CardTexts cardTexts;
     @Autowired
     private SummarizerService summarizerService;
+    @Autowired
+    @Lazy
+    private Elsewhere elsewhere;
 
     @Override
     @CommonTx
@@ -128,10 +133,16 @@ public class PrivateChatServiceImpl extends ExtendableServiceImpl<PrivateChat, P
         return (int) after(message).stream().filter(other -> other.getType() != ChatMessageType.LOG).count();
     }
 
+    private List<ChatMessage> takeBack(Joi joi, ChatMessage first) throws Exception {
+        List<ChatMessage> gone = summarizerService.takeBack(joi, first);
+        elsewhere.forget(joi);
+        return gone;
+    }
+
     @Override
     public List<ChatMessage> rollBackTo(ChatMessage message) throws Exception {
         List<ChatMessage> after = after(message);
-        return after.isEmpty() ? List.of() : summarizerService.takeBack(message.getJoi(), after.getFirst());
+        return after.isEmpty() ? List.of() : takeBack(message.getJoi(), after.getFirst());
     }
 
     @Override
@@ -139,7 +150,7 @@ public class PrivateChatServiceImpl extends ExtendableServiceImpl<PrivateChat, P
         Conversation conversation = chat.getConversation();
         for (ChatMessage message : chatMessageService.findLatest(conversation.getJoi(), conversation, 100).reversed()) {
             if (message.getType() == ChatMessageType.USER) {
-                return summarizerService.takeBack(conversation.getJoi(), message);
+                return takeBack(conversation.getJoi(), message);
             }
         }
         return List.of();

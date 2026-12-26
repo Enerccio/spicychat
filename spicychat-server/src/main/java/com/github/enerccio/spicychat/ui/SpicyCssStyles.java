@@ -6,6 +6,7 @@ public final class SpicyCssStyles {
     public static final String TILES = "spicy-tiles";
     public static final String TILE = "spicy-tile";
     public static final String TILE_GROUP = "spicy-tile-group";
+    public static final String TILE_CHAT = "spicy-tile-chat";
     public static final String TILE_PERSONA = "spicy-tile-persona";
     public static final String TILE_PICTURE = "spicy-tile-picture";
     public static final String TILE_BODY = "spicy-tile-body";
@@ -28,6 +29,7 @@ public final class SpicyCssStyles {
     public static final String CHAT_VIEW = "spicy-chat-view";
     public static final String CHAT_HEAD = "spicy-chat-head";
     public static final String CHAT_HEAD_NAME = "spicy-chat-head-name";
+    public static final String CHAT_HEAD_PEOPLE = "spicy-chat-head-people";
     public static final String CHAT_BODY = "spicy-chat-body";
     public static final String CHAT_MAIN = "spicy-chat-main";
     public static final String CHAT_SIDE = "spicy-chat-side";
@@ -37,6 +39,10 @@ public final class SpicyCssStyles {
     public static final String TALK_HERS = "spicy-talk-hers";
     public static final String TALK_BUBBLE = "spicy-talk-bubble";
     public static final String TALK_ICON = "spicy-talk-icon";
+    public static final String TALK_NAME = "spicy-talk-name";
+    public static final String TALK_INVITATION = "spicy-talk-invitation";
+    public static final String GROUP_PERSON = "spicy-group-person";
+    public static final String GROUP_PERSON_GONE = "spicy-group-person-gone";
     public static final String TALK_FOOT = "spicy-talk-foot";
     public static final String TALK_FILES = "spicy-talk-files";
     public static final String TALK_FILE = "spicy-talk-file";

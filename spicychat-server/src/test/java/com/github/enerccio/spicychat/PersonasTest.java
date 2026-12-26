@@ -128,7 +128,7 @@ class PersonasTest extends PlatformTestBase {
     @Test
     void aDeletedGroupGivesItsContentUpOrTakesItAlong() throws Exception {
         PersonaCard mira = cards.create("Mira", inn);
-        assertThat(groups.content(world)).isEqualTo(new PersonaGroupService.Content(1, 1));
+        assertThat(groups.content(world)).isEqualTo(new PersonaGroupService.Content(1, 1, 0));
         groups.ungroup(inn);
         assertThat(cards.findIn(world)).extracting(PersonaCard::getId).containsExactly(mira.getId());
         groups.deleteWithContent(world);

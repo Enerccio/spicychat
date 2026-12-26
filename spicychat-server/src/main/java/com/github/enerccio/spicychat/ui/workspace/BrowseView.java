@@ -11,10 +11,13 @@ import com.github.enerccio.llm.commons.ui.dialogs.TextInputDialog;
 import com.github.enerccio.llm.commons.ui.widgets.LazyContextMenu;
 import com.github.enerccio.llm.commons.ui.widgets.ScrollPanel;
 import com.github.enerccio.llm.commons.utils.UIUtils;
+import com.github.enerccio.spicychat.domain.model.GroupChat;
+import com.github.enerccio.spicychat.domain.model.GroupMember;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.PersonaDraft;
 import com.github.enerccio.spicychat.domain.model.PersonaGroup;
 import com.github.enerccio.spicychat.domain.model.UserProfile;
+import com.github.enerccio.spicychat.domain.service.GroupChatService;
 import com.github.enerccio.spicychat.domain.service.PersonaCardService;
 import com.github.enerccio.spicychat.domain.service.PersonaDraftService;
 import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
@@ -23,6 +26,7 @@ import com.github.enerccio.spicychat.domain.service.UserProfileService;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
 import com.github.enerccio.spicychat.ui.dialogs.GroupActions;
+import com.github.enerccio.spicychat.ui.dialogs.GroupChatDialog;
 import com.github.enerccio.spicychat.ui.dialogs.GroupDialog;
 import com.github.enerccio.spicychat.ui.dialogs.PersonaWizardDialog;
 import com.github.enerccio.spicychat.ui.widgets.Picture;
@@ -42,6 +46,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Configurable;
@@ -64,6 +69,8 @@ public class BrowseView extends VerticalLayout {
     @Autowired
     private PrivateChatService privateChatService;
     @Autowired
+    private GroupChatService groupChatService;
+    @Autowired
     private UserProfileService userProfileService;
     @Autowired
     private PersonaDraftService personaDraftService;
@@ -74,6 +81,9 @@ public class BrowseView extends VerticalLayout {
     private final BiConsumer<PersonaCard, UserProfile> onOpen;
     /** Told when the user goes to another group. */
     private final Runnable onGo;
+    private final Consumer<GroupChat> onOpenGroup;
+    /** Told of a group chat that was deleted here. */
+    private final Consumer<GroupChat> onDeletedGroup;
     private final GroupActions actions = new GroupActions();
     private final Div path = new Div();
     private final TextField search = new TextField();
@@ -83,8 +93,11 @@ public class BrowseView extends VerticalLayout {
     /** The group that is shown, null for the top. */
     private PersonaGroup here;
     private Map<Long, Long> unread = Map.of();
+    private Map<Long, Long> unreadGroups = Map.of();
 
-    public BrowseView(BiConsumer<PersonaCard, UserProfile> onOpen, Runnable onGo) {
+    public BrowseView(BiConsumer<PersonaCard, UserProfile> onOpen, Consumer<GroupChat> onOpenGroup, Consumer<GroupChat> onDeletedGroup, Runnable onGo) {
+        this.onOpenGroup = onOpenGroup;
+        this.onDeletedGroup = onDeletedGroup;
         this.onOpen = onOpen;
         this.onGo = onGo;
         setSizeFull();
@@ -100,7 +113,8 @@ public class BrowseView extends VerticalLayout {
         Button wizard = new Button(loc.getValue(S_L.LABEL_PERSONA_WIZARD), Solid.WAND_MAGIC_SPARKLES.create(), e -> startWizard(null));
         wizard.setThemeName("primary");
         draftButton = new Button(loc.getValue(S_L.LABEL_CONTINUE_DRAFT), Solid.PEN.create(), e -> continueDraft());
-        Div header = new Div(path, search, draftButton, group, persona, wizard);
+        Button groupChat = new Button(loc.getValue(S_L.LABEL_NEW_GROUP_CHAT), Solid.COMMENTS.create(), e -> newGroupChat());
+        Div header = new Div(path, search, draftButton, group, groupChat, persona, wizard);
         header.addClassName(SpicyCssStyles.BROWSE_HEADER);
         empty.addClassName(CssStyles.HINT_TEXT);
         tiles.addClassName(SpicyCssStyles.TILES);
@@ -115,6 +129,7 @@ public class BrowseView extends VerticalLayout {
         here = chain.isEmpty() ? null : chain.getFirst();
         drawPath(chain.reversed());
         unread = privateChatService.countUnread();
+        unreadGroups = groupChatService.countUnread();
         draftButton.setVisible(!personaDraftService.findAllIdsForUser().isEmpty());
         tiles.removeAll();
         String wanted = StringUtils.strip(search.getValue()).toLowerCase(Locale.ROOT);
@@ -123,6 +138,9 @@ public class BrowseView extends VerticalLayout {
             for (PersonaGroup group : personaGroupService.findChildren(here)) {
                 tiles.add(groupTile(group));
             }
+            for (GroupChat chat : groupChatService.findIn(here)) {
+                tiles.add(chatTile(chat));
+            }
             for (PersonaCard card : personaCardService.findIn(here)) {
                 tiles.add(personaTile(card));
             }
@@ -130,6 +148,11 @@ public class BrowseView extends VerticalLayout {
             for (Map.Entry<PersonaGroup, String> group : personaGroupService.paths(null).entrySet()) {
                 if (group.getKey().getName().toLowerCase(Locale.ROOT).contains(wanted)) {
                     tiles.add(groupTile(group.getKey()));
+                }
+            }
+            for (GroupChat chat : groupChatService.findChats()) {
+                if (chat.getName().toLowerCase(Locale.ROOT).contains(wanted) || people(chat).toLowerCase(Locale.ROOT).contains(wanted)) {
+                    tiles.add(chatTile(chat));
                 }
             }
             for (PersonaCard card : personas) {
@@ -186,12 +209,17 @@ public class BrowseView extends VerticalLayout {
 
     private Component groupTile(PersonaGroup group) throws Exception {
         PersonaGroupService.Content content = personaGroupService.content(group);
-        Span meta = new Span(String.format(loc.getValue(S_L.MSG_GROUP_COUNT), content.personas(), content.groups()));
+        Span meta = new Span(String.format(loc.getValue(S_L.MSG_GROUP_COUNT), content.personas(), content.chats(), content.groups()));
         meta.addClassName(SpicyCssStyles.TILE_META);
         long waiting = 0;
         for (PersonaCard card : personaCardService.findPersonas()) {
             if (card.getGroup() != null && personaGroupService.chain(card.getGroup()).stream().anyMatch(above -> above.getId().equals(group.getId()))) {
                 waiting += unread.getOrDefault(card.getJoi().getId(), 0L);
+            }
+        }
+        for (GroupChat chat : groupChatService.findChats()) {
+            if (personaGroupService.chain(chat.getGroup()).stream().anyMatch(above -> above.getId().equals(group.getId()))) {
+                waiting += unreadGroups.getOrDefault(chat.getId(), 0L);
             }
         }
         Div tile = tile(SpicyCssStyles.TILE_GROUP, group.getPicture(), group.getName(), waiting, meta, () -> go(group));
@@ -200,6 +228,46 @@ public class BrowseView extends VerticalLayout {
                 button(Solid.TRASH.create(), L.LABEL_DELETE, () -> actions.delete(group, this::refreshQuietly)));
         orderMenu(tile, by -> personaGroupService.shift(group, by), List.of());
         return tile;
+    }
+
+    /** The names of those who are in the chat. */
+    private String people(GroupChat chat) throws Exception {
+        List<String> names = new ArrayList<>();
+        for (GroupMember member : groupChatService.present(chat)) {
+            names.add(groupChatService.name(member));
+        }
+        return String.join(", ", names);
+    }
+
+    private Component chatTile(GroupChat chat) throws Exception {
+        Span people = new Span(StringUtils.abbreviate(people(chat), BIO));
+        people.addClassName(SpicyCssStyles.TILE_META);
+        Div tile = tile(SpicyCssStyles.TILE_CHAT, chat.getPicture(), chat.getName(), unreadGroups.getOrDefault(chat.getId(), 0L), people, () -> onOpenGroup.accept(chat));
+        buttons(tile).add(button(Solid.PEN.create(), L.LABEL_EDIT, () -> edit(chat, _ -> refreshQuietly())), button(Solid.FOLDER_TREE.create(), L.LABEL_MOVE, () -> actions.move(chat, this::refreshQuietly)),
+                button(Solid.TRASH.create(), L.LABEL_DELETE, () -> actions.delete(chat, () -> {
+                    onDeletedGroup.accept(chat);
+                    refreshQuietly();
+                })));
+        return tile;
+    }
+
+    private void newGroupChat() {
+        GroupChat chat = new GroupChat();
+        chat.setGroup(here);
+        edit(chat, stored -> {
+            refreshQuietly();
+            onOpenGroup.accept(stored);
+        });
+    }
+
+    private void edit(GroupChat chat, Consumer<GroupChat> done) {
+        try {
+            GroupChatDialog dialog = new GroupChatDialog(chat, done);
+            dialog.create();
+            dialog.open();
+        } catch (Exception e) {
+            UIUtils.internalServerError(loc, e);
+        }
     }
 
     private Component personaTile(PersonaCard card) throws Exception {
@@ -380,7 +448,7 @@ public class BrowseView extends VerticalLayout {
     }
 
     /** Searches as the user does, for tests. */
-    void searchForTest(String text) {
+    public void searchForTest(String text) {
         search.setValue(text);
         refreshQuietly();
     }

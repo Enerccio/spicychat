@@ -27,6 +27,15 @@ public class SpicyChatTemplateData extends ChatTemplateData {
     @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_LORE)
     private String lore;
 
+    @SpicyTemplateDescription(loc = S_L.DESC_GROUP_CHAT)
+    private String groupChat;
+
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_COMPANY)
+    private String company;
+
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_ELSEWHERE)
+    private String elsewhere;
+
     public String getAbout() {
         return about;
     }
@@ -81,5 +90,29 @@ public class SpicyChatTemplateData extends ChatTemplateData {
 
     public void setLore(String lore) {
         this.lore = lore;
+    }
+
+    public String getGroupChat() {
+        return groupChat;
+    }
+
+    public void setGroupChat(String groupChat) {
+        this.groupChat = groupChat;
+    }
+
+    public String getCompany() {
+        return company;
+    }
+
+    public void setCompany(String company) {
+        this.company = company;
+    }
+
+    public String getElsewhere() {
+        return elsewhere;
+    }
+
+    public void setElsewhere(String elsewhere) {
+        this.elsewhere = elsewhere;
     }
 }

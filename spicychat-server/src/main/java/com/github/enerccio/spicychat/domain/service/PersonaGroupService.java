@@ -12,9 +12,9 @@ import java.util.Map;
 public interface PersonaGroupService extends ExtendableService<PersonaGroup, PersonaGroupRepository> {
 
     /** What is in a group and in the groups below it. */
-    record Content(int groups, int personas) {
+    record Content(int groups, int personas, int chats) {
         public boolean isEmpty() {
-            return groups == 0 && personas == 0;
+            return groups == 0 && personas == 0 && chats == 0;
         }
     }
 

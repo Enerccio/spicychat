@@ -16,6 +16,11 @@ import com.github.enerccio.joi.domain.service.JoiService;
 import com.github.enerccio.llm.commons.test.PlatformTestBase;
 import com.github.enerccio.llm.commons.test.llm.MockLLMResponse;
 import com.github.enerccio.llm.commons.utils.UIUtils;
+import com.github.enerccio.spicychat.chat.GroupDirector;
+import com.github.enerccio.spicychat.chat.GroupTalk;
+import com.github.enerccio.spicychat.domain.model.GroupChat;
+import com.github.enerccio.spicychat.domain.model.GroupLine;
+import com.github.enerccio.spicychat.domain.model.GroupLineKind;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.PersonaGroup;
 import com.github.enerccio.spicychat.domain.model.PrivateChat;
@@ -27,6 +32,8 @@ import com.github.enerccio.spicychat.domain.service.PrivateChatService;
 import com.github.enerccio.spicychat.domain.service.UserProfileService;
 import com.github.enerccio.spicychat.domain.world.GroupField;
 import com.github.enerccio.spicychat.ui.chat.ChatView;
+import com.github.enerccio.spicychat.ui.chat.GroupChatView;
+import com.github.enerccio.spicychat.ui.dialogs.GroupChatDialog;
 import com.github.enerccio.spicychat.ui.dialogs.GroupDialog;
 import com.github.enerccio.spicychat.ui.dialogs.PersonaCardPart;
 import com.github.enerccio.spicychat.ui.settings.ProfilesPanel;
@@ -51,12 +58,17 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.random.RandomGenerator;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** The pages of the personas: the grid, the editors, and the chats beside each other. */
 class PagesTest extends PlatformTestBase {
 
+    @Autowired
+    private GroupTalk groupTalk;
+    @Autowired
+    private GroupDirector groupDirector;
     @Autowired
     private PersonaGroupService groups;
     @Autowired
@@ -117,6 +129,7 @@ class PagesTest extends PlatformTestBase {
         ui.removeAll();
         UI.setCurrent(null);
         ui = null;
+        groupDirector.setRandom(RandomGenerator.getDefault());
         ((Logger) LoggerFactory.getLogger(UIUtils.class)).detachAppender(failures);
         assertThat(failures.list.stream().map(event -> ThrowableProxyUtil.asString(event.getThrowableProxy())).toList()).as("failures shown to the user").isEmpty();
     }
@@ -427,5 +440,65 @@ class PagesTest extends PlatformTestBase {
         open(part, mira, null);
         part.refresh();
         assertThat(html(part)).doesNotContain("spicy-tile-unread");
+    }
+
+    private GroupChatView openGroup(PersonasPart part, GroupChat chat) {
+        part.openGroupChat(chat);
+        part.getGroupChats().stream().filter(view -> !view.isAttached()).forEach(ui::add);
+        return part.getGroupChats().getLast();
+    }
+
+    @Test
+    void aGroupChatIsMadeTalkedInAndTakenBack() throws Exception {
+        keepDownloads();
+        PersonaCard mira = persona("Mira", null);
+        PersonaCard bram = persona("Bram", null);
+        PersonaCard lena = persona("Lena", null);
+        GroupChat[] made = new GroupChat[1];
+        GroupChatDialog dialog = new GroupChatDialog(new GroupChat(), chat -> made[0] = chat);
+        dialog.create();
+        dialog.saveForTest();
+        dialog.getNameField().setValue("The table");
+        dialog.saveForTest();
+        assertThat(made[0]).as("it needs a persona").isNull();
+        dialog.getPeople().setValue(java.util.Set.of(dialog.getPeople().getListDataView().getItems().filter(card -> card.getId().equals(mira.getId())).findFirst().orElseThrow(),
+                dialog.getPeople().getListDataView().getItems().filter(card -> card.getId().equals(bram.getId())).findFirst().orElseThrow()));
+        dialog.saveForTest();
+        PersonasPart part = part();
+        assertThat(html(part)).containsAnyOf("Mira, Bram", "Bram, Mira").contains("The table");
+        part.getBrowse().searchForTest("bram");
+        assertThat(html(part)).contains("The table").doesNotContain("Lena");
+        part.getBrowse().searchForTest("");
+
+        GroupChatView view = openGroup(part, made[0]);
+        // the draw takes the first who can, never nobody
+        groupDirector.setRandom(() -> 0L);
+        File list = pictures.newUploadFile();
+        Files.writeString(list.toPath(), "eggs");
+        view.attachForTest("list.txt", "text/plain", list);
+        llm.enqueue(MockLLMResponse.text("Lena should come. Bram, you?").andToolCall("invite", "{\"name\":\"Lena\"}"),
+                MockLLMResponse.text("I'm off.").andToolCall("leave_chat", "{\"reason\":\"tired\"}"), MockLLMResponse.text("").andToolCall("stay_silent", "{}"));
+        view.sendForTest("Mira, good evening");
+        until(() -> view.getShown().size() >= 8 && !groupTalk.busy(made[0]));
+        until(() -> !view.isSpeaking());
+        assertThat(text(view)).contains("Mira, good evening", "list.txt", "Lena should come.", "Mira would like to let Lena in.", "I'm off.", "Bram left: tired", "Mira says nothing");
+        view.toggleSideForTest();
+        assertThat(text(view)).contains("spicy-group-person-gone", "Let someone in");
+        assertThat(view.getMessageField().getValue()).isEmpty();
+
+        GroupLine invitation = view.getShown().stream().filter(line -> line.getKind() == GroupLineKind.INVITATION).findFirst().orElseThrow();
+        groupTalk.answer(invitation, true);
+        assertThat(text(view)).contains("Lena joined");
+        assertThat(html(part)).as("the card").containsAnyOf("Mira, Lena", "Lena, Mira");
+        view.undoForTest();
+        assertThat(view.getMessageField().getValue()).isEqualTo("Mira, good evening");
+        assertThat(view.getShown()).hasSize(2);
+        assertThat(text(view)).doesNotContain("good evening</", "Lena joined");
+
+        // what is open is there at the next visit
+        var state = part.storeState();
+        PersonasPart next = part();
+        next.restoreState(state);
+        assertThat(next.getGroupChats()).singleElement().satisfies(open -> assertThat(open.getChat().getId()).isEqualTo(made[0].getId()));
     }
 }

@@ -74,7 +74,8 @@
     container-type: inline-size;
 }
 
-.spicy-tile-group .spicy-tile-picture {
+.spicy-tile-group .spicy-tile-picture,
+.spicy-tile-chat .spicy-tile-picture {
     aspect-ratio: 16 / 10;
 }
 
@@ -359,6 +360,59 @@
     .spicy-talk-typing > vaadin-details-summary {
         animation: none;
     }
+}
+
+/* --- group chats --- */
+
+.spicy-chat-head-people {
+    display: flex;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.spicy-chat-head-people .spicy-talk-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-left: -0.4rem;
+    border: 2px solid var(--lumo-base-color);
+}
+
+.spicy-chat-head-people .spicy-picture {
+    width: 100%;
+    height: 100%;
+}
+
+.spicy-talk-name {
+    display: block;
+    color: var(--lumo-primary-text-color);
+    font-size: var(--lumo-font-size-s);
+    font-weight: 600;
+}
+
+.spicy-talk-invitation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lumo-space-s);
+}
+
+.spicy-group-person {
+    display: flex;
+    align-items: center;
+    gap: var(--lumo-space-s);
+    padding-top: var(--lumo-space-s);
+}
+
+.spicy-group-person > span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.spicy-group-person-gone > .spicy-talk-icon,
+.spicy-group-person-gone > span {
+    opacity: 0.55;
 }
 
 /* --- the persona wizard --- */

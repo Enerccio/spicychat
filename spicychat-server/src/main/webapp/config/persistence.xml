@@ -47,6 +47,9 @@
         <class>com.github.enerccio.spicychat.domain.model.PrivateChat</class>
         <class>com.github.enerccio.spicychat.domain.model.PersonaTemplate</class>
         <class>com.github.enerccio.spicychat.domain.model.PersonaDraft</class>
+        <class>com.github.enerccio.spicychat.domain.model.GroupChat</class>
+        <class>com.github.enerccio.spicychat.domain.model.GroupMember</class>
+        <class>com.github.enerccio.spicychat.domain.model.GroupLine</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
         <properties>

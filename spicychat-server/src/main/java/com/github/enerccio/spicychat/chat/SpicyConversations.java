@@ -6,9 +6,13 @@ import com.github.enerccio.joi.domain.model.impl.Joi;
 import com.github.enerccio.joi.domain.service.BodyService;
 import com.github.enerccio.joi.domain.service.PersonaService;
 import com.github.enerccio.joi.domain.templates.ChatTemplateData;
+import com.github.enerccio.llm.commons.domain.model.impl.AI;
+import com.github.enerccio.llm.commons.domain.service.AIService;
+import com.github.enerccio.spicychat.domain.model.GroupMember;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.PrivateChat;
 import com.github.enerccio.spicychat.domain.model.UserProfile;
+import com.github.enerccio.spicychat.domain.service.GroupChatService;
 import com.github.enerccio.spicychat.domain.service.PersonaCardService;
 import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
 import com.github.enerccio.spicychat.domain.service.PrivateChatService;
@@ -38,10 +42,22 @@ public class SpicyConversations implements ConversationContext {
     private PersonaService personaService;
     @Autowired
     private CardTexts cardTexts;
+    @Autowired
+    private GroupChatService groupChatService;
+    @Autowired
+    private GroupPrompts groupPrompts;
+    @Autowired
+    private AIService aiService;
+    @Autowired
+    private Elsewhere elsewhere;
 
     private UserProfile profileOf(Conversation conversation) throws Exception {
         PrivateChat chat = privateChatService.of(conversation);
-        return chat == null ? null : chat.getProfile();
+        if (chat != null) {
+            return chat.getProfile();
+        }
+        GroupMember member = groupChatService.of(conversation);
+        return member == null ? null : member.getChat().getProfile();
     }
 
     @Override
@@ -72,7 +88,25 @@ public class SpicyConversations implements ConversationContext {
 
     @Override
     public boolean body(Joi joi, Conversation conversation) throws Exception {
-        return bodyService.active(joi) != null;
+        // a group chat is only written: her looks are told instead
+        return !group(conversation) && bodyService.active(joi) != null;
+    }
+
+    private static boolean group(Conversation conversation) {
+        return conversation != null && GroupChatService.KIND.equals(conversation.getKind());
+    }
+
+    @Override
+    public AI chatModel(Joi joi, Conversation conversation) throws Exception {
+        GroupMember member = groupChatService.of(conversation);
+        Long model = member == null ? null : member.getChat().getModel();
+        // one that is gone: each has their own again
+        return model == null ? null : aiService.findAllForUser().stream().filter(ai -> model.equals(ai.getId())).findFirst().orElse(null);
+    }
+
+    @Override
+    public boolean namesSpeakers(Joi joi, Conversation conversation) {
+        return group(conversation);
     }
 
     @Override
@@ -89,7 +123,8 @@ public class SpicyConversations implements ConversationContext {
     @Override
     public ChatTemplateData templateData(Joi joi, Conversation conversation) throws Exception {
         PersonaCard card = personaCardService.of(joi);
-        World world = personaGroupService.world(card.getGroup());
+        GroupMember member = groupChatService.of(conversation);
+        World world = personaGroupService.world(member == null ? card.getGroup() : groupPrompts.worldOf(member, card));
         String user = userName(joi, conversation);
         if (user == null) {
             user = personaService.userName();
@@ -103,6 +138,9 @@ public class SpicyConversations implements ConversationContext {
         data.setExamples(cardTexts.render(card.getExamples(), joi, user));
         data.setWorld(cardTexts.render(world.text(), joi, user));
         data.setLore(cardTexts.render(world.loreText(), joi, user));
+        data.setGroupChat(member == null ? null : member.getChat().getName());
+        data.setCompany(member == null ? null : groupPrompts.company(member));
+        data.setElsewhere(elsewhere.of(joi, conversation));
         return data;
     }
 

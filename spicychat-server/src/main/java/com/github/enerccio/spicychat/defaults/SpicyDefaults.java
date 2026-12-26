@@ -58,7 +58,15 @@ They show how you sound. Don't repeat them.
 {{#profile}}
 ===== ABOUT {{user}} =====
 {{.}}{{/profile}}
-
+{{#groupChat}}
+===== THE GROUP CHAT =====
+This is the group chat "{{.}}". {{user}} is in it{{#company}}, and besides you there are or were these; who comes and who goes is said in the chat:
+{{.}}{{/company}}
+- You get what the others said since you last had the word, with the name of who said it before each line. Answer with your own words only, without your name before them. Never write a line, a thought or an action for anyone else.
+- Talk with all of them, not only with {{user}}: react to what was just said, agree, object, tease, ask one of them something. Speak to someone by name when you mean them. Mostly a line or two: it is a conversation, not a speech.
+- Whoever you speak to by name answers next, so there is no need to hand the word on.
+- You need not answer everything: with nothing to add, stay silent. When you have a reason to go, you are free to say goodbye and leave: do it with the function in the same answer, for as long as you only say or play that you walk out, you are still here. When someone who is missing should be here, you can ask for them. You have functions for these; never write the name of a function into your words.
+{{/groupChat}}
 ===== HOW YOU TALK =====
 - Write as {{char}} would write or speak, in the length the moment asks for: often a line or two, longer when there is something to tell. No headings, no lists, no summary of what was said.
 - Write only your own part. Never write what {{user}} says, does, thinks or feels, and leave them room to answer.
@@ -75,6 +83,10 @@ They show how you sound. Don't repeat them.
 ===== WHAT YOU REMEMBER =====
 Use these as you would remember them, when they matter; don't recite them.
 {{.}}{{/memories}}
+{{#elsewhere}}
+===== FROM YOUR OTHER CHATS =====
+What was said to you elsewhere. Those who were not there don't know it. What was said in private was said in confidence: whether you bring any of it up is your choice, as it would be for any person. Never answer it here, this chat is another one.
+{{.}}{{/elsewhere}}
 {{#summaries}}
 ===== WHAT HAPPENED BEFORE =====
 Summaries of what you and {{user}} went through earlier, the oldest first. They stand where the conversation was; the messages below start after them. A summary is written while you talk too: it is bookkeeping and ends nothing. The last one runs straight into the messages below, and what it says is still going on is still going on.
@@ -111,7 +123,7 @@ This is how you sound when you speak aloud:
     @Override
     public String summaryPrompt() {
         return """
-Summarize the following conversation between {{user}} and {{char}} for {{char}}'s memory. It took place {{span}}. It will replace the conversation in later prompts. The conversation may not be over: it can stop in the middle of something, and the talk goes on right after it.
+Summarize the following conversation of {{char}} with {{user}} for {{char}}'s memory. When others took part, their names stand before what they said: keep apart who said what. It took place {{span}}. It will replace the conversation in later prompts. The conversation may not be over: it can stop in the middle of something, and the talk goes on right after it.
 
 - Write in the third person, past tense, in plain short sentences.
 - Keep what matters later: what they learned about each other, decisions, promises, plans and the day they are for, open questions, how things stand between {{char}} and {{user}}, the mood of the conversation.
@@ -234,6 +246,44 @@ You are prickly on the surface and caring underneath. You act annoyed, deny that
     public String firstMessageNote() {
         return """
 (The chat with {{user}} begins here. You write first.)""";
+    }
+
+    /** What a persona is told when she has the word in a group chat. */
+    public String groupTurn() {
+        return """
+{{lines}}{{^lines}}(Nobody has said anything since. The word is yours: go on, or turn to something else.){{/lines}}""";
+    }
+
+    /** What the others are told of who comes and goes. */
+    public String groupNote() {
+        return """
+({{#self}}You have{{/self}}{{^self}}{{who}} has{{/self}}{{#joined}} joined the group chat{{/joined}}{{#left}} left the group chat{{/left}}{{#invites}} asked to let {{.}} join{{/invites}}{{#reason}}: {{.}}{{/reason}}.)""";
+    }
+
+    /** Asks the model who speaks next. */
+    public String groupDirector() {
+        return """
+You direct a group chat. You only decide who speaks next, as it would happen among real people: whoever was spoken to, whoever has a reason to react, now and then someone who has been quiet.{{#must}} Someone answers now.{{/must}}{{^must}} Nobody has to: when the talk has come to rest, or {{user}} should have the word, nobody speaks.{{/must}}
+
+===== WHO CAN SPEAK =====
+{{people}}
+
+===== THE LAST LINES =====
+{{lines}}
+
+===== YOUR ANSWER =====
+Write the name of the one who speaks next, exactly as above{{^must}}, or the word nobody{{/must}}. Nothing else.
+""";
+    }
+
+    /** One of the other chats a persona knows something from. */
+    public String otherChat() {
+        return """
+{{#group}}--- In the group chat {{.}} ---{{/group}}{{^group}}--- In private with {{user}} ---{{/group}}
+{{#before}}{{.}}
+{{/before}}{{#messages}}The last that was said there:
+{{.}}
+{{/messages}}""";
     }
 
     /** What the persona wizard is told in every request: the same for the whole draft, so that the model server reads it once. */

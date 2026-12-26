@@ -788,3 +788,75 @@ CREATE INDEX ix_persona_drafts_user ON persona_drafts (userId, is_deleted);
 CREATE INDEX ix_persona_cards_joi ON persona_cards (joi_id, is_deleted);
 CREATE INDEX ix_private_chats_conversation ON private_chats (conversation_id, is_deleted);
 CREATE INDEX ix_private_chats_profile ON private_chats (profile_id, is_deleted);
+
+-- group chats: the chat, who is or was in it, and its lines
+
+CREATE TABLE group_chats
+(
+    id              bigint      not null primary key,
+    creation        timestamp,
+    is_deleted      boolean     not null,
+    modification    timestamp,
+    uuid            varchar(36) not null unique,
+    extendedContent blob,
+    _fulltext       clob,
+    userId          bigint,
+    name            varchar(255) not null,
+    profile_id      bigint      not null REFERENCES user_profiles (id),
+    group_id        bigint               REFERENCES persona_groups (id),
+    readAt          timestamp   not null
+);
+CREATE TABLE group_chats_SEQ
+(
+    next_val bigint
+);
+INSERT INTO group_chats_SEQ (next_val) VALUES (1);
+CREATE INDEX ix_group_chats_user ON group_chats (userId, is_deleted);
+
+CREATE TABLE group_members
+(
+    id              bigint      not null primary key,
+    creation        timestamp,
+    is_deleted      boolean     not null,
+    modification    timestamp,
+    uuid            varchar(36) not null unique,
+    extendedContent blob,
+    _fulltext       clob,
+    userId          bigint,
+    chat_id         bigint      not null REFERENCES group_chats (id),
+    conversation_id bigint      not null REFERENCES conversations (id),
+    present         boolean     not null
+);
+CREATE TABLE group_members_SEQ
+(
+    next_val bigint
+);
+INSERT INTO group_members_SEQ (next_val) VALUES (1);
+CREATE INDEX ix_group_members_user ON group_members (userId, is_deleted);
+
+CREATE TABLE group_lines
+(
+    id              bigint      not null primary key,
+    creation        timestamp,
+    is_deleted      boolean     not null,
+    modification    timestamp,
+    uuid            varchar(36) not null unique,
+    extendedContent blob,
+    _fulltext       clob,
+    userId          bigint,
+    chat_id         bigint      not null REFERENCES group_chats (id),
+    kind            varchar(16) not null,
+    member_id       bigint               REFERENCES group_members (id),
+    message_id      bigint               REFERENCES chat_messages (id),
+    sentAt          timestamp   not null
+);
+CREATE TABLE group_lines_SEQ
+(
+    next_val bigint
+);
+INSERT INTO group_lines_SEQ (next_val) VALUES (1);
+CREATE INDEX ix_group_lines_user ON group_lines (userId, is_deleted);
+CREATE INDEX ix_group_members_chat ON group_members (chat_id, is_deleted);
+CREATE INDEX ix_group_members_conversation ON group_members (conversation_id, is_deleted);
+CREATE INDEX ix_group_lines_chat ON group_lines (chat_id, is_deleted, id);
+CREATE INDEX ix_group_lines_member ON group_lines (member_id, is_deleted, id);

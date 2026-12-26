@@ -139,31 +139,34 @@ the binding does not change afterwards.
 
 ### 4.4 Group chats
 
-`GroupChat` (name, picture, profile, optional group whose setting it takes) with `Member` (persona, joined, left, how) and `GroupLine` (author, text, images, time).
-`GroupLine` is the one transcript the user sees.
+`GroupChat` (name, picture, profile, optional group, who chooses the speaker, the limit of lines, its model) with `GroupMember` (persona, present or not) and `GroupLine` (kind, who, text, images, files, time).
+`GroupLine` is the one transcript the user sees. Who is there follows from its lines, so taking lines back also undoes a leaving.
 
 Each member has her own core conversation derived from it. An exchange there is "what the others said since I last looked" as the input and her line as the response,
-which is the shape the core already stores. So summaries, memories and the prompt work per persona without a second engine. Editing or deleting a line renders the
-inputs that hold it again.
+which is the shape the core already stores. So summaries, memories and the prompt work per persona without a second engine.
+
+The world of a member is her own group's when it lies inside the chat's group, else the chat's group. A chat without a group leaves each in her own world.
 
 **Who speaks.** A `GroupDirector` decides after each line:
 
-1. someone addressed by name comes first;
-2. otherwise the last speaker may have handed over with the function `pass_to(name)`, whose result needs no further round;
-3. otherwise code draws one, or nobody, by talkativeness and how long each has been silent. On a tie the persona whose cache is live goes first;
+1. whoever is addressed by name comes first (being only mentioned is not enough); several in one line of the user answer in turn;
+2. the last speaker may have handed over with the function `pass_to(name)`;
+3. otherwise code draws one, or nobody, by talkativeness and how long each has been silent. Somebody always answers the user;
 4. limits stop endless talk: at most N lines between two of the user (default 4), and no persona twice in a row unless addressed.
 
-A persona may write several messages in one turn, as people do, which also saves changes of the cache session (4.12).
+**AI director, a setting of each group chat** (*Who speaks next*: rules, the default, or the model). It takes the place of step 3: a short request to the model of the chat with
+the names, one line about each, and the last lines, answered with a name or nobody. An unusable answer falls back to the rules. It has a cache session of its own.
 
-**AI director, a setting of each group chat** (*Who speaks next*: rules, the default, or AI director). It takes the place of steps 2 and 3: a short structured request to the same model with
-the names, one line about each, and the last lines, answered with a name or nobody. An unusable answer falls back to the rules. It has a cache session of its own, so on the local model it costs a
-change of session before a line. Phase 4 compares both on the real server, in time and in how natural the talk is, before the default is settled.
+Compared on 2026-12-26 with Gemma 4 31B (4.12) in the same scenes: both read naturally, since most lines address someone, which step 1 settles. The model needs 1.4 to 4.4 s more for each line it is asked about. So
+**the rules are the default**.
 
-The user can press *Let them talk*, pick who speaks, or write at any time, which stops the round after the current line.
+The user can press *Let them talk*, pick who speaks, stop the round, or write at any time: whoever speaks ends her line, and a new round begins.
 
 **Acting like people.** Functions offered in every group turn: `stay_silent`, `leave_chat(reason)`, `invite(name)` (asks the user). A persona may leave when the
-conversation gives her a reason. The user can remove and invite her. Joining and leaving are notes in the transcript, and every member is told. She sees nothing said
+conversation gives her a reason. The user can send her out and let her in. Joining and leaving are notes in the transcript, and every member is told. She sees nothing said
 before she joined or after she left, and keeps her memories of the rest.
+
+Gemma 4 often writes a call after its words as text instead of making it. The core reads the forms it uses (`WrittenCalls`), makes the call and keeps the text from the user.
 
 ### 4.5 What a persona's prompt contains
 
@@ -171,13 +174,13 @@ In this order, the most stable first, because the model server reuses a prompt o
 
 1. functions (the same in every turn of a chat kind);
 2. system prompt: definition, history, world from her groups, the user's profile, important memories;
-3. **other chats, a separate block:** in a group chat, her private chat with this profile (summaries, then the newest messages); in the private chat, summaries of her group chats;
+3. **other chats, a separate block:** in a group chat, her private chat with this profile (summaries, then the newest messages); in the private chat, the same of her group chats;
 4. summaries of this conversation;
 5. the messages no summary covers;
 6. what is new: stamp, recalled memories, body state, the words.
 
-Block 3 is cut to a share of the context (default 20 %). It is taken as a snapshot and renewed only when this conversation is summarized or after a pause, so it does not break the
-cache every turn. The recalled memories and the body state of part 6 are stored with the message and shown the same in later prompts (4.12). The block says that it was said in private and the others do not know it; whether she brings it up is her choice.
+In a group chat part 2 also has who else is or was in it, by age and looks only. Block 3 is cut to 20 % of the context and at most 6,000 tokens. It is a snapshot, renewed only when this conversation is summarized or
+after 10 minutes of rest with news elsewhere, so it does not break the cache every turn; when something is taken back it is made again at once. The recalled memories and the body state of part 6 are stored with the message and shown the same in later prompts (4.12). The block says that it was said in private and the others do not know it; whether she brings it up is her choice.
 
 ### 4.6 Wake-ups
 
@@ -209,7 +212,7 @@ A screen for a private chat with a persona that has a 3D body: the core's viewer
 ### 4.9 Files
 
 - Images go with a message as in the core.
-- Any other file goes to the persona's workspace under `/inbox`, and the message names it. She has a workspace for each profile. In a group chat it goes to a folder of the chat that all present members can read.
+- Any other file goes to the persona's workspace under `/inbox`, and the message names it. She has a workspace for each profile. In a group chat every member who hears of it gets a copy in her own.
 - Files a persona makes are shown under her message to download. Undo and roll back delete sent and new files; one she only changed stays changed.
 
 ### 4.10 UI and API
@@ -229,7 +232,7 @@ A screen for a private chat with a persona that has a 3D body: the core's viewer
 
 ### 4.11 One model
 
-The user picks one chat model in User Settings; a persona may have her own instead. Everything else (summaries, image descriptions) uses the same one. There is no
+The user picks one chat model in User Settings; a persona may have her own instead, and a group chat one for all in it (the same model set up without thinking, 4.12). Everything else (summaries, image descriptions) uses the same one. There is no
 private and public pair and no privacy mode. A model that cannot see refuses images with a message.
 
 ### 4.12 The model server and its cache
@@ -256,7 +259,8 @@ What follows for us:
 - A cache session per conversation of a persona (3.2). Summaries keep a session of their own, and no request goes without the header.
 - **A sent message never changes afterwards.** Today `PayloadStep` adds recalled memories and the body state to the newest message only and leaves them out of the next prompt, which is
   the costly case above. With `keepsSentMessages`, which we switch on, they are kept with the message and repeated. Joi may want it too.
-- A group turn takes about 4 s before the model starts, and then it thinks: less thinking, or none, in group chats saves the most. Try it in phase 4.
+- **No thinking in group chats pays:** measured with real group chats (prompts of 4,000 to 5,000 tokens), a line took 4 to 11 s without thinking and 12 to 37 s with it, and was as natural. Thinking is part of how a
+  model is set up, so a group chat can have a model of its own.
 - The limit on lines between two of the user (4.4) also limits SSD writes: 100 changes of speaker are about 300 GB.
 
 ## 5. Phases
@@ -269,7 +273,7 @@ Each ends with tests, its manual page and something to try.
 | 1 (done) | **Core conversations and story time** (3.2, 3.3) | one character has two conversations with separate summaries and cache sessions; "Day N" everywhere; three characters taking turns are measured on the real server; Joi's tests pass with its migration |
 | 2 (done) | **Groups, personas and their wizard, profiles, chat view** (4.1 to 4.3, 4.10) | nested groups shape the prompt; the same persona knows two profiles apart; two chats are open side by side; a rolled back exchange is forgotten; the wizard makes a persona from an idea and a few answers |
 | 3 (done) | **Files and workspace** (3.4, 4.9) | she reads a sent PDF or text file and writes one back |
-| 4 | **Group chats** (4.4, 4.5) | three personas talk with the user; one leaves by herself; one uses what she knows from her private chat; rules and AI director are compared on the real server |
+| 4 (done) | **Group chats** (4.4, 4.5) | three personas talk with the user; one leaves by herself; one uses what she knows from her private chat; rules and AI director are compared on the real server |
 | 5 | **Wake-ups and web notifications** (4.6) | a persona writes first within the limits, survives a restart, stays quiet at night |
 | 6 | **Video chat on the web** (4.8) | body, voice, lip sync and expressions in a private chat |
 | 7 | **iOS app and push** (3.5, 4.7, 4.9) | a wake-up reaches a locked phone and opens the right chat |
@@ -280,8 +284,8 @@ Phase 1 comes before any UI because every screen and table depends on it. Phases
 ## 6. Risks
 
 - **Phase 1 is the largest risk.** `ChatServiceImpl` and `SummarizerServiceImpl` are over 1,100 lines each and keyed by `Joi`. Joi's suite is the safety net.
-- **Cost of group chats:** about 16 s for a line with prompts of 10,000 tokens, most of it thinking (4.12). Longer prompts make the first read and the switches dearer: measure again with real groups in phase 4.
-- **Personas speaking for each other:** models tend to write the next speaker's line too. Cut the reply at a line that starts with another member's name, and test it with the real model.
+- **Cost of group chats:** 4 to 11 s for a line without thinking (4.12). Longer prompts make the first read and the switches dearer.
+- **Personas speaking for each other:** models tend to write the next speaker's line too. The reply is cut at a line that starts with another member's name.
 - **Push** needs the user's APNs key and a real phone for the last test.
 
 ## 7. Decisions to confirm

@@ -1,0 +1,115 @@
+package com.github.enerccio.spicychat.chat;
+
+import com.github.enerccio.joi.domain.model.impl.Joi;
+import com.github.enerccio.joi.domain.service.JoiService;
+import com.github.enerccio.joi.domain.service.PersonaService;
+import com.github.enerccio.spicychat.defaults.SpicyPromptField;
+import com.github.enerccio.spicychat.domain.model.*;
+import com.github.enerccio.spicychat.domain.service.GroupChatService;
+import com.github.enerccio.spicychat.domain.service.PersonaCardService;
+import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
+import com.github.enerccio.spicychat.domain.templates.GroupNoteTemplateData;
+import com.github.enerccio.spicychat.domain.templates.GroupTurnTemplateData;
+import java.util.ArrayList;
+import java.util.List;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+
+/** What a persona is told in a group chat: who is there, and what was said since she last had the word. */
+public class GroupPrompts {
+
+    private static final int BLURB = 300;
+
+    @Autowired
+    @Lazy
+    private GroupChatService groupChatService;
+    @Autowired
+    @Lazy
+    private PersonaCardService personaCardService;
+    @Autowired
+    @Lazy
+    private PersonaGroupService personaGroupService;
+    @Autowired
+    private PersonaService personaService;
+    @Autowired
+    private JoiService joiService;
+    @Autowired
+    private CardTexts cardTexts;
+
+    /** The group whose world she is in: her own when it is inside that of the chat, else the chat's; hers when the chat has none. */
+    public PersonaGroup worldOf(GroupMember member, PersonaCard card) throws Exception {
+        PersonaGroup of = member.getChat().getGroup();
+        if (of == null || of.isDeleted() || personaGroupService.chain(card.getGroup()).stream().anyMatch(above -> above.getId().equals(of.getId()))) {
+            return card.getGroup();
+        }
+        return of;
+    }
+
+    /** The others who are or were there, a line each with what one sees of them; null when there are none. */
+    public String company(GroupMember member) throws Exception {
+        List<String> lines = new ArrayList<>();
+        for (GroupMember other : groupChatService.members(member.getChat())) {
+            if (!other.getId().equals(member.getId())) {
+                lines.add("- " + blurb(other, false));
+            }
+        }
+        return lines.isEmpty() ? null : String.join("\n", lines);
+    }
+
+    /** One persona in a line. @param inside whether it is for the one who directs the chat, and tells who she is; else only what everyone sees */
+    String blurb(GroupMember member, boolean inside) throws Exception {
+        Joi joi = joiService.find(member.getConversation().getJoi().getId());
+        PersonaCard card = personaCardService.of(joi);
+        String user = member.getChat().getProfile().getName();
+        String text = cardTexts.render(inside ? card.getAbout() : card.getLooks(), joi, user);
+        return joiService.name(joi) + (card.getAge() == null ? "" : ", " + card.getAge()) + (text == null ? "" : ": " + StringUtils.abbreviate(StringUtils.normalizeSpace(text), BLURB));
+    }
+
+    /** What she is told of the lines, which are those she has not heard ({@code GroupChatService.unheard}). */
+    public String turn(Joi joi, GroupMember member, List<GroupLine> lines) throws Exception {
+        GroupTurnTemplateData data = new GroupTurnTemplateData();
+        data.talkingTo(member.getChat().getProfile().getName());
+        data.setLines(StringUtils.trimToNull(text(joi, member, lines)));
+        return personaService.render(joi, SpicyPromptField.GROUP_TURN, data).strip();
+    }
+
+    /** The lines as text, a line each with the name before it. @param member who reads it, null for the one who directs the chat */
+    String text(Joi joi, GroupMember member, List<GroupLine> lines) throws Exception {
+        List<String> texts = new ArrayList<>();
+        for (GroupLine line : lines) {
+            switch (line.getKind()) {
+                case USER, PERSONA -> {
+                    StringBuilder text = new StringBuilder(line.getName()).append(": ").append(StringUtils.defaultString(line.getText()));
+                    // the files are named by the core, with where they are in her workspace
+                    text.append(" [sent an image]".repeat(line.getImages().size()));
+                    if (line.getMessage() != null && !line.getMessage().madeFilePaths().isEmpty()) {
+                        text.append(" [gave ").append(line.getChat().getProfile().getName()).append(" a file]");
+                    }
+                    texts.add(text.toString().strip());
+                }
+                case JOINED, LEFT, INVITATION -> texts.add(note(joi, member, line));
+                case SILENT -> {
+                    // the others are not told
+                }
+            }
+        }
+        return String.join("\n", texts);
+    }
+
+    private String note(Joi joi, GroupMember member, GroupLine line) throws Exception {
+        GroupNoteTemplateData data = new GroupNoteTemplateData();
+        data.talkingTo(line.getChat().getProfile().getName());
+        data.setWho(line.getName());
+        data.setSelf(member != null && line.getMember() != null && line.getMember().getId().equals(member.getId()) ? "yes" : null);
+        switch (line.getKind()) {
+            case JOINED -> data.setJoined("yes");
+            case LEFT -> {
+                data.setLeft("yes");
+                data.setReason(StringUtils.trimToNull(line.getText()));
+            }
+            default -> data.setInvites(line.getText());
+        }
+        return personaService.render(joi, SpicyPromptField.GROUP_NOTE, data).strip();
+    }
+}

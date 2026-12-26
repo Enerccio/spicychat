@@ -24,7 +24,7 @@ reworking her with the wizard, and changing the order.
 |---|---|
 | Picture | uploaded, or taken from her 3D model |
 | Age | 18 or more; may be empty |
-| Talkativeness | how often she speaks up in a group chat |
+| Talkativeness | how often she speaks up in a [group chat](group-chats.md) |
 | About | her character and way of speaking; the start of it is on her card |
 | Backstory | her past |
 | Appearance | how she looks; her 3D model is used instead when she has one |
