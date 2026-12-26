@@ -10,7 +10,9 @@ import com.github.enerccio.joi.domain.model.impl.Conversation;
 import com.github.enerccio.joi.domain.model.impl.Joi;
 import com.github.enerccio.joi.domain.service.ChatImageService;
 import com.github.enerccio.joi.domain.service.ChatMessageService;
+import com.github.enerccio.joi.domain.service.BodyService;
 import com.github.enerccio.joi.domain.service.JoiService;
+import com.github.enerccio.joi.domain.service.ModelService;
 import com.github.enerccio.joi.loc.J_L;
 import com.github.enerccio.joi.ui.dialogs.joi.JoiFilesPart;
 import com.github.enerccio.joi.ui.dialogs.joi.JoiMemoriesPart;
@@ -35,6 +37,8 @@ import com.github.enerccio.spicychat.domain.service.PrivateChatService;
 import com.github.enerccio.spicychat.domain.service.UserProfileService;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
+import com.github.enerccio.spicychat.ui.video.VideoStage;
+import com.github.enerccio.spicychat.video.VideoChats;
 import com.github.enerccio.spicychat.ui.widgets.Picture;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
@@ -88,6 +92,12 @@ public class ChatView extends TalkView {
     @Autowired
     private JoiService joiService;
     @Autowired
+    private BodyService bodyService;
+    @Autowired
+    private ModelService modelService;
+    @Autowired
+    private VideoChats videoChats;
+    @Autowired
     private UserService userService;
     @Autowired
     private User currentUser;
@@ -108,6 +118,9 @@ public class ChatView extends TalkView {
     private final Map<String, Waiting> waiting = new LinkedHashMap<>();
     private final Map<String, Pieces> live = new ConcurrentHashMap<>();
     private Registration watching;
+    private Button videoButton;
+    /** Her body behind the chat, null while the video is off. */
+    private VideoStage video;
 
     /** The rows of a turn that is not answered yet. */
     private static final class Waiting {
@@ -162,8 +175,41 @@ public class ChatView extends TalkView {
             head.add(as);
         }
         Button info = button(Solid.CIRCLE_USER.create(), S_L.LABEL_CHAT_SIDE, this::toggleSide);
-        head.add(undoButton, wakeButton, info);
+        videoButton = button(Solid.VIDEO.create(), S_L.LABEL_VIDEO, this::toggleVideo);
+        head.add(undoButton, wakeButton, videoButton, info);
         return head;
+    }
+
+    // --- the video ---
+
+    private void toggleVideo() {
+        if (video != null) {
+            hush();
+            main.remove(video);
+            video = null;
+        } else {
+            video = new VideoStage(card.getJoi(), conversation);
+            video.setOnSpeaking(this::busyChanged);
+            main.addComponentAsFirst(video);
+        }
+        main.setClassName(SpicyCssStyles.CHAT_MAIN_VIDEO, video != null);
+        videoButton.setIcon(video != null ? Solid.VIDEO_SLASH.create() : Solid.VIDEO.create());
+        String text = loc.getValue(video != null ? S_L.LABEL_VIDEO_OFF : S_L.LABEL_VIDEO);
+        videoButton.setTooltipText(text);
+        videoButton.setAriaLabel(text);
+        busyChanged();
+        followEnd();
+    }
+
+    /** Ends what she still says of a reply that is written. */
+    private void hush() {
+        if (video != null) {
+            video.hush();
+            if (waiting.isEmpty()) {
+                // the pieces of her voice that are not rendered yet
+                chatService.stop(card.getJoi(), conversation);
+            }
+        }
     }
 
     // --- the transcript ---
@@ -196,6 +242,7 @@ public class ChatView extends TalkView {
                 draw(turn);
             });
             busyChanged();
+            videoButton.setVisible(video != null || VideoStage.shows(card.getJoi(), bodyService, modelService));
             canSee = chatImageService.canSee(card.getJoi(), chatService.chatModel(card.getJoi()));
             settle(false);
             JavascriptLibrary.scrollToBottomAfterLayout(panel.getElement());
@@ -307,6 +354,9 @@ public class ChatView extends TalkView {
             @Override
             public void text(String turn, String delta) {
                 came(ui, turn, pieces -> pieces.text.append(delta));
+                if (video != null) {
+                    onPage(ui, () -> ifVideo(VideoStage::writes));
+                }
             }
 
             @Override
@@ -352,8 +402,15 @@ public class ChatView extends TalkView {
         waiting.put(turn, w);
         panel.add(w.row);
         draw(turn);
+        ifVideo(VideoStage::asked);
         busyChanged();
         followEnd();
+    }
+
+    private void ifVideo(Consumer<VideoStage> what) {
+        if (video != null) {
+            what.accept(video);
+        }
     }
 
     private Component mine(String text, List<String> images, List<String> files) {
@@ -387,6 +444,7 @@ public class ChatView extends TalkView {
         Waiting done = turn == null ? null : waiting.remove(turn);
         if (done != null) {
             panel.remove(done.row);
+            ifVideo(VideoStage::wrote);
         }
         if (message != null && !rows.containsKey(message.getId())) {
             Div row = row(message);
@@ -416,7 +474,7 @@ public class ChatView extends TalkView {
     }
 
     private void busyChanged() {
-        stopButton.setVisible(!waiting.isEmpty());
+        stopButton.setVisible(!waiting.isEmpty() || video != null && video.isSpeaking());
         undoButton.setEnabled(waiting.isEmpty());
     }
 
@@ -461,6 +519,8 @@ public class ChatView extends TalkView {
             }
             return;
         }
+        // she stops talking when she is talked to
+        hush();
         Unsent unsent = new Unsent(text, List.copyOf(pending), files, new Date());
         messageField.clear();
         pending.clear();
@@ -496,7 +556,7 @@ public class ChatView extends TalkView {
             try (ApiRequestAttributes attributes = new ApiRequestAttributes(owner, new SessionPoint()); InRequestScope _ = new InRequestScope(attributes)) {
                 Throwable failure = null;
                 try {
-                    chatService.chat(joi, input, null).get();
+                    videoChats.chat(joi, input).get();
                 } catch (ExecutionException e) {
                     failure = e.getCause() == null ? e : e.getCause();
                 } catch (Exception e) {
@@ -518,6 +578,7 @@ public class ChatView extends TalkView {
 
     @Override
     protected void stop() {
+        ifVideo(VideoStage::hush);
         chatService.stop(card.getJoi(), conversation);
     }
 
@@ -598,6 +659,16 @@ public class ChatView extends TalkView {
     /** Whether a turn waits for its reply here, for tests. */
     public boolean isWaiting() {
         return !waiting.isEmpty();
+    }
+
+    /** Turns the video on or off, for tests. @return her body, null when it is off */
+    public VideoStage toggleVideoForTest() {
+        toggleVideo();
+        return video;
+    }
+
+    public Button getVideoButton() {
+        return videoButton;
     }
 
     public void rollBackForTest(ChatMessage message) {

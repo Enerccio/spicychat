@@ -41,6 +41,11 @@ public final class SpicyCssStyles {
     public static final String TALK_ICON = "spicy-talk-icon";
     public static final String TALK_NAME = "spicy-talk-name";
     public static final String TALK_INVITATION = "spicy-talk-invitation";
+    /** The chat while its video is on: her body fills it, the words are over it. */
+    public static final String CHAT_MAIN_VIDEO = "spicy-chat-main-video";
+    public static final String VIDEO = "spicy-video";
+    public static final String VIDEO_STATUS = "spicy-video-status";
+    public static final String VIDEO_SOUND = "spicy-video-sound";
     /** Fields beside each other in a dialog. */
     public static final String FIELD_ROW = "spicy-field-row";
     public static final String GROUP_PERSON = "spicy-group-person";

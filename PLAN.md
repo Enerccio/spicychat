@@ -203,11 +203,12 @@ A message nobody is looking at raises the unread count, a browser notification w
 
 ### 4.8 Video chat
 
-A screen for a private chat with a persona that has a 3D body: the core's viewer full size, the chat over it, her voice with lip sync.
+A button of a private chat with a persona that has a 3D body: the core's viewer fills the chat, the last words lie over it, her voice with lip sync.
 
-- Our `CharacterStage` sends animations, expressions, mood and body changes to the open video chats.
+- Our `CharacterStage` (`VideoChats`) sends animations and expressions to the chat she makes them in, and mood, stance and body changes to all of her open video chats.
+- Replies are spoken in pieces, only while the video is open, wake-ups too. Writing to her or Stop cuts her off.
 - The core's viewer only plays what it is told. What she plays while idle, talking or listening is decided by a director, and the only ones are Joi's `AvatarDirector` in the
-  Java node and the Swift one in the iOS app. On the web ours runs on the server, in Java after the node's, and drives the viewer through Vaadin push.
+  Java node and the Swift one in the iOS app. On the web ours (`BodyDirector`) runs on the server, in Java after the node's, and drives the viewer through Vaadin push.
 - Without a voice it works silently. Without a 3D body the button is not offered.
 - The user types, or talks on iOS with on-device dictation. A microphone on the web comes later. One body on screen; group video later.
 
@@ -276,12 +277,29 @@ Each ends with tests, its manual page and something to try.
 | 2 (done) | **Groups, personas and their wizard, profiles, chat view** (4.1 to 4.3, 4.10) | nested groups shape the prompt; the same persona knows two profiles apart; two chats are open side by side; a rolled back exchange is forgotten; the wizard makes a persona from an idea and a few answers |
 | 3 (done) | **Files and workspace** (3.4, 4.9) | she reads a sent PDF or text file and writes one back |
 | 4 (done) | **Group chats** (4.4, 4.5) | three personas talk with the user; one leaves by herself; one uses what she knows from her private chat; rules and AI director are compared on the real server |
-| 5 | **Wake-ups and web notifications** (4.6, 4.7), done | a persona writes first within the limits, survives a restart, stays quiet at night |
-| 6 | **Video chat on the web** (4.8) | body, voice, lip sync and expressions in a private chat |
+| 5 (done) | **Wake-ups and web notifications** (4.6, 4.7) | a persona writes first within the limits, survives a restart, stays quiet at night |
+| 6 (done) | **Video chat on the web** (4.8) | body, voice, lip sync and expressions in a private chat |
 | 7 | **iOS app and push** (3.5, 4.7, 4.9) | a wake-up reaches a locked phone and opens the right chat |
 | 8 | **Packaging:** Docker image, workflows, manual | installed from the image by following the manual |
 
 Phase 1 comes before any UI because every screen and table depends on it. Phases 3, 5 and 6 are independent of each other after phase 2 (group wake-ups need phase 4).
+
+### Still to be tested
+
+Take a line out when it is done.
+
+With the real model (the server's GPU must be free):
+
+- **Wake-ups, private:** the final text of the template `WAKE` ("Only ... reads what you write here"). Does she write to the user and not to someone from a group chat, without repeating herself or mentioning the note?
+- **Wake-ups, group:** does the first line fit a chat that was at rest, and do the others answer it?
+- **Silence:** does a persona ever choose `stay_silent` when woken, and does she answer normally when the user writes in a chat with wake-ups on?
+- **Video chat:** does the model use expressions and animations by itself, and how long until the first piece of voice comes from the real speech server?
+- **The director with thinking** in a group chat: time and quality (only measured without).
+
+By hand:
+
+- **Video chat in a real browser,** with sound: does the mouth fit what is heard, also with Bluetooth headphones, and does it run smoothly in Chrome, Safari and Firefox? Only tried in the browser of the app, with a fake speech server.
+- **A real browser notification,** in Chrome, Safari and Firefox: register the browser, look at another window, click it. Only tried with a stand-in for the browser's `Notification`.
 
 ## 6. Risks
 

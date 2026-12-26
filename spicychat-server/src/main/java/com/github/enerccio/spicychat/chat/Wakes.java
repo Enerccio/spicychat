@@ -21,6 +21,7 @@ import com.github.enerccio.spicychat.domain.model.*;
 import com.github.enerccio.spicychat.domain.service.GroupChatService;
 import com.github.enerccio.spicychat.domain.service.PrivateChatService;
 import com.github.enerccio.spicychat.domain.templates.WakeTemplateData;
+import com.github.enerccio.spicychat.video.VideoChats;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -68,6 +69,9 @@ public class Wakes implements InitializingBean, DisposableBean {
     @Autowired
     @Lazy
     private GroupTalk groupTalk;
+    @Autowired
+    @Lazy
+    private VideoChats videoChats;
     @Autowired
     private ChatMessageService chatMessageService;
     @Autowired
@@ -207,7 +211,8 @@ public class Wakes implements InitializingBean, DisposableBean {
         Joi joi = joiService.find(conversation.getJoi().getId());
         if (!chatService.busy(joi, conversation)) {
             TurnInput input = new TurnInput(note(joi, chat), null, false, false, KIND).in(conversation);
-            chatService.chat(joi, input, null).get();
+            // heard when her video is open
+            videoChats.chat(joi, input).get();
         }
     }
 

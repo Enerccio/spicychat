@@ -99,6 +99,8 @@ abstract class TalkView extends VerticalLayout {
     protected ScrollPanel panel;
     private LazyLoadIndicator earlierIndicator;
     protected Div side;
+    /** The transcript and the row where the user writes. */
+    protected VerticalLayout main;
     protected TextArea messageField;
     private Div pendingImages;
     private Upload attach;
@@ -150,7 +152,7 @@ abstract class TalkView extends VerticalLayout {
         earlierIndicator = new LazyLoadIndicator(loc.getValue(J_L.MSG_LOADING_EARLIER_MESSAGES));
         panel.setHeader(earlierIndicator);
         panel.getElement().addEventListener("edge-top", e -> loadEarlier());
-        VerticalLayout main = new VerticalLayout(panel, compose(to));
+        main = new VerticalLayout(panel, compose(to));
         main.addClassName(SpicyCssStyles.CHAT_MAIN);
         main.setPadding(false);
         main.setSpacing(false);

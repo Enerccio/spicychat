@@ -118,6 +118,10 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_UPLOAD_PICTURE, "Upload a picture");
         setValue(S_L.LABEL_WHAT_IS_KNOWN, "What this persona knows");
         setValue(S_L.LABEL_WHO_SPEAKS, "Who speaks next");
+        setValue(S_L.LABEL_VIDEO, "Video chat");
+        setValue(S_L.LABEL_VIDEO_OFF, "End the video chat");
+        setValue(S_L.LABEL_SOUND_ON, "Turn the sound on");
+        setValue(S_L.LABEL_SOUND_OFF, "Turn the sound off");
         setValue(S_L.LABEL_WAKES, "Writing on their own");
         setValue(S_L.LABEL_WAKES_ON, "Writes on their own from time to time");
         setValue(S_L.LABEL_WAKES_ON_GROUP, "The personas write on their own from time to time");
@@ -234,6 +238,8 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.MSG_PICTURE_FAILED, "The picture could not be used: %s");
         setValue(S_L.MSG_STAYS_SILENT, "%s says nothing");
         setValue(S_L.MSG_STILL_ANSWERING, "Wait for the reply, or stop it first.");
+        setValue(S_L.MSG_BODY_LOADS, "Loading the body…");
+        setValue(S_L.MSG_NO_BODY, "No body to show now.");
         setValue(S_L.MSG_TYPING, "Typing…");
         setValue(S_L.MSG_WIZARD_FAILED, "The model gave no usable answer: %s");
         setValue(S_L.MSG_WIZARD_NO_MODEL, "There is no chat model yet. Choose one in User Settings.");

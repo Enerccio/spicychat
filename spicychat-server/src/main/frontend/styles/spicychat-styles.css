@@ -499,3 +499,49 @@
     flex: 1 1 10em;
     min-width: 0;
 }
+
+/* --- video chat: her body fills the chat, the last words lie over it --- */
+
+.spicy-chat-main-video {
+    position: relative;
+    justify-content: flex-end;
+}
+
+.spicy-video {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: linear-gradient(var(--lumo-contrast-10pct), var(--lumo-contrast-5pct));
+}
+
+.spicy-video-status {
+    position: absolute;
+    top: 40%;
+    width: 100%;
+    text-align: center;
+    color: var(--lumo-secondary-text-color);
+    pointer-events: none;
+}
+
+.spicy-video-sound {
+    position: absolute;
+    top: var(--lumo-space-s);
+    right: var(--lumo-space-s);
+}
+
+.spicy-chat-main-video .chat-transcript {
+    position: relative;
+    flex: 0 1 38% !important;
+    min-height: 0;
+    background: transparent;
+    mask-image: linear-gradient(transparent, black 15%);
+}
+
+.spicy-chat-main-video .chat-compose {
+    position: relative;
+    background: var(--lumo-base-color);
+}
+
+.spicy-chat-main-video .spicy-talk-bubble {
+    background: color-mix(in srgb, var(--lumo-base-color) 82%, transparent);
+}
