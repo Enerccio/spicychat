@@ -192,7 +192,8 @@ Per conversation, private or group: on or off, shortest and longest wait, quiet 
 - When it is due, a turn starts with the event `wake` from a template (how long it has been, whether the user has not answered). She may answer with `stay_silent`, which counts as unanswered.
 - Off until the user turns it on with the bell of the chat; then 4 to 24 hours, quiet from 22 to 8 in the time zone of the browser. A time inside the quiet hours moves to the hour after them.
 - The next time is stored before the turn starts, so a restart never sends twice. Wake-ups missed while the server was down become one.
-- In a group chat the director picks who writes.
+- In a group chat the director picks who writes. The template tells her that the talk had ended, so that she begins a new one instead of answering its last lines.
+- Tried on 2026-12-26 with Gemma 4 31B, with and without thinking: she writes to the user about what they talked of, and chooses `stay_silent` when the user asked for quiet, now and then also by herself.
 
 ### 4.7 Notifications
 
@@ -260,6 +261,8 @@ Measured on 2026-12-26 with `openai/unsloth|gemma-4-31b-it-Q4-MTP-MM`, three per
 - **Thinking and writing** are the largest part: 7 to 11 s for 300 to 500 tokens, nearly all of it thinking. A whole line took about 16 s, 13 s from the same persona again.
 - **The session id** may be any text; the platform sends 32 hex characters, which are used as they are. All applications share the ids.
 - **A saved session is about 2.7 GB** already at 10,000 tokens, so a change of session writes about 3 GB whatever the length of the prompt.
+- **With thinking** (prompts of about 5,000 tokens): 8 to 23 s for a line, and 12 to 23 s more for each question to the director. It chose as people would, also nobody at the end.
+- **Video chat:** she plays an animation in nearly every reply. With thinking the reply takes 9 to 20 s and she sets expressions too; without, 3 to 4 s and no expressions.
 
 What follows for us:
 
@@ -294,11 +297,7 @@ Take a line out when it is done.
 
 With the real model (the server's GPU must be free):
 
-- **Wake-ups, private:** the final text of the template `WAKE` ("Only ... reads what you write here"). Does she write to the user and not to someone from a group chat, without repeating herself or mentioning the note?
-- **Wake-ups, group:** does the first line fit a chat that was at rest, and do the others answer it?
-- **Silence:** does a persona ever choose `stay_silent` when woken, and does she answer normally when the user writes in a chat with wake-ups on?
-- **Video chat:** does the model use expressions and animations by itself, and how long until the first piece of voice comes from the real speech server?
-- **The director with thinking** in a group chat: time and quality (only measured without).
+- **The voice of the video chat:** how long until the first piece comes from the real speech server. `/v1/audio/speech` of the model server answered every request with an error 500 on 2026-12-26.
 
 By hand:
 
