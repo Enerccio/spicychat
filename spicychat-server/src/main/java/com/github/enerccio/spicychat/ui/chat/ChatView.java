@@ -25,9 +25,11 @@ import com.github.enerccio.llm.commons.ui.JavascriptLibrary;
 import com.github.enerccio.llm.commons.ui.dialogs.ConfirmDialog;
 import com.github.enerccio.llm.commons.ui.widgets.Notification;
 import com.github.enerccio.llm.commons.utils.UIUtils;
+import com.github.enerccio.spicychat.chat.Wakes;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.PrivateChat;
 import com.github.enerccio.spicychat.domain.model.UserProfile;
+import com.github.enerccio.spicychat.domain.model.WakesUp;
 import com.github.enerccio.spicychat.domain.service.PersonaCardService;
 import com.github.enerccio.spicychat.domain.service.PrivateChatService;
 import com.github.enerccio.spicychat.domain.service.UserProfileService;
@@ -131,6 +133,11 @@ public class ChatView extends TalkView {
     }
 
     @Override
+    protected WakesUp wakesUp() {
+        return chat;
+    }
+
+    @Override
     protected Component head() throws Exception {
         Picture picture = new Picture(card.getPicture(), name);
         Span title = new Span(name);
@@ -155,7 +162,7 @@ public class ChatView extends TalkView {
             head.add(as);
         }
         Button info = button(Solid.CIRCLE_USER.create(), S_L.LABEL_CHAT_SIDE, this::toggleSide);
-        head.add(undoButton, info);
+        head.add(undoButton, wakeButton, info);
         return head;
     }
 
@@ -226,6 +233,11 @@ public class ChatView extends TalkView {
         rows.put(message.getId(), row);
         if (message.getType() == ChatMessageType.LOG) {
             row.add(note(StringUtils.defaultString(message.getInput())));
+            return row;
+        }
+        if (Wakes.KIND.equals(message.getEventKind()) && StringUtils.isBlank(message.getResponse()) && message.madeFilePaths().isEmpty()) {
+            // she thought of writing and did not: the user has nothing to see
+            row.setVisible(false);
             return row;
         }
         if (message.getType() == ChatMessageType.USER && (StringUtils.isNotBlank(message.getInput()) || !message.imageUuids().isEmpty() || !message.sentFilePaths().isEmpty())) {

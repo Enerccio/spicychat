@@ -22,6 +22,12 @@ public class JpaGroupChatRepository extends JpaExtendableRepository<GroupChat> i
     }
 
     @Override
+    public List<GroupChat> findDue(Date now) throws Exception {
+        return entityManager.createQuery("SELECT c FROM GroupChat c WHERE c.deleted = false AND c.wakesAt <= :now AND c.profile.deleted = false ORDER BY c.wakesAt ASC", GroupChat.class)
+                .setParameter("now", now).getResultList();
+    }
+
+    @Override
     public Map<Long, Long> countUnread(User user) throws Exception {
         Map<Long, Long> unread = new HashMap<>();
         for (Object[] row : entityManager.createQuery("SELECT c.id, COUNT(l) FROM GroupChat c, GroupLine l WHERE l.chat = c AND c.deleted = false AND l.deleted = false "

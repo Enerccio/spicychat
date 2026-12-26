@@ -251,7 +251,8 @@ You are prickly on the surface and caring underneath. You act annoyed, deny that
     /** What a persona is told when she has the word in a group chat. */
     public String groupTurn() {
         return """
-{{lines}}{{^lines}}(Nobody has said anything since. The word is yours: go on, or turn to something else.){{/lines}}""";
+{{lines}}{{#wake}}
+{{.}}{{/wake}}{{^wake}}{{^lines}}(Nobody has said anything since. The word is yours: go on, or turn to something else.){{/lines}}{{/wake}}""";
     }
 
     /** What the others are told of who comes and goes. */
@@ -274,6 +275,12 @@ You direct a group chat. You only decide who speaks next, as it would happen amo
 ===== YOUR ANSWER =====
 Write the name of the one who speaks next, exactly as above{{^must}}, or the word nobody{{/must}}. Nothing else.
 """;
+    }
+
+    /** What a persona is told when she writes on her own. */
+    public String wake() {
+        return """
+(Nobody wrote to you just now.{{#passed}} It has been {{.}} since the last message here.{{/passed}}{{#waiting}} {{user}} has not answered what was written last.{{/waiting}} You think of {{#chat}}the group chat{{/chat}}{{^chat}}{{user}}{{/chat}} on your own.{{^chat}} Only {{user}} reads what you write here, none of the others you know.{{/chat}} If there is something you would write now, write it: what you are doing, what became of something you talked about, a thought, a question. Keep it short, as a message out of the blue. Don't repeat yourself, don't mention this note{{#waiting}}, and don't press for an answer{{/waiting}}. If there is nothing, stay silent with the function for it.)""";
     }
 
     /** One of the other chats a persona knows something from. */

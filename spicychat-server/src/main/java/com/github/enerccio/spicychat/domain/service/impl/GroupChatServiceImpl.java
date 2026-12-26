@@ -81,6 +81,13 @@ public class GroupChatServiceImpl extends ExtendableServiceImpl<GroupChat, Group
         if (chat.getGroup() != null && personaGroupService.findForUser(chat.getGroup().getUuid()) == null) {
             throw new IllegalArgumentException("The group does not exist");
         }
+        GroupChat stored = chat.getId() == null ? null : getRepository().find(chat.getId());
+        if (stored != null && stored != chat) {
+            // a dialog may have been open for long: these go on without it
+            chat.setReadAt(stored.getReadAt());
+            chat.setWakes(stored.getWakes());
+            chat.setWakesAt(stored.getWakesAt());
+        }
         return super.save(chat);
     }
 
@@ -273,13 +280,14 @@ public class GroupChatServiceImpl extends ExtendableServiceImpl<GroupChat, Group
 
     @Override
     @CommonTx
-    public GroupLine said(GroupMember member, ChatMessage message, long heard) throws Exception {
+    public GroupLine said(GroupMember member, ChatMessage message, long heard, boolean woke) throws Exception {
         GroupMember stored = mine(member);
         boolean silent = StringUtils.isBlank(message.getResponse()) && message.madeFilePaths().isEmpty();
         GroupLine line = line(stored.getChat(), silent ? GroupLineKind.SILENT : GroupLineKind.PERSONA, stored);
         line.setMessage(message);
         line.setText(StringUtils.strip(message.getResponse()));
         line.setHeard(heard);
+        line.setWoke(woke ? true : null);
         return groupLineRepository.save(line);
     }
 

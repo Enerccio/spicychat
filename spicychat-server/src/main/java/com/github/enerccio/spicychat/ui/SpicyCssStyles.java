@@ -41,6 +41,8 @@ public final class SpicyCssStyles {
     public static final String TALK_ICON = "spicy-talk-icon";
     public static final String TALK_NAME = "spicy-talk-name";
     public static final String TALK_INVITATION = "spicy-talk-invitation";
+    /** Fields beside each other in a dialog. */
+    public static final String FIELD_ROW = "spicy-field-row";
     public static final String GROUP_PERSON = "spicy-group-person";
     public static final String GROUP_PERSON_GONE = "spicy-group-person-gone";
     public static final String TALK_FOOT = "spicy-talk-foot";

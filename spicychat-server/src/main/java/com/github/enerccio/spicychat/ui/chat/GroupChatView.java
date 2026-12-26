@@ -93,6 +93,11 @@ public class GroupChatView extends TalkView {
     }
 
     @Override
+    protected WakesUp wakesUp() {
+        return chat;
+    }
+
+    @Override
     protected Component head() throws Exception {
         head.addClassName(SpicyCssStyles.CHAT_HEAD);
         drawHead();
@@ -111,7 +116,7 @@ public class GroupChatView extends TalkView {
             people.add(icon);
         }
         head.removeAll();
-        head.add(new Picture(chat.getPicture(), chat.getName()), title, people, button(Solid.COMMENTS.create(), S_L.LABEL_LET_THEM_TALK, this::letThemTalk), undoButton,
+        head.add(new Picture(chat.getPicture(), chat.getName()), title, people, button(Solid.COMMENTS.create(), S_L.LABEL_LET_THEM_TALK, this::letThemTalk), undoButton, wakeButton,
                 button(Solid.USERS.create(), S_L.LABEL_GROUP_SIDE, this::toggleSide));
     }
 

@@ -103,7 +103,7 @@ are in Joi's repository. Move them to `joi-core` (`ios/`, `renderer/`) and let b
 ### 4.2 Personas
 
 `PersonaCard`, one to one with a core `Joi`: group, definition (who she is, how she talks), history, age, physical description, example lines, first message, picture,
-talkativeness, story epoch, wake-up settings.
+talkativeness, story epoch.
 
 - The name, model, voice, moods, memories and 3D body are the core's.
 - The prompt's look comes from the active 3D body when there is one, else from the physical description.
@@ -187,7 +187,8 @@ after 10 minutes of rest with news elsewhere, so it does not break the cache eve
 Per conversation, private or group: on or off, shortest and longest wait, quiet hours in real time, most unanswered messages in a row (default 2).
 
 - The next time is random between the two limits, stored in a column, and rolled again after each message of the user.
-- When it is due, a turn starts with the event `wake` from a template (how long it has been in story time, what was open). She may answer with `stay_silent`.
+- When it is due, a turn starts with the event `wake` from a template (how long it has been, whether the user has not answered). She may answer with `stay_silent`, which counts as unanswered.
+- Off until the user turns it on with the bell of the chat; then 4 to 24 hours, quiet from 22 to 8 in the time zone of the browser. A time inside the quiet hours moves to the hour after them.
 - The next time is stored before the turn starts, so a restart never sends twice. Wake-ups missed while the server was down become one.
 - In a group chat the director picks who writes.
 
@@ -195,6 +196,7 @@ Per conversation, private or group: on or off, shortest and longest wait, quiet 
 
 A message nobody is looking at raises the unread count, a browser notification when a page is open, and a push to the phones.
 
+- **Browser:** for a persona who writes on her own, one who answers, or both, chosen in the user settings; a click opens the chat.
 - **iOS push** goes from the server straight to Apple with an APNs key of the user's team. The user creates the key and enters it in the administration. No relay.
 - The payload carries only the persona's name and ids. A notification service extension fetches the text from the server, so the words do not pass through Apple.
 - Tokens are stored per paired device and dropped when Apple says they are gone.
@@ -274,7 +276,7 @@ Each ends with tests, its manual page and something to try.
 | 2 (done) | **Groups, personas and their wizard, profiles, chat view** (4.1 to 4.3, 4.10) | nested groups shape the prompt; the same persona knows two profiles apart; two chats are open side by side; a rolled back exchange is forgotten; the wizard makes a persona from an idea and a few answers |
 | 3 (done) | **Files and workspace** (3.4, 4.9) | she reads a sent PDF or text file and writes one back |
 | 4 (done) | **Group chats** (4.4, 4.5) | three personas talk with the user; one leaves by herself; one uses what she knows from her private chat; rules and AI director are compared on the real server |
-| 5 | **Wake-ups and web notifications** (4.6) | a persona writes first within the limits, survives a restart, stays quiet at night |
+| 5 | **Wake-ups and web notifications** (4.6, 4.7), done | a persona writes first within the limits, survives a restart, stays quiet at night |
 | 6 | **Video chat on the web** (4.8) | body, voice, lip sync and expressions in a private chat |
 | 7 | **iOS app and push** (3.5, 4.7, 4.9) | a wake-up reaches a locked phone and opens the right chat |
 | 8 | **Packaging:** Docker image, workflows, manual | installed from the image by following the manual |

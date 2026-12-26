@@ -19,7 +19,7 @@ import java.util.Date;
  */
 @Entity
 @Table(name = "private_chats")
-public class PrivateChat extends ExtendableEntity implements KnowsElsewhere {
+public class PrivateChat extends ExtendableEntity implements KnowsElsewhere, WakesUp {
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "conversation_id", nullable = false)
@@ -34,6 +34,14 @@ public class PrivateChat extends ExtendableEntity implements KnowsElsewhere {
     /** Up to when the user has seen it. */
     @Column(nullable = false)
     private Date readAt;
+
+    /** When a persona writes on her own next, null for never. */
+    @Column
+    private Date wakesAt;
+
+    @ExtendedAttribute
+    @Transient
+    private String wakes;
 
     @ExtendedAttribute
     @Transient
@@ -99,5 +107,25 @@ public class PrivateChat extends ExtendableEntity implements KnowsElsewhere {
     @Override
     public void setElsewhereCovered(Date elsewhereCovered) {
         this.elsewhereCovered = elsewhereCovered;
+    }
+
+    @Override
+    public String getWakes() {
+        return wakes;
+    }
+
+    @Override
+    public void setWakes(String wakes) {
+        this.wakes = wakes;
+    }
+
+    @Override
+    public Date getWakesAt() {
+        return wakesAt;
+    }
+
+    @Override
+    public void setWakesAt(Date wakesAt) {
+        this.wakesAt = wakesAt;
     }
 }

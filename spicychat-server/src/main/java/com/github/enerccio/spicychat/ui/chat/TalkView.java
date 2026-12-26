@@ -26,8 +26,11 @@ import com.github.enerccio.llm.commons.ui.widgets.Notification;
 import com.github.enerccio.llm.commons.ui.widgets.ScrollPanel;
 import com.github.enerccio.llm.commons.utils.UIUtils;
 import com.github.enerccio.spicychat.domain.model.UserProfile;
+import com.github.enerccio.spicychat.chat.Wakes;
+import com.github.enerccio.spicychat.domain.model.WakesUp;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
+import com.github.enerccio.spicychat.ui.dialogs.WakeDialog;
 import com.github.enerccio.spicychat.ui.widgets.Picture;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Key;
@@ -88,6 +91,8 @@ abstract class TalkView extends VerticalLayout {
     protected ChatImageService chatImageService;
     @Autowired
     protected JoiWorkspaceService workspaceService;
+    @Autowired
+    private Wakes wakes;
 
     protected final MessagePromptViewer promptViewer = new MessagePromptViewer();
     protected final DateFormat format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
@@ -99,6 +104,8 @@ abstract class TalkView extends VerticalLayout {
     private Upload attach;
     protected Button stopButton;
     protected Button undoButton;
+    /** Whether the personas write on their own, and where that is set up. */
+    protected Button wakeButton;
 
     protected final List<ChatImageService.Image> pending = new ArrayList<>();
     protected final List<PendingFile> pendingFiles = new ArrayList<>();
@@ -154,6 +161,8 @@ abstract class TalkView extends VerticalLayout {
         Div body = new Div(main, side);
         body.addClassName(SpicyCssStyles.CHAT_BODY);
         undoButton = button(Solid.ROTATE_LEFT.create(), S_L.LABEL_UNDO_EXCHANGE, this::undo);
+        wakeButton = button(Solid.BELL_SLASH.create(), S_L.LABEL_WAKES, this::editWakes);
+        drawWakes();
         add(head(), body);
         setFlexGrow(1, body);
         addAttachListener(e -> {
@@ -171,6 +180,33 @@ abstract class TalkView extends VerticalLayout {
     }
 
     protected abstract Component head() throws Exception;
+
+    /** The chat, as what wakes its personas. */
+    protected abstract WakesUp wakesUp();
+
+    private void drawWakes() throws Exception {
+        boolean on = wakes.settings(wakesUp()).on();
+        wakeButton.setIcon(on ? Solid.BELL.create() : Solid.BELL_SLASH.create());
+        String text = loc.getValue(on ? S_L.LABEL_WAKES_ARE_ON : S_L.LABEL_WAKES_ARE_OFF);
+        wakeButton.setTooltipText(text);
+        wakeButton.setAriaLabel(text);
+    }
+
+    private void editWakes() {
+        try {
+            WakeDialog dialog = new WakeDialog(wakesUp(), () -> {
+                try {
+                    drawWakes();
+                } catch (Exception e) {
+                    UIUtils.internalServerError(loc, e);
+                }
+            });
+            dialog.create();
+            dialog.open();
+        } catch (Exception e) {
+            UIUtils.internalServerError(loc, e);
+        }
+    }
 
     /** Shows the latest messages, and marks the chat as seen. */
     public abstract void load();

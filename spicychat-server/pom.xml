@@ -213,6 +213,8 @@
             <spicychat.staleSaves>${test.staleSaves}</spicychat.staleSaves>
             <!-- the minute tick of the core's summaries is off: a test asks for a look itself -->
             <joi.summary.tick-seconds>0</joi.summary.tick-seconds>
+            <!-- no persona writes on her own: a test asks for a look itself -->
+            <spicychat.wakes.check-seconds>0</spicychat.wakes.check-seconds>
             <!-- no OSGi framework in the tests: extensions-config.xml -->
             <spring.profiles.active>test</spring.profiles.active>
             <logback.configurationFile>${project.basedir}/src/test/logback-spicychat-tests.xml</logback.configurationFile>

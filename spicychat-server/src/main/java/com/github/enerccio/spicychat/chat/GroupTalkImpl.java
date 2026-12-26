@@ -43,6 +43,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 
 public class GroupTalkImpl implements GroupTalk, InitializingBean {
 
@@ -55,6 +56,11 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
     private GroupChatService groupChatService;
     @Autowired
     private GroupPrompts groupPrompts;
+    @Autowired
+    private NewMessages newMessages;
+    @Autowired
+    @Lazy
+    private Wakes wakes;
     @Autowired
     private GroupDirector groupDirector;
     @Autowired
@@ -86,6 +92,8 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
         /** Who speaks first, null when it is not said. */
         GroupMember first;
         boolean stopped;
+        /** It began because time passed, not because the user said something; until they do. */
+        boolean woken;
         CancellationToken token = new CancellationToken();
         volatile GroupMember speaking;
 
@@ -161,18 +169,24 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
         }
         GroupLine line = groupChatService.say(chat, text, images, files);
         tell(chat, feed -> feed.line(line));
-        run(chat, null);
+        run(chat, null, false);
+        wakes.roll(chat);
         return line;
     }
 
     @Override
     public void letThemTalk(GroupChat chat) throws Exception {
-        run(chat, null);
+        run(chat, null, false);
+    }
+
+    @Override
+    public void wake(GroupChat chat) throws Exception {
+        run(chat, null, true);
     }
 
     @Override
     public void letSpeak(GroupMember member) throws Exception {
-        run(member.getChat(), member);
+        run(member.getChat(), member, false);
     }
 
     @Override
@@ -247,6 +261,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
         }
         List<GroupLine> gone = how.call();
         if (!gone.isEmpty()) {
+            wakes.roll(chat);
             tell(chat, Feed::changed);
         }
         return gone;
@@ -254,13 +269,17 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
 
     // --- the round ---
 
-    private void run(GroupChat chat, GroupMember first) throws Exception {
+    private void run(GroupChat chat, GroupMember first, boolean woken) throws Exception {
         User owner = userService.find(currentUser.getId());
         synchronized (rounds) {
             Round running = rounds.get(chat.getId());
+            if (running != null && woken) {
+                return;
+            }
             if (running != null) {
                 running.anew = true;
                 running.stopped = false;
+                running.woken = false;
                 running.first = first;
                 if (running.token.isCancelled()) {
                     running.token = new CancellationToken();
@@ -269,6 +288,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
             }
             Round round = new Round(chat);
             round.first = first;
+            round.woken = woken;
             rounds.put(chat.getId(), round);
             // in a request scope of the user that outlives this request
             Thread.ofVirtual().name("group-chat").start(() -> {
@@ -287,6 +307,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
             GroupChat chat = groupChatService.find(round.chat.getId());
             while (true) {
                 CancellationToken token;
+                boolean woke;
                 synchronized (rounds) {
                     if (round.anew) {
                         round.anew = false;
@@ -299,8 +320,9 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
                         break;
                     }
                     token = round.token;
+                    woke = round.woken && said == 0;
                 }
-                GroupMember member = next != null ? next : groupDirector.next(chat, said == 0, token);
+                GroupMember member = next != null ? next : groupDirector.next(chat, said == 0, woke, token);
                 next = null;
                 synchronized (rounds) {
                     if (round.anew) {
@@ -314,7 +336,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
                 }
                 ChatMessage message;
                 try {
-                    message = turn(chat, member);
+                    message = turn(chat, member, woke);
                 } finally {
                     synchronized (rounds) {
                         round.speaking = null;
@@ -322,6 +344,10 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
                     tell(chat, feed -> feed.done(member));
                 }
                 said++;
+                if (woke && message != null && StringUtils.isBlank(message.getResponse())) {
+                    // she has nothing to say after all: the chat stays at rest
+                    said = chat.linesInARow();
+                }
                 if (message != null) {
                     Passed passed = passed(member, message);
                     if (passed != null && passed.to() == null) {
@@ -363,7 +389,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
     }
 
     /** She has the word: she is told what she has not heard, and what she says becomes a line. Null when nothing was stored. */
-    private ChatMessage turn(GroupChat chat, GroupMember member) throws Exception {
+    private ChatMessage turn(GroupChat chat, GroupMember member, boolean woke) throws Exception {
         tell(chat, feed -> feed.speaks(member));
         Joi joi = joiService.find(member.getConversation().getJoi().getId());
         String scope = PrivateChatService.memoryScope(chat.getProfile());
@@ -374,7 +400,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
         ChatMessage[] stored = new ChatMessage[1];
         try {
             files.addAll(files(joi, scope, unheard));
-            TurnInput input = new TurnInput(groupPrompts.turn(joi, member, unheard), null, false, false, null, images(joi, member, unheard)).in(member.getConversation()).withFiles(files);
+            TurnInput input = new TurnInput(groupPrompts.turn(joi, member, unheard, woke ? wakes.note(joi, chat) : null), null, false, false, null, images(joi, member, unheard)).in(member.getConversation()).withFiles(files);
             chatService.chat(joi, input, new ChatService.Listener() {
                 @Override
                 public void onReasoning(String delta) {
@@ -400,7 +426,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
             }
         } finally {
             if (stored[0] != null) {
-                after(chat, member, stored[0], heard);
+                after(chat, member, stored[0], heard, woke);
             } else if (!files.isEmpty()) {
                 // she gets them with her next turn
                 workspaceService.delete(joi, scope, files);
@@ -410,8 +436,8 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
     }
 
     /** Her line, then what she did with the functions of the group chat. */
-    private void after(GroupChat chat, GroupMember member, ChatMessage message, long heard) throws Exception {
-        told(chat, groupChatService.said(member, message, heard));
+    private void after(GroupChat chat, GroupMember member, ChatMessage message, long heard, boolean woke) throws Exception {
+        newMessages.said(chat, told(chat, groupChatService.said(member, message, heard, woke)));
         String invited = argument(message, GroupTools.INVITE, GroupTools.NAME);
         PersonaCard card = invited == null ? null : groupTools.findPersona(invited);
         if (card != null) {

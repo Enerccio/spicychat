@@ -37,8 +37,9 @@
 .spicy-tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    /* every tile is as tall as the tallest */
+    grid-auto-rows: 1fr;
     gap: var(--lumo-space-m);
-    align-items: start;
     width: 100%;
 }
 
@@ -72,11 +73,6 @@
     position: relative;
     aspect-ratio: 4 / 5;
     container-type: inline-size;
-}
-
-.spicy-tile-group .spicy-tile-picture,
-.spicy-tile-chat .spicy-tile-picture {
-    aspect-ratio: 16 / 10;
 }
 
 .spicy-tile-body {
@@ -488,4 +484,18 @@
         background: var(--lumo-base-color);
         box-shadow: var(--lumo-box-shadow-m);
     }
+}
+
+/* fields beside each other in a dialog */
+.spicy-field-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--lumo-space-m);
+    width: 100%;
+}
+
+.spicy-field-row > * {
+    flex: 1 1 10em;
+    min-width: 0;
 }

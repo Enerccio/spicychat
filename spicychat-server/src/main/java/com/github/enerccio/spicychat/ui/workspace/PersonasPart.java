@@ -8,7 +8,10 @@ import com.github.enerccio.llm.commons.ui.widgets.TabDock;
 import com.github.enerccio.llm.commons.ui.widgets.TabDockIcon;
 import com.github.enerccio.llm.commons.utils.UIUtils;
 import com.github.enerccio.joi.domain.chat.turn.TurnControllerEvent.Registration;
+import com.github.enerccio.llm.commons.domain.security.model.User;
 import com.github.enerccio.spicychat.chat.GroupTalk;
+import com.github.enerccio.spicychat.chat.NewMessages;
+import com.github.enerccio.spicychat.chat.NewMessages.NewMessage;
 import com.github.enerccio.spicychat.domain.model.GroupChat;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.PersonaGroup;
@@ -20,14 +23,17 @@ import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
 import com.github.enerccio.spicychat.domain.service.PrivateChatService;
 import com.github.enerccio.spicychat.domain.service.UserProfileService;
 import com.github.enerccio.spicychat.loc.S_L;
+import com.github.enerccio.spicychat.ui.MessageNotices;
 import com.github.enerccio.spicychat.ui.chat.ChatView;
 import com.github.enerccio.spicychat.ui.chat.GroupChatView;
 import com.google.gson.JsonObject;
 import com.github.enerccio.llm.commons.bound.ApplicationPoint;
 import com.github.enerccio.llm.commons.ui.workspace.BaseWorkspace;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.UIDetachedException;
+import com.vaadin.flow.dom.DomListenerRegistration;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,6 +52,8 @@ public class PersonasPart implements WorkspacePart {
     private static final String BROWSE = "browse";
     private static final String CHAT = "chat:";
     private static final String GROUP_CHAT = "group:";
+    /** Where the page keeps that it is told of new messages. */
+    private static final String WATCHING = "spicychat.watching";
     private static final String STATE_DOCK = "dock";
     private static final String STATE_CHATS = "chats";
     private static final String STATE_GROUP_CHATS = "groupChats";
@@ -69,6 +77,12 @@ public class PersonasPart implements WorkspacePart {
     private ChatService chatService;
     @Autowired
     private ApplicationPoint applicationPoint;
+    @Autowired
+    private NewMessages newMessages;
+    @Autowired
+    private MessageNotices messageNotices;
+    @Autowired
+    private User currentUser;
 
     private TabDock dock;
     private BrowseView browse;
@@ -84,7 +98,81 @@ public class PersonasPart implements WorkspacePart {
         dock.add(BROWSE, loc.getValue(S_L.LABEL_PERSONAS), TabDockIcon.letters("P"), browse);
         dock.setOnClose(this::closed);
         dock.setOnStateChange(this::autosave);
+        watchMessages(UI.getCurrent());
         return dock;
+    }
+
+    /** As long as the page is open, also while another part of the workspace is shown. */
+    private void watchMessages(UI ui) {
+        if (ui == null) {
+            return;
+        }
+        Registration watching = newMessages.watch(currentUser.getId(), message -> {
+            try {
+                ui.access(() -> arrived(ui, message));
+            } catch (UIDetachedException e) {
+                // the page is gone
+            }
+        });
+        // on the page itself: this part is not in it while another tab is selected
+        DomListenerRegistration clicks = ui.getElement().addEventListener(MessageNotices.CLICK, e -> openFromNotice(e.getEventData().get("event.detail").asString()));
+        clicks.addEventData("event.detail");
+        Registration both = () -> {
+            watching.unregister();
+            clicks.remove();
+        };
+        // one part per page: a workspace that is built anew takes the place of the one before
+        if (ComponentUtil.getData(ui, WATCHING) instanceof Registration before) {
+            before.unregister();
+        } else {
+            ui.addDetachListener(e -> {
+                if (ComponentUtil.getData(ui, WATCHING) instanceof Registration last) {
+                    last.unregister();
+                }
+            });
+        }
+        ComponentUtil.setData(ui, WATCHING, both);
+    }
+
+    private void arrived(UI ui, NewMessage message) {
+        Component view = chats.containsKey(CHAT + message.chat()) ? chats.get(CHAT + message.chat()) : groupChats.get(GROUP_CHAT + message.chat());
+        // an open chat marks what comes as seen
+        if (view == null || !view.isAttached()) {
+            browse.refreshQuietly();
+        }
+        try {
+            messageNotices.show(ui, message);
+        } catch (Exception e) {
+            LoggerFactory.getLogger(PersonasPart.class).warn("A notification could not be shown", e);
+        }
+    }
+
+    /** The chat of a clicked notification, from whichever tab of the workspace. */
+    private void openFromNotice(String uuid) {
+        UI ui = UI.getCurrent();
+        BaseWorkspace workspace = ui == null ? null : applicationPoint.getUIs().get(ui);
+        if (workspace != null && !dock.isAttached()) {
+            // the state of the workspace with nothing but the selected tab
+            JsonObject state = new JsonObject();
+            state.addProperty("tab", KEY);
+            workspace.restoreState(state);
+        }
+        openChat(uuid);
+    }
+
+    /** Opens the private or group chat with the uuid; nothing when it is gone. */
+    public void openChat(String uuid) {
+        try {
+            GroupChat group = groupChatService.findForUser(uuid);
+            PrivateChat chat = group != null ? null : privateChatService.findForUser(uuid);
+            if (group != null && !group.isDeleted()) {
+                openGroupChat(group);
+            } else if (chat != null && !chat.isDeleted()) {
+                openChat(personaCardService.of(chat.getConversation().getJoi()), chat.getProfile());
+            }
+        } catch (Exception e) {
+            UIUtils.internalServerError(loc, e);
+        }
     }
 
     @Override
@@ -112,6 +200,8 @@ public class PersonasPart implements WorkspacePart {
         if (!chats.containsKey(id)) {
             ChatView view = new ChatView(card, chat, profile -> openChat(card, profile));
             String name = personaCardService.name(card);
+            // it marks what is in it as seen when it is shown: the number on the card goes
+            view.addAttachListener(e -> browse.refreshQuietly());
             place(id);
             chats.put(id, view);
             dock.setClosable(id, true);
@@ -141,6 +231,7 @@ public class PersonasPart implements WorkspacePart {
         String id = GROUP_CHAT + chat.getUuid();
         if (!groupChats.containsKey(id)) {
             GroupChatView view = new GroupChatView(chat, browse::refreshQuietly);
+            view.addAttachListener(e -> browse.refreshQuietly());
             place(id);
             groupChats.put(id, view);
             dock.setClosable(id, true);

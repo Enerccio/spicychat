@@ -58,6 +58,9 @@ public interface GroupTalk {
     /** The member speaks next. */
     void letSpeak(GroupMember member) throws Exception;
 
+    /** Someone writes on her own, and the others may answer. Nothing happens while a round runs. */
+    void wake(GroupChat chat) throws Exception;
+
     /** Ends the round now. What she had already written stays. */
     void stop(GroupChat chat) throws Exception;
 

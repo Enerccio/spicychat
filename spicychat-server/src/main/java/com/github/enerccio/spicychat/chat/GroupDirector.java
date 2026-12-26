@@ -72,9 +72,10 @@ public class GroupDirector {
      * Who speaks next, null for nobody.
      *
      * @param must  whether someone has to: the user said something, or asked them to talk
+     * @param fresh whether time has passed since the last line: the one who said it may speak again
      * @param token stops the request to the model
      */
-    public GroupMember next(GroupChat chat, boolean must, CancellationToken token) throws Exception {
+    public GroupMember next(GroupChat chat, boolean must, boolean fresh, CancellationToken token) throws Exception {
         List<GroupMember> present = groupChatService.present(chat);
         if (present.isEmpty()) {
             return null;
@@ -89,7 +90,7 @@ public class GroupDirector {
         for (int i = 0; i < present.size(); i++) {
             PersonaCard card = personaCardService.of(joiService.find(present.get(i).getConversation().getJoi().getId()));
             candidates.add(new SpeakerRules.Candidate(aliases.get(i), card.getTalkativeness() == null ? TALKATIVENESS : card.getTalkativeness(),
-                    silent(lines, present.get(i)), hadTheWord(lines, present.get(i))));
+                    silent(lines, present.get(i)), !fresh && hadTheWord(lines, present.get(i))));
         }
         // who is spoken to comes first: by the last one who spoke, then by the user, who may have spoken to several
         GroupLine last = lastSaid(lines);

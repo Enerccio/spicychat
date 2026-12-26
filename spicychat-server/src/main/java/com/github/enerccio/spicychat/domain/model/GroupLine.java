@@ -64,6 +64,11 @@ public class GroupLine extends ExtendableEntity {
     @Transient
     private Long heard;
 
+    /** Set when she wrote on her own, not because the user did. */
+    @ExtendedAttribute
+    @Transient
+    private Boolean woke;
+
     /** Set on the lines of those who were there from the start: nobody is told of them. */
     @ExtendedAttribute
     @Transient
@@ -181,5 +186,13 @@ public class GroupLine extends ExtendableEntity {
 
     public void setAccepted(Boolean accepted) {
         this.accepted = accepted;
+    }
+
+    public Boolean getWoke() {
+        return woke;
+    }
+
+    public void setWoke(Boolean woke) {
+        this.woke = woke;
     }
 }

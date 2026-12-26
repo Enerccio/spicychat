@@ -65,6 +65,12 @@
     <!-- what a persona knows in one chat from her others -->
     <bean class="com.github.enerccio.spicychat.chat.Elsewhere" />
     <bean class="com.github.enerccio.spicychat.chat.ElsewhereStore" />
+    <!-- personas who write on their own, and the pages that are told what anyone writes -->
+    <bean class="com.github.enerccio.spicychat.chat.WakeStore" />
+    <bean class="com.github.enerccio.spicychat.chat.Wakes" />
+    <bean class="com.github.enerccio.spicychat.chat.PrivateTools" />
+    <bean class="com.github.enerccio.spicychat.chat.NewMessages" />
+    <bean class="com.github.enerccio.spicychat.ui.MessageNotices" />
     <bean id="personaTemplateRepository" class="com.github.enerccio.spicychat.domain.repository.impl.JpaPersonaTemplateRepository">
         <property name="entityManager" ref="em" />
     </bean>

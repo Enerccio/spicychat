@@ -9,11 +9,22 @@ public class GroupTurnTemplateData extends JoiTemplateData {
     @SpicyTemplateDescription(loc = S_L.DESC_GROUP_LINES)
     private String lines;
 
+    @SpicyTemplateDescription(loc = S_L.DESC_GROUP_WAKE)
+    private String wake;
+
     public String getLines() {
         return lines;
     }
 
     public void setLines(String lines) {
         this.lines = lines;
+    }
+
+    public String getWake() {
+        return wake;
+    }
+
+    public void setWake(String wake) {
+        this.wake = wake;
     }
 }

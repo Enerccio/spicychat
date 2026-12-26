@@ -13,7 +13,7 @@ import java.util.Date;
  */
 @Entity
 @Table(name = "group_chats")
-public class GroupChat extends ExtendableEntity {
+public class GroupChat extends ExtendableEntity implements WakesUp {
 
     /** How many lines the personas say between two of the user, unless the chat says otherwise. */
     public static final int MOST_LINES = 4;
@@ -36,6 +36,14 @@ public class GroupChat extends ExtendableEntity {
     /** Up to when the user has seen it. */
     @Column(nullable = false)
     private Date readAt;
+
+    /** When a persona writes on her own next, null for never. */
+    @Column
+    private Date wakesAt;
+
+    @ExtendedAttribute
+    @Transient
+    private String wakes;
 
     /** The uuid of its picture. */
     @ExtendedAttribute
@@ -123,5 +131,25 @@ public class GroupChat extends ExtendableEntity {
 
     public int linesInARow() {
         return mostLines == null ? MOST_LINES : mostLines;
+    }
+
+    @Override
+    public String getWakes() {
+        return wakes;
+    }
+
+    @Override
+    public void setWakes(String wakes) {
+        this.wakes = wakes;
+    }
+
+    @Override
+    public Date getWakesAt() {
+        return wakesAt;
+    }
+
+    @Override
+    public void setWakesAt(Date wakesAt) {
+        this.wakesAt = wakesAt;
     }
 }

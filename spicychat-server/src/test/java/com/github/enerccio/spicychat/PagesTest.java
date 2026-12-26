@@ -44,6 +44,13 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.markdown.Markdown;
 import com.vaadin.flow.server.Command;
+import com.github.enerccio.spicychat.chat.NewMessages;
+import com.github.enerccio.spicychat.chat.WakeSettings;
+import com.github.enerccio.spicychat.chat.Wakes;
+import com.github.enerccio.spicychat.ui.MessageNotices;
+import com.github.enerccio.spicychat.ui.dialogs.WakeDialog;
+import com.github.enerccio.spicychat.ui.settings.NotificationsPanel;
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -85,6 +92,10 @@ class PagesTest extends PlatformTestBase {
     private ChatService chatService;
     @Autowired
     private JoiWorkspaceService workspaceService;
+    @Autowired
+    private Wakes wakes;
+    @Autowired
+    private MessageNotices notices;
 
     private UI ui;
     /** What the pages show as an unexpected failure, which they log: a test with one fails. */
@@ -440,6 +451,56 @@ class PagesTest extends PlatformTestBase {
         open(part, mira, null);
         part.refresh();
         assertThat(html(part)).doesNotContain("spicy-tile-unread");
+    }
+
+    @Test
+    void aPersonaWhoWritesOnHerOwnIsSeenOnThePage() throws Exception {
+        PersonaCard mira = persona("Mira", null);
+        PersonasPart part = part();
+        PrivateChat chat = chats.open(mira, profiles.preferred());
+        WakeDialog dialog = new WakeDialog(chat, () -> {
+        });
+        dialog.create();
+        dialog.saveForTest(true, 3, 2);
+        assertThat(wakes.settings(chat).on()).as("the shortest is the longer one").isFalse();
+        dialog.saveForTest(true, 0.5, 2);
+        assertThat(wakes.settings(chat)).extracting(WakeSettings::on, WakeSettings::shortest, WakeSettings::longest).containsExactly(true, 30, 120);
+
+        NotificationsPanel panel = new NotificationsPanel();
+        panel.create();
+        panel.refresh();
+        var written = new NewMessages.NewMessage(chat.getUuid(), "Mira", null, "*waves* The storm is over.", true);
+        assertThat(notices.notice(written)).as("off until the user wants them").isNull();
+        assertThat(panel.getEditor().shown()).hasSize(2);
+        panel.getEditor().getEnabledField().setValue(true);
+        panel.refresh();
+        assertThat(panel.getEditor().getCheckedKeys()).containsExactlyInAnyOrder(MessageNotices.WOKE, MessageNotices.REPLY);
+
+        assertThat(notices.notice(written)).satisfies(notice -> {
+            assertThat(notice.title()).isEqualTo("Mira");
+            assertThat(notice.body()).isEqualTo("waves The storm is over.");
+            assertThat(notice.tag()).isEqualTo(chat.getUuid());
+        });
+
+        // what is unread now is on her card
+        llm.enqueue(MockLLMResponse.text("*waves* The storm is over."));
+        var joi = joiService.find(mira.getJoi().getId());
+        chatService.chat(joi, new TurnInput("(Time passed.)", null, false, false, Wakes.KIND).in(chat.getConversation()), null).get(20, TimeUnit.SECONDS);
+        until(() -> html(part).contains("spicy-tile-unread"));
+
+        // the click on the notification opens the chat
+        part.openChat(chat.getUuid());
+        ChatView view = part.getChats().getFirst();
+        if (!view.isAttached()) {
+            ui.add(view);
+        }
+        assertThat(text(view)).contains("The storm is over.");
+        assertThat(html(part)).doesNotContain("spicy-tile-unread");
+        // what she thought of and did not write is not shown
+        llm.enqueue(MockLLMResponse.text("").andToolCall("stay_silent", "{}"));
+        chatService.chat(joi, new TurnInput("(Time passed.)", null, false, false, Wakes.KIND).in(chat.getConversation()), null).get(20, TimeUnit.SECONDS);
+        until(() -> view.getShown().size() == 2 && !view.isWaiting());
+        assertThat(StringUtils.countMatches(text(view), "spicy-talk-foot")).isEqualTo(1);
     }
 
     private GroupChatView openGroup(PersonasPart part, GroupChat chat) {

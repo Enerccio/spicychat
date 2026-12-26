@@ -17,6 +17,7 @@ import com.github.enerccio.llm.commons.domain.traits.CommonTx;
 import com.github.enerccio.llm.commons.domain.traits.CommonTxReadOnly;
 import com.github.enerccio.spicychat.chat.CardTexts;
 import com.github.enerccio.spicychat.chat.Elsewhere;
+import com.github.enerccio.spicychat.chat.Wakes;
 import com.github.enerccio.spicychat.defaults.SpicyPromptField;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.PrivateChat;
@@ -49,6 +50,9 @@ public class PrivateChatServiceImpl extends ExtendableServiceImpl<PrivateChat, P
     @Autowired
     @Lazy
     private Elsewhere elsewhere;
+    @Autowired
+    @Lazy
+    private Wakes wakes;
 
     @Override
     @CommonTx
@@ -136,6 +140,10 @@ public class PrivateChatServiceImpl extends ExtendableServiceImpl<PrivateChat, P
     private List<ChatMessage> takeBack(Joi joi, ChatMessage first) throws Exception {
         List<ChatMessage> gone = summarizerService.takeBack(joi, first);
         elsewhere.forget(joi);
+        PrivateChat chat = getRepository().findOf(first.getConversation());
+        if (chat != null) {
+            wakes.roll(chat);
+        }
         return gone;
     }
 

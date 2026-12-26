@@ -66,11 +66,12 @@ public class GroupPrompts {
         return joiService.name(joi) + (card.getAge() == null ? "" : ", " + card.getAge()) + (text == null ? "" : ": " + StringUtils.abbreviate(StringUtils.normalizeSpace(text), BLURB));
     }
 
-    /** What she is told of the lines, which are those she has not heard ({@code GroupChatService.unheard}). */
-    public String turn(Joi joi, GroupMember member, List<GroupLine> lines) throws Exception {
+    /** What she is told of the lines, which are those she has not heard ({@code GroupChatService.unheard}). @param wake what she is told when she writes on her own, else null */
+    public String turn(Joi joi, GroupMember member, List<GroupLine> lines, String wake) throws Exception {
         GroupTurnTemplateData data = new GroupTurnTemplateData();
         data.talkingTo(member.getChat().getProfile().getName());
         data.setLines(StringUtils.trimToNull(text(joi, member, lines)));
+        data.setWake(wake);
         return personaService.render(joi, SpicyPromptField.GROUP_TURN, data).strip();
     }
 

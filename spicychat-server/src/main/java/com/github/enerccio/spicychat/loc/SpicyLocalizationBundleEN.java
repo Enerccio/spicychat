@@ -30,6 +30,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_PROMPT_GROUP_TURN, "Group chat: what a persona is told");
         setValue(S_L.LABEL_PROMPT_GROUP_NOTE, "Group chat: who comes and goes");
         setValue(S_L.LABEL_PROMPT_GROUP_DIRECTOR, "Group chat: who speaks next");
+        setValue(S_L.LABEL_PROMPT_WAKE, "Writing on their own");
         setValue(S_L.LABEL_PROMPT_OTHER_CHAT, "What is known from another chat");
         setValue(S_L.LABEL_PROMPT_WIZARD_DRAFT, "Persona wizard: the whole draft");
         setValue(S_L.LABEL_PROMPT_WIZARD_FIELD, "Persona wizard: one field");
@@ -117,6 +118,19 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_UPLOAD_PICTURE, "Upload a picture");
         setValue(S_L.LABEL_WHAT_IS_KNOWN, "What this persona knows");
         setValue(S_L.LABEL_WHO_SPEAKS, "Who speaks next");
+        setValue(S_L.LABEL_WAKES, "Writing on their own");
+        setValue(S_L.LABEL_WAKES_ON, "Writes on their own from time to time");
+        setValue(S_L.LABEL_WAKES_ON_GROUP, "The personas write on their own from time to time");
+        setValue(S_L.LABEL_WAKES_ARE_ON, "Writing on their own: on");
+        setValue(S_L.LABEL_WAKES_ARE_OFF, "Writing on their own: off");
+        setValue(S_L.LABEL_WAKE_SHORTEST, "Shortest wait (hours)");
+        setValue(S_L.LABEL_WAKE_LONGEST, "Longest wait (hours)");
+        setValue(S_L.LABEL_QUIET_FROM, "Quiet from");
+        setValue(S_L.LABEL_QUIET_TO, "Quiet until");
+        setValue(S_L.LABEL_WAKE_MOST, "Most without an answer");
+        setValue(S_L.LABEL_NOTIFICATIONS, "Notifications");
+        setValue(S_L.LABEL_NOTICE_WOKE, "A persona writes on their own");
+        setValue(S_L.LABEL_NOTICE_REPLY, "A persona answers");
         setValue(S_L.LABEL_WISH, "What should be different? (may be empty)");
         setValue(S_L.LABEL_WIZARD_NAME, "Name");
         setValue(S_L.LABEL_WIZARD_TEMPLATE, "Kind of persona");
@@ -135,6 +149,9 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.DESC_GROUP_REASON, "Why someone left, empty when it was not said.");
         setValue(S_L.DESC_GROUP_SELF, "Set when it is about the persona who reads it.");
         setValue(S_L.DESC_GROUP_WHO, "The name of who the note is about.");
+        setValue(S_L.DESC_GROUP_WAKE, "What someone is told who writes on their own (the template Writing on their own), else empty.");
+        setValue(S_L.DESC_WAKE_PASSED, "How long ago the last message was, such as about 3 hours; empty when there is none.");
+        setValue(S_L.DESC_WAKE_WAITING, "Set when the user has not answered the last message a persona wrote on their own.");
         setValue(S_L.DESC_OTHER_GROUP, "The name of the group chat it is from; empty for the private chat.");
         setValue(S_L.DESC_OTHER_MESSAGES, "The newest messages of the other chat, word for word.");
         setValue(S_L.DESC_OTHER_SUMMARIES, "The summaries of the other chat.");
@@ -162,6 +179,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.ERROR_NAME_MISSING, "Give a name.");
         setValue(S_L.ERROR_NOBODY_CHOSEN, "Choose at least one persona");
         setValue(S_L.ERROR_TALKATIVENESS, "A number from 1 to 5.");
+        setValue(S_L.ERROR_WAKES_EMPTY, "Fill in all fields.");
 
         // --- HELP ---
         setValue(S_L.HELP_ABOUT, "Character, way of speaking, wishes and faults. The start of it is shown in the overview.");
@@ -184,6 +202,9 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.HELP_TAKE_WORLD_TIME_GROUP, "Off, the stories in the group keep their own day count. On, they count from the start of the group it goes into.");
         setValue(S_L.HELP_TALKATIVENESS, "How often the persona speaks up in a group chat.");
         setValue(S_L.HELP_WHO_SPEAKS, "Whoever is addressed always speaks first. By rules, the others come by how talkative they are and how long they were silent. The model reads the last lines and decides, which takes a short request before each line.");
+        setValue(S_L.HELP_WAKE_WAIT, "A random time between the two, from your last message or theirs.");
+        setValue(S_L.HELP_QUIET, "Nobody writes on their own then. The same time twice: no quiet hours.");
+        setValue(S_L.HELP_WAKE_MOST, "After as many they wait until you write.");
         setValue(S_L.HELP_WIZARD_TEMPLATES, "What the persona wizard is told to make. Duplicate a built-in template to change it.");
 
         // --- MSG ---

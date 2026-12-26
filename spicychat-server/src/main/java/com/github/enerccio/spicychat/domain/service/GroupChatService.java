@@ -74,7 +74,7 @@ public interface GroupChatService extends ExtendableService<GroupChat, GroupChat
     /** What she said in the turn, or that she stayed silent.
      *
      * @param heard the id of the last line she was told in it */
-    GroupLine said(GroupMember member, ChatMessage message, long heard) throws Exception;
+    GroupLine said(GroupMember member, ChatMessage message, long heard, boolean woke) throws Exception;
 
     /** The last lines, the oldest first. */
     List<GroupLine> findLatest(GroupChat chat, int limit) throws Exception;

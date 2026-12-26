@@ -57,6 +57,8 @@ public class SpicyLocalizationOverride extends LocalizationOverride {
         text("en", J_L.MSG_NO_VISION_MODEL, "Your model does not take images: mark it as multimodal in Models when it can.");
         text("en", J_L.MSG_SELF_IMAGE_HINT, "The snapshots, your images and notes go to your model when it takes images. It describes what never changes, and each toggle marked "
                 + "Describe from its close-ups, shown and hidden. You review it before it is used.");
+        text("en", L.MSG_NOTIFICATIONS_INFO, "Your browser tells you what a persona writes while you look at another tab or window; a click on it opens the chat. The check box turns this on for your "
+                + "account. Each browser has to be registered once with the button, because the permission belongs to the browser. " + APP + " has to be open in a tab.");
         text("en", L.HELP_JOBS_ADMIN, "Every job that talks to an external AI (a chat turn, a summary, the description of a model, a speech) or converts a model with "
                 + "Blender is logged here with the user, its start and end and each call it made. Only metadata is kept, never the text. Nothing is deleted "
                 + "automatically: set the filter and delete the matching jobs.");

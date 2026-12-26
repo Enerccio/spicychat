@@ -9,6 +9,7 @@ import com.github.enerccio.llm.commons.domain.security.model.User;
 import com.github.enerccio.llm.commons.loc.Localization;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.dialogs.PersonaCardPart;
+import com.github.enerccio.spicychat.ui.settings.NotificationsPanel;
 import com.github.enerccio.spicychat.ui.settings.ProfilesPanel;
 import com.github.enerccio.spicychat.ui.settings.WizardTemplatesPanel;
 import com.github.enerccio.spicychat.ui.workspace.PersonasPart;
@@ -40,6 +41,7 @@ public class SpicyTabs implements WorkspaceContributor, JoiDialogContributor, Se
     @Override
     public List<SettingsTabContributor.Tab> settingsTabs() {
         return List.of(new SettingsTabContributor.Tab(TabPlace.USER_SETTINGS, 50, S_L.LABEL_PROFILES, ProfilesPanel::new),
+                new SettingsTabContributor.Tab(TabPlace.USER_SETTINGS, 150, S_L.LABEL_NOTIFICATIONS, NotificationsPanel::new),
                 new SettingsTabContributor.Tab(TabPlace.USER_SETTINGS, 250, S_L.LABEL_WIZARD_TEMPLATES, WizardTemplatesPanel::new));
     }
 }

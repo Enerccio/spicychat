@@ -23,6 +23,6 @@ public class JpaPersonaCardRepository extends JpaExtendableRepository<PersonaCar
     @Override
     public PersonaCard findOf(Joi joi) throws Exception {
         return entityManager.createQuery("SELECT c FROM PersonaCard c WHERE c.deleted = false AND c.joi = :joi", PersonaCard.class)
-                .setParameter("joi", joi).setMaxResults(1).getResultStream().findFirst().orElse(null);
+                .setParameter("joi", joi).setMaxResults(1).getResultList().stream().findFirst().orElse(null);
     }
 }

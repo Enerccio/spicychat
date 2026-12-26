@@ -740,7 +740,8 @@ CREATE TABLE private_chats
     userId          bigint,
     conversation_id bigint      not null REFERENCES conversations (id),
     profile_id      bigint      not null REFERENCES user_profiles (id),
-    readAt          timestamp   not null
+    readAt          timestamp   not null,
+    wakesAt         timestamp
 );
 CREATE TABLE private_chats_SEQ
 (
@@ -748,6 +749,7 @@ CREATE TABLE private_chats_SEQ
 );
 INSERT INTO private_chats_SEQ (next_val) VALUES (1);
 CREATE INDEX ix_private_chats_user ON private_chats (userId, is_deleted);
+CREATE INDEX ix_private_chats_wakes ON private_chats (wakesAt);
 
 CREATE TABLE persona_templates
 (
@@ -804,7 +806,8 @@ CREATE TABLE group_chats
     name            varchar(255) not null,
     profile_id      bigint      not null REFERENCES user_profiles (id),
     group_id        bigint               REFERENCES persona_groups (id),
-    readAt          timestamp   not null
+    readAt          timestamp   not null,
+    wakesAt         timestamp
 );
 CREATE TABLE group_chats_SEQ
 (
@@ -812,6 +815,7 @@ CREATE TABLE group_chats_SEQ
 );
 INSERT INTO group_chats_SEQ (next_val) VALUES (1);
 CREATE INDEX ix_group_chats_user ON group_chats (userId, is_deleted);
+CREATE INDEX ix_group_chats_wakes ON group_chats (wakesAt);
 
 CREATE TABLE group_members
 (

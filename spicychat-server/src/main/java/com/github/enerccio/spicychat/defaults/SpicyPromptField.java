@@ -7,6 +7,7 @@ import com.github.enerccio.spicychat.domain.templates.GroupDirectorTemplateData;
 import com.github.enerccio.spicychat.domain.templates.GroupNoteTemplateData;
 import com.github.enerccio.spicychat.domain.templates.GroupTurnTemplateData;
 import com.github.enerccio.spicychat.domain.templates.OtherChatTemplateData;
+import com.github.enerccio.spicychat.domain.templates.WakeTemplateData;
 import com.github.enerccio.spicychat.domain.templates.WizardTemplateData;
 import com.github.enerccio.spicychat.loc.S_L;
 
@@ -20,6 +21,7 @@ public enum SpicyPromptField implements PromptField {
     GROUP_NOTE(5020, "groupNote", GroupNoteTemplateData.class, S_L.LABEL_PROMPT_GROUP_NOTE, SpicyDefaults::groupNote),
     GROUP_DIRECTOR(5030, "groupDirector", GroupDirectorTemplateData.class, S_L.LABEL_PROMPT_GROUP_DIRECTOR, SpicyDefaults::groupDirector),
     OTHER_CHAT(5040, "otherChat", OtherChatTemplateData.class, S_L.LABEL_PROMPT_OTHER_CHAT, SpicyDefaults::otherChat),
+    WAKE(5050, "wake", WakeTemplateData.class, S_L.LABEL_PROMPT_WAKE, SpicyDefaults::wake),
     WIZARD_SYSTEM(5100, "wizardSystem", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_SYSTEM, SpicyDefaults::wizardSystem),
     WIZARD_QUESTIONS(5200, "wizardQuestions", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_QUESTIONS, SpicyDefaults::wizardQuestions),
     WIZARD_DRAFT(5300, "wizardDraft", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_DRAFT, SpicyDefaults::wizardDraft),
