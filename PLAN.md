@@ -112,7 +112,8 @@ and its plot wizard (`PlotWizardDialog` of Arc Outline: a chat with options besi
 
 1. **The start:** the group she goes into, a prompt template, and whatever the user already knows: a free idea, name, age, relation to the user, tone. All but the group and the template may stay empty.
 2. **Questions:** the model asks for the details that are missing, a few at a time, each with some suggested answers, a free field and *you decide*. The user can answer, ask for more questions, or go on at any time.
-3. **The draft:** the model fills the fields of `PersonaCard` (definition, history, age, physical description, example lines, first message, talkativeness, mood and personality), shown beside the chat.
+3. **The draft:** the model fills the fields of `PersonaCard` (definition, history, age, physical description, example lines, first message, talkativeness), shown beside the chat.
+   Mood and personality are lists of the core, chosen in her dialog afterwards.
    Every field can be edited, written again alone (with a wish: "more sarcastic") or locked, so that a new draft leaves it as it is.
 4. **Create** makes the persona. Nothing is stored in her before; the unfinished draft is kept so it can be continued.
 
@@ -261,7 +262,7 @@ Each ends with tests, its manual page and something to try.
 |---|---|---|
 | 0 (done) | **Skeleton:** repository, submodules, shell, database, `SpicyDefaults`, `CoreFeatures` (3.1) | login, add an AI, chat with one character; no privacy anywhere; Joi's tests pass |
 | 1 (done) | **Core conversations and story time** (3.2, 3.3) | one character has two conversations with separate summaries and cache sessions; "Day N" everywhere; three characters taking turns are measured on the real server; Joi's tests pass with its migration |
-| 2 | **Groups, personas and their wizard, profiles, chat view** (4.1 to 4.3, 4.10) | nested groups shape the prompt; the same persona knows two profiles apart; two chats are open side by side; a rolled back exchange is forgotten; the wizard makes a persona from an idea and a few answers |
+| 2 (done) | **Groups, personas and their wizard, profiles, chat view** (4.1 to 4.3, 4.10) | nested groups shape the prompt; the same persona knows two profiles apart; two chats are open side by side; a rolled back exchange is forgotten; the wizard makes a persona from an idea and a few answers |
 | 3 | **Files and workspace** (3.4, 4.9) | she reads a sent PDF or text file and writes one back |
 | 4 | **Group chats** (4.4, 4.5) | three personas talk with the user; one leaves by herself; one uses what she knows from her private chat; rules and AI director are compared on the real server |
 | 5 | **Wake-ups and web notifications** (4.6) | a persona writes first within the limits, survives a restart, stays quiet at night |

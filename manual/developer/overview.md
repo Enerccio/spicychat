@@ -19,8 +19,9 @@ The beans are in `META-INF/spring/services-config.xml` and `container-config.xml
 
 - `SpicyFeatures` (`FeaturesProvider`): no privacy mode, one model for everything, and sent messages kept as they were (the state of her body and the recalled memories stay
   with the message in later prompts, so the model server's cache holds). The core then offers no function and no field for what is switched off.
-- `SpicyConversations` (`ConversationContext`): what the core asks about a conversation of a persona. Her story begins when she is made, and she has a body when she was given one.
-- `SpicyDefaultsProvider` and `SpicyDefaults`: the built-in master template, personalities and moods. What they do not override is the core's.
+- `SpicyConversations` (`ConversationContext`): what the core asks about a conversation of a persona. When her story began, the scope of her memories, whether she has a body, and what the master template gets
+  of her card, her world and the profile ([personas.md](personas.md)).
+- `SpicyDefaultsProvider` and `SpicyDefaults`: the built-in master template, personalities and moods. What they do not override is the core's. `SpicyPromptFields` adds the application's own prompts to the ones the user can change.
 - `SpicyLocalizationOverride`: the texts of the platform and the core as this application words them. Its own texts are the keys of `S_L`, in `SpicyLocalizationBundleEN`.
 - `persistence.xml` lists every entity, of the platform and the core too. The tables are in `migration/V1__spicychat.sql`, and Hibernate checks them at the start.
 

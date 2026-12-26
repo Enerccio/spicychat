@@ -3,7 +3,7 @@
 SpicyChat: a self-hosted web app and iOS app to chat with personas the user defines, in nested groups, alone or in group chats, with wake-ups and a 3D video chat. An application on
 `joi-core`, as Joi (`../joi`) is. The rules shared by all LLM projects are in `../CLAUDE.md`.
 
-**Status:** phases 0 and 1 of `PLAN.md` are there: login, models, one persona to chat with; the core has several conversations per character and story time, which no page shows yet. **`PLAN.md` is the design and the source of truth**: read it before working on anything. When the user shares a new idea or decision, write it into the
+**Status:** phases 0 to 2 of `PLAN.md` are there: login, models, nested groups, personas and their wizard, profiles, private chats side by side with stop, undo and roll back. **`PLAN.md` is the design and the source of truth**: read it before working on anything. When the user shares a new idea or decision, write it into the
 matching section (and into the phases and the decisions when it changes them); keep sections current instead of appending history.
 
 ## Where things are
@@ -11,7 +11,8 @@ matching section (and into the phases and the decisions when it changes them); k
 - `../joi/CLAUDE.md`, `../joi/DESIGN.md`, `../joi/manual/developer/`: how the core and an application on it work. Start with `core.md` (what an application brings, the extension points), then
   `chat-turn.md`, `summaries.md`, `bodies.md`, `ios-app.md`, `testing.md`.
 - `joi-core/CLAUDE.md`: read it before changing the core.
-- `manual/developer/overview.md`: the modules, what the application gives the core, how to run and test it.
+- `manual/developer/overview.md`: the modules, what the application gives the core, how to run and test it. `manual/developer/personas.md`: groups, personas, chats, the wizard and their pages.
+- `manual/user/`: how it is used.
 - `../marginalia` is the template for structure and style.
 
 ## Rules of this application

@@ -40,6 +40,13 @@
         <class>com.github.enerccio.joi.domain.model.impl.Body</class>
         <class>com.github.enerccio.joi.domain.model.impl.AnimationPack</class>
         <class>com.github.enerccio.joi.domain.model.impl.Animation</class>
+        <!-- the application -->
+        <class>com.github.enerccio.spicychat.domain.model.PersonaGroup</class>
+        <class>com.github.enerccio.spicychat.domain.model.PersonaCard</class>
+        <class>com.github.enerccio.spicychat.domain.model.UserProfile</class>
+        <class>com.github.enerccio.spicychat.domain.model.PrivateChat</class>
+        <class>com.github.enerccio.spicychat.domain.model.PersonaTemplate</class>
+        <class>com.github.enerccio.spicychat.domain.model.PersonaDraft</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
         <properties>

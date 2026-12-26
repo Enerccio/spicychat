@@ -1,0 +1,331 @@
+package com.github.enerccio.spicychat;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.classic.spi.ThrowableProxyUtil;
+import ch.qos.logback.core.read.ListAppender;
+import com.github.enerccio.joi.domain.chat.ChatService;
+import com.github.enerccio.joi.domain.chat.turn.TurnInput;
+import com.github.enerccio.joi.domain.model.impl.ChatMessage;
+import com.github.enerccio.joi.domain.service.JoiService;
+import com.github.enerccio.llm.commons.test.PlatformTestBase;
+import com.github.enerccio.llm.commons.test.llm.MockLLMResponse;
+import com.github.enerccio.llm.commons.utils.UIUtils;
+import com.github.enerccio.spicychat.domain.model.PersonaCard;
+import com.github.enerccio.spicychat.domain.model.PersonaGroup;
+import com.github.enerccio.spicychat.domain.model.PrivateChat;
+import com.github.enerccio.spicychat.domain.model.UserProfile;
+import com.github.enerccio.spicychat.domain.service.PersonaCardService;
+import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
+import com.github.enerccio.spicychat.domain.service.PictureService;
+import com.github.enerccio.spicychat.domain.service.PrivateChatService;
+import com.github.enerccio.spicychat.domain.service.UserProfileService;
+import com.github.enerccio.spicychat.domain.world.GroupField;
+import com.github.enerccio.spicychat.ui.chat.ChatView;
+import com.github.enerccio.spicychat.ui.dialogs.GroupDialog;
+import com.github.enerccio.spicychat.ui.dialogs.PersonaCardPart;
+import com.github.enerccio.spicychat.ui.settings.ProfilesPanel;
+import com.github.enerccio.spicychat.ui.settings.WizardTemplatesPanel;
+import com.github.enerccio.spicychat.ui.workspace.PersonasPart;
+import com.google.gson.JsonObject;
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.markdown.Markdown;
+import com.vaadin.flow.server.Command;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** The pages of the personas: the grid, the editors, and the chats beside each other. */
+class PagesTest extends PlatformTestBase {
+
+    @Autowired
+    private PersonaGroupService groups;
+    @Autowired
+    private PersonaCardService cards;
+    @Autowired
+    private UserProfileService profiles;
+    @Autowired
+    private PrivateChatService chats;
+    @Autowired
+    private PictureService pictures;
+    @Autowired
+    private JoiService joiService;
+    @Autowired
+    private ChatService chatService;
+
+    private UI ui;
+    /** What the pages show as an unexpected failure, which they log: a test with one fails. */
+    private final ListAppender<ILoggingEvent> failures = new ListAppender<>();
+
+    /** A UI that runs what is sent to it at once, one command at a time (a test has no session to queue it in). */
+    private static final class AtOnce extends UI {
+        @Override
+        public Future<Void> access(Command command) {
+            synchronized (this) {
+                command.execute();
+            }
+            return CompletableFuture.completedFuture(null);
+        }
+    }
+
+    @BeforeEach
+    void setUp() throws Exception {
+        ui = new AtOnce();
+        UI.setCurrent(ui);
+        failures.start();
+        ((Logger) LoggerFactory.getLogger(UIUtils.class)).addAppender(failures);
+        login();
+    }
+
+    @AfterEach
+    void tearDown() {
+        ui.removeAll();
+        UI.setCurrent(null);
+        ui = null;
+        ((Logger) LoggerFactory.getLogger(UIUtils.class)).detachAppender(failures);
+        assertThat(failures.list.stream().map(event -> ThrowableProxyUtil.asString(event.getThrowableProxy())).toList()).as("failures shown to the user").isEmpty();
+    }
+
+    private PersonaCard persona(String name, PersonaGroup group) throws Exception {
+        PersonaCard card = cards.create(name, group);
+        long ai = createAI().getId();
+        joiService.update(card.getJoi(), joi -> joi.setChatModel(ai));
+        return cards.findForUser(card.getUuid());
+    }
+
+    private PersonasPart part() throws Exception {
+        PersonasPart part = new PersonasPart();
+        ui.add(part.create());
+        part.refresh();
+        return part;
+    }
+
+    /** Opens the chat as a click does. A tab gets its content when the answer to the browser is made, which a test has none of: the view is put on the page. */
+    private void open(PersonasPart part, PersonaCard card, UserProfile profile) {
+        part.openChat(card, profile);
+        part.getChats().stream().filter(view -> !view.isAttached()).forEach(ui::add);
+    }
+
+    /** What the component shows, with the Markdown in it, which is a property and not in the HTML. */
+    private static String text(Component component) {
+        StringBuilder text = new StringBuilder(component.getElement().getOuterHTML());
+        markdowns(component, text);
+        return text.toString();
+    }
+
+    private static void markdowns(Component component, StringBuilder text) {
+        if (component instanceof Markdown markdown) {
+            text.append('\n').append(markdown.getContent());
+        }
+        component.getChildren().forEach(child -> markdowns(child, text));
+    }
+
+    private <T> T on(Callable<T> what) throws Exception {
+        synchronized (ui) {
+            return what.call();
+        }
+    }
+
+    private void until(Callable<Boolean> condition) throws Exception {
+        long end = System.currentTimeMillis() + 30_000;
+        while (!on(condition)) {
+            assertThat(System.currentTimeMillis()).as("it came in time").isLessThan(end);
+            Thread.sleep(20);
+        }
+    }
+
+    private String html(PersonasPart part) {
+        return part.getBrowse().getElement().getOuterHTML();
+    }
+
+    @Test
+    void theGridShowsOneLevelAndTheSearchAllOfThem() throws Exception {
+        PersonaGroup world = groups.create("Aldermoor", null);
+        persona("Mira", world);
+        persona("Kairo", null);
+        PersonasPart part = part();
+        assertThat(html(part)).contains("Aldermoor", "Kairo").doesNotContain("Mira");
+        part.getBrowse().go(world);
+        assertThat(html(part)).contains("Aldermoor", "Mira").doesNotContain("Kairo");
+        assertThat(part.getBrowse().getHere()).isEqualTo(world.getUuid());
+        // the group is deleted elsewhere: the grid goes to the top
+        groups.ungroup(world);
+        part.refresh();
+        assertThat(part.getBrowse().getHere()).isNull();
+        assertThat(html(part)).contains("Mira", "Kairo");
+    }
+
+    @Test
+    void aGroupShowsWhatItInheritsAndKeepsOnlyItsOwn() throws Exception {
+        PersonaGroup world = groups.create("Aldermoor", null);
+        world.setTone("Cosy");
+        world = groups.save(world);
+        PersonaGroup fresh = new PersonaGroup();
+        fresh.setParent(world);
+        boolean[] saved = new boolean[1];
+        GroupDialog dialog = new GroupDialog(fresh, () -> saved[0] = true);
+        dialog.create();
+        assertThat(dialog.area(GroupField.TONE).getValue()).isEmpty();
+        assertThat(dialog.area(GroupField.TONE).getPlaceholder()).isEqualTo("Cosy");
+        assertThat(dialog.area(GroupField.TONE).getHelperText()).contains("Aldermoor");
+        dialog.saveForTest();
+        assertThat(saved[0]).as("a group needs a name").isFalse();
+        dialog.getNameField().setValue("The Inn");
+        dialog.area(GroupField.RULES).setValue("No fights");
+        dialog.saveForTest();
+        assertThat(saved[0]).isTrue();
+        PersonaGroup inn = groups.findChildren(world).getFirst();
+        assertThat(inn.getRules()).isEqualTo("No fights");
+        assertThat(inn.getTone()).isNull();
+    }
+
+    @Test
+    void thePictureOfAGroupIsKeptAndTheOldOneGoes() throws Exception {
+        PersonaGroup world = groups.create("Aldermoor", null);
+        String first = picture();
+        String second = picture();
+        pictures.link(world, null, first);
+        assertThat(pictures.file(first)).isFile();
+        pictures.link(world, first, second);
+        assertThat(pictures.file(first)).isNull();
+        assertThat(pictures.file(second)).isFile();
+    }
+
+    private String picture() throws Exception {
+        File file = pictures.newUploadFile();
+        ImageIO.write(new BufferedImage(40, 30, BufferedImage.TYPE_INT_RGB), "png", file);
+        return pictures.store(file);
+    }
+
+    @Test
+    void theCardOfAPersonaRefusesAChild() throws Exception {
+        PersonaCard mira = persona("Mira", null);
+        PersonaCardPart part = new PersonaCardPart();
+        part.create();
+        part.load(mira.getJoi());
+        part.ageForTest(17);
+        assertThat(part.getAgeField().isInvalid()).isTrue();
+        assertThat(cards.findForUser(mira.getUuid()).getAge()).isNull();
+        part.ageForTest(30);
+        assertThat(part.getAgeField().isInvalid()).isFalse();
+        assertThat(cards.findForUser(mira.getUuid()).getAge()).isEqualTo(30);
+    }
+
+    @Test
+    void theSettingsShowTheProfilesAndTheTemplates() throws Exception {
+        String name = profiles.preferred().getName();
+        ProfilesPanel panel = new ProfilesPanel();
+        var shown = panel.create();
+        panel.refresh();
+        assertThat(shown.getElement().getOuterHTML()).contains(name);
+        WizardTemplatesPanel templates = new WizardTemplatesPanel();
+        shown = templates.create();
+        templates.refresh();
+        assertThat(shown.getElement().getOuterHTML()).contains("An old friend", "built-in");
+    }
+
+    @Test
+    void twoChatsAreOpenSideBySideAndComeBack() throws Exception {
+        PersonaCard mira = persona("Mira", null);
+        PersonaCard kairo = persona("Kairo", null);
+        profiles.preferred();
+        UserProfile anna = new UserProfile();
+        anna.setName("Anna");
+        anna = profiles.save(anna);
+        PersonasPart part = part();
+        open(part, mira, null);
+        open(part, mira, null);
+        assertThat(part.getChats()).as("a chat is open once").hasSize(1);
+        open(part, kairo, null);
+        open(part, mira, anna);
+        assertThat(part.getChats()).hasSize(3);
+        JsonObject state = part.storeState();
+
+        ui.removeAll();
+        PersonasPart again = part();
+        again.restoreState(state);
+        assertThat(again.getChats()).extracting(view -> view.getChat().getId())
+                .containsExactlyElementsOf(part.getChats().stream().map(view -> view.getChat().getId()).toList());
+    }
+
+    @Test
+    void aChatIsSentUndoneAndRolledBack() throws Exception {
+        PersonaCard mira = persona("Mira", null);
+        PersonasPart part = part();
+        open(part, mira, null);
+        ChatView view = part.getChats().getFirst();
+        for (int n = 1; n <= 3; n++) {
+            llm.enqueue(MockLLMResponse.text("answer " + n));
+            view.sendForTest("question " + n);
+            int wanted = n;
+            until(() -> view.getShown().size() == wanted && !view.isWaiting());
+        }
+        assertThat(text(view)).contains("question 3").contains("answer 3").doesNotContain("Typing");
+        assertThat(view.getMessageField().getValue()).isEmpty();
+        assertThat(chats.countUnread()).as("the user looks at it").isEmpty();
+        until(() -> !chatService.busy(mira.getJoi(), view.getChat().getConversation()));
+
+        on(() -> {
+            view.undoForTest();
+            return null;
+        });
+        assertThat(view.getShown()).extracting(ChatMessage::getInput).containsExactly("question 1", "question 2");
+        assertThat(view.getMessageField().getValue()).isEqualTo("question 3");
+
+        on(() -> {
+            view.rollBackForTest(view.getShown().getFirst());
+            return null;
+        });
+        assertThat(view.getShown()).extracting(ChatMessage::getInput).containsExactly("question 1");
+        llm.enqueue(MockLLMResponse.text("answer 4"));
+        view.sendForTest("question 4");
+        until(() -> view.getShown().size() == 2 && !view.isWaiting());
+        assertThat(llm.getCompletionRequests().getLast().getPromptText()).contains("question 1").doesNotContain("question 2", "answer 3");
+    }
+
+    @Test
+    void aFirstMessageIsOnlyHersAndTheSidePanelOpens() throws Exception {
+        PersonaCard mira = persona("Mira", null);
+        mira.setFirstMessage("The bar is closed, {{user}}.");
+        mira.setAbout("{{char}} runs the bar.");
+        mira = cards.save(mira);
+        PersonasPart part = part();
+        open(part, mira, null);
+        ChatView view = part.getChats().getFirst();
+        assertThat(text(view)).contains("The bar is closed, ").doesNotContain("first-message", "spicy-talk-mine");
+        // not on a page: a grid that is needs a session, which a test has none of
+        ChatView loose = new ChatView(mira, view.getChat(), null);
+        loose.toggleSideForTest();
+        assertThat(text(loose)).contains("Mira runs the bar.").contains("Memories").contains("Summaries");
+        view.undoForTest();
+        assertThat(view.getShown()).as("her first message stays").hasSize(1);
+    }
+
+    @Test
+    void aReplyTheUserHasNotSeenIsCounted() throws Exception {
+        PersonaCard mira = persona("Mira", null);
+        PrivateChat chat = chats.open(mira, profiles.preferred());
+        PersonasPart part = part();
+        llm.enqueue(MockLLMResponse.text("Hello."));
+        chatService.chat(mira.getJoi(), new TurnInput("Hi", null, false, false).in(chat.getConversation()), null).get(30, TimeUnit.SECONDS);
+        part.refresh();
+        assertThat(html(part)).contains("spicy-tile-unread");
+        open(part, mira, null);
+        part.refresh();
+        assertThat(html(part)).doesNotContain("spicy-tile-unread");
+    }
+}

@@ -14,5 +14,54 @@
 
     <!-- the built-in texts: the master template, personalities, moods -->
     <bean class="com.github.enerccio.spicychat.defaults.SpicyDefaultsProvider" />
+    <!-- the texts of a persona with the names in them -->
+    <bean class="com.github.enerccio.spicychat.chat.CardTexts" />
+
+    <!-- the application's prompt templates, among the core's in the settings -->
+    <bean class="com.github.enerccio.spicychat.defaults.SpicyPromptFields" />
+
+    <!-- groups, persona cards, the user's profiles, private chats, the persona wizard -->
+    <bean id="personaGroupRepository" class="com.github.enerccio.spicychat.domain.repository.impl.JpaPersonaGroupRepository">
+        <property name="entityManager" ref="em" />
+    </bean>
+    <bean class="com.github.enerccio.spicychat.domain.service.impl.PersonaGroupServiceImpl">
+        <property name="repository" ref="personaGroupRepository" />
+    </bean>
+    <bean id="personaCardRepository" class="com.github.enerccio.spicychat.domain.repository.impl.JpaPersonaCardRepository">
+        <property name="entityManager" ref="em" />
+    </bean>
+    <bean class="com.github.enerccio.spicychat.domain.service.impl.PersonaCardServiceImpl">
+        <property name="repository" ref="personaCardRepository" />
+    </bean>
+    <bean id="userProfileRepository" class="com.github.enerccio.spicychat.domain.repository.impl.JpaUserProfileRepository">
+        <property name="entityManager" ref="em" />
+    </bean>
+    <bean class="com.github.enerccio.spicychat.domain.service.impl.UserProfileServiceImpl">
+        <property name="repository" ref="userProfileRepository" />
+    </bean>
+    <bean id="privateChatRepository" class="com.github.enerccio.spicychat.domain.repository.impl.JpaPrivateChatRepository">
+        <property name="entityManager" ref="em" />
+    </bean>
+    <bean class="com.github.enerccio.spicychat.domain.service.impl.PrivateChatServiceImpl">
+        <property name="repository" ref="privateChatRepository" />
+    </bean>
+    <bean id="personaTemplateRepository" class="com.github.enerccio.spicychat.domain.repository.impl.JpaPersonaTemplateRepository">
+        <property name="entityManager" ref="em" />
+    </bean>
+    <bean class="com.github.enerccio.spicychat.domain.service.impl.PersonaTemplateServiceImpl">
+        <property name="repository" ref="personaTemplateRepository" />
+    </bean>
+    <bean id="personaDraftRepository" class="com.github.enerccio.spicychat.domain.repository.impl.JpaPersonaDraftRepository">
+        <property name="entityManager" ref="em" />
+    </bean>
+    <bean class="com.github.enerccio.spicychat.domain.service.impl.PersonaDraftServiceImpl">
+        <property name="repository" ref="personaDraftRepository" />
+    </bean>
+    <bean class="com.github.enerccio.spicychat.domain.service.impl.PictureServiceImpl" />
+
+    <bean class="com.github.enerccio.spicychat.domain.wizard.PersonaWizardImpl" />
+
+    <!-- the tabs: the personas, the card of a persona, the profiles -->
+    <bean class="com.github.enerccio.spicychat.ui.SpicyTabs" />
 
 </beans>

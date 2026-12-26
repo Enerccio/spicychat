@@ -663,3 +663,128 @@ CREATE INDEX ix_summaries_user ON summaries (userId, is_deleted);
 CREATE INDEX ix_memories_joi ON memories (joi_id, is_deleted, importance);
 
 CREATE INDEX ix_memories_user ON memories (userId, is_deleted);
+
+-- the application: groups, persona cards, profiles of the user, private chats, the persona wizard
+
+CREATE TABLE persona_groups
+(
+    id              bigint      not null primary key,
+    creation        timestamp,
+    is_deleted      boolean     not null,
+    modification    timestamp,
+    uuid            varchar(36) not null unique,
+    extendedContent blob,
+    _fulltext       clob,
+    userId          bigint,
+    name            varchar(255) not null,
+    parent_id       bigint       REFERENCES persona_groups (id),
+    sortOrder       integer      not null
+);
+CREATE TABLE persona_groups_SEQ
+(
+    next_val bigint
+);
+INSERT INTO persona_groups_SEQ (next_val) VALUES (1);
+CREATE INDEX ix_persona_groups_user ON persona_groups (userId, is_deleted);
+
+CREATE TABLE persona_cards
+(
+    id              bigint      not null primary key,
+    creation        timestamp,
+    is_deleted      boolean     not null,
+    modification    timestamp,
+    uuid            varchar(36) not null unique,
+    extendedContent blob,
+    _fulltext       clob,
+    userId          bigint,
+    joi_id          bigint      not null REFERENCES assistants (id),
+    group_id        bigint               REFERENCES persona_groups (id),
+    sortOrder       integer     not null
+);
+CREATE TABLE persona_cards_SEQ
+(
+    next_val bigint
+);
+INSERT INTO persona_cards_SEQ (next_val) VALUES (1);
+CREATE INDEX ix_persona_cards_user ON persona_cards (userId, is_deleted);
+
+CREATE TABLE user_profiles
+(
+    id              bigint      not null primary key,
+    creation        timestamp,
+    is_deleted      boolean     not null,
+    modification    timestamp,
+    uuid            varchar(36) not null unique,
+    extendedContent blob,
+    _fulltext       clob,
+    userId          bigint,
+    name            varchar(255) not null,
+    preferred       boolean      not null
+);
+CREATE TABLE user_profiles_SEQ
+(
+    next_val bigint
+);
+INSERT INTO user_profiles_SEQ (next_val) VALUES (1);
+CREATE INDEX ix_user_profiles_user ON user_profiles (userId, is_deleted);
+
+CREATE TABLE private_chats
+(
+    id              bigint      not null primary key,
+    creation        timestamp,
+    is_deleted      boolean     not null,
+    modification    timestamp,
+    uuid            varchar(36) not null unique,
+    extendedContent blob,
+    _fulltext       clob,
+    userId          bigint,
+    conversation_id bigint      not null REFERENCES conversations (id),
+    profile_id      bigint      not null REFERENCES user_profiles (id),
+    readAt          timestamp   not null
+);
+CREATE TABLE private_chats_SEQ
+(
+    next_val bigint
+);
+INSERT INTO private_chats_SEQ (next_val) VALUES (1);
+CREATE INDEX ix_private_chats_user ON private_chats (userId, is_deleted);
+
+CREATE TABLE persona_templates
+(
+    id              bigint      not null primary key,
+    creation        timestamp,
+    is_deleted      boolean     not null,
+    modification    timestamp,
+    uuid            varchar(36) not null unique,
+    extendedContent blob,
+    _fulltext       clob,
+    userId          bigint,
+    name            varchar(255) not null
+);
+CREATE TABLE persona_templates_SEQ
+(
+    next_val bigint
+);
+INSERT INTO persona_templates_SEQ (next_val) VALUES (1);
+CREATE INDEX ix_persona_templates_user ON persona_templates (userId, is_deleted);
+
+CREATE TABLE persona_drafts
+(
+    id              bigint      not null primary key,
+    creation        timestamp,
+    is_deleted      boolean     not null,
+    modification    timestamp,
+    uuid            varchar(36) not null unique,
+    extendedContent blob,
+    _fulltext       clob,
+    userId          bigint
+);
+CREATE TABLE persona_drafts_SEQ
+(
+    next_val bigint
+);
+INSERT INTO persona_drafts_SEQ (next_val) VALUES (1);
+CREATE INDEX ix_persona_drafts_user ON persona_drafts (userId, is_deleted);
+CREATE INDEX ix_persona_cards_joi ON persona_cards (joi_id, is_deleted);
+CREATE INDEX ix_private_chats_conversation ON private_chats (conversation_id, is_deleted);
+CREATE INDEX ix_private_chats_profile ON private_chats (profile_id, is_deleted);

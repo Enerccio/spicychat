@@ -1,0 +1,57 @@
+package com.github.enerccio.spicychat.ui;
+
+/** The class names of {@code styles/spicychat-styles.css}. */
+public final class SpicyCssStyles {
+
+    public static final String TILES = "spicy-tiles";
+    public static final String TILE = "spicy-tile";
+    public static final String TILE_GROUP = "spicy-tile-group";
+    public static final String TILE_PERSONA = "spicy-tile-persona";
+    public static final String TILE_PICTURE = "spicy-tile-picture";
+    public static final String TILE_BODY = "spicy-tile-body";
+    public static final String TILE_NAME = "spicy-tile-name";
+    public static final String TILE_BIO = "spicy-tile-bio";
+    public static final String TILE_META = "spicy-tile-meta";
+    public static final String TILE_UNREAD = "spicy-tile-unread";
+    public static final String TILE_ACTIONS = "spicy-tile-actions";
+    public static final String BROWSE_PATH = "spicy-browse-path";
+    public static final String BROWSE_PATH_HERE = "spicy-browse-path-here";
+    public static final String BROWSE_HEADER = "spicy-browse-header";
+    public static final String BROWSE_TITLE = "spicy-browse-title";
+    public static final String PICTURE = "spicy-picture";
+    public static final String PICTURE_LETTERS = "spicy-picture-letters";
+    public static final String PICTURE_FIELD = "spicy-picture-field";
+    public static final String PICTURE_FIELD_PICTURE = "spicy-picture-field-picture";
+    public static final String INHERITED = "spicy-inherited";
+    public static final String OWN_PROPERTIES = "spicy-own-properties";
+    public static final String OWN_PROPERTY = "spicy-own-property";
+    public static final String CHAT_VIEW = "spicy-chat-view";
+    public static final String CHAT_HEAD = "spicy-chat-head";
+    public static final String CHAT_HEAD_NAME = "spicy-chat-head-name";
+    public static final String CHAT_BODY = "spicy-chat-body";
+    public static final String CHAT_MAIN = "spicy-chat-main";
+    public static final String CHAT_SIDE = "spicy-chat-side";
+    public static final String TALK = "spicy-talk";
+    public static final String TALK_ROW = "spicy-talk-row";
+    public static final String TALK_MINE = "spicy-talk-mine";
+    public static final String TALK_HERS = "spicy-talk-hers";
+    public static final String TALK_BUBBLE = "spicy-talk-bubble";
+    public static final String TALK_ICON = "spicy-talk-icon";
+    public static final String TALK_FOOT = "spicy-talk-foot";
+    public static final String TALK_NOTE = "spicy-talk-note";
+    public static final String TALK_TYPING = "spicy-talk-typing";
+    public static final String PERSONA_INFO = "spicy-persona-info";
+    public static final String UPLOAD_BUTTON = "spicy-upload-button";
+    public static final String WIZARD = "spicy-wizard";
+    public static final String WIZARD_CHAT = "spicy-wizard-chat";
+    public static final String WIZARD_TALK = "spicy-wizard-talk";
+    public static final String WIZARD_DRAFT = "spicy-wizard-draft";
+    public static final String WIZARD_QUESTION = "spicy-wizard-question";
+    public static final String WIZARD_SUGGESTIONS = "spicy-wizard-suggestions";
+    public static final String WIZARD_FIELD = "spicy-wizard-field";
+    public static final String WIZARD_FIELD_TOOLS = "spicy-wizard-field-tools";
+    public static final String WIZARD_STATUS = "spicy-wizard-status";
+
+    private SpicyCssStyles() {
+    }
+}

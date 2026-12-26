@@ -1,0 +1,177 @@
+package com.github.enerccio.spicychat.domain.model;
+
+import com.github.enerccio.llm.commons.domain.model.ExtendableEntity;
+import com.github.enerccio.llm.commons.domain.traits.CleanupReference;
+import com.github.enerccio.llm.commons.domain.traits.CleanupReference.Policy;
+import com.github.enerccio.llm.commons.domain.traits.ExtendedAttribute;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A group of personas and of other groups: a world, a place, a household. What is set here is inherited by the groups below it
+ * ({@link com.github.enerccio.spicychat.domain.world.GroupField}).
+ */
+@Entity
+@Table(name = "persona_groups")
+public class PersonaGroup extends ExtendableEntity {
+
+    @Column(nullable = false)
+    private String name;
+
+    /** The group it is in, null at the top. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_id")
+    @CleanupReference(Policy.WEAK)
+    private PersonaGroup parent;
+
+    /** Its place among the groups beside it. */
+    @Column(nullable = false)
+    private int sortOrder;
+
+    /** The uuid of its icon. */
+    @ExtendedAttribute
+    @Transient
+    private String picture;
+
+    @ExtendedAttribute
+    @Transient
+    private String location;
+
+    /** The world. */
+    @ExtendedAttribute
+    @Transient
+    private String setting;
+
+    /** When it plays, and its calendar. */
+    @ExtendedAttribute
+    @Transient
+    private String period;
+
+    @ExtendedAttribute
+    @Transient
+    private String tone;
+
+    @ExtendedAttribute
+    @Transient
+    private String rules;
+
+    @ExtendedAttribute
+    @Transient
+    private String relationships;
+
+    /** Adds to the lore of the groups above, all the others replace theirs. */
+    @ExtendedAttribute
+    @Transient
+    private String lore;
+
+    /** The user's own properties. */
+    @ExtendedAttribute(inject = true, injectPrefix = "custom")
+    @Transient
+    private List<NamedText> custom = new ArrayList<>();
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public PersonaGroup getParent() {
+        return parent;
+    }
+
+    public void setParent(PersonaGroup parent) {
+        this.parent = parent;
+    }
+
+    public int getSortOrder() {
+        return sortOrder;
+    }
+
+    public void setSortOrder(int sortOrder) {
+        this.sortOrder = sortOrder;
+    }
+
+    public String getPicture() {
+        return picture;
+    }
+
+    public void setPicture(String picture) {
+        this.picture = picture;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
+    }
+
+    public String getSetting() {
+        return setting;
+    }
+
+    public void setSetting(String setting) {
+        this.setting = setting;
+    }
+
+    public String getPeriod() {
+        return period;
+    }
+
+    public void setPeriod(String period) {
+        this.period = period;
+    }
+
+    public String getTone() {
+        return tone;
+    }
+
+    public void setTone(String tone) {
+        this.tone = tone;
+    }
+
+    public String getRules() {
+        return rules;
+    }
+
+    public void setRules(String rules) {
+        this.rules = rules;
+    }
+
+    public String getRelationships() {
+        return relationships;
+    }
+
+    public void setRelationships(String relationships) {
+        this.relationships = relationships;
+    }
+
+    public String getLore() {
+        return lore;
+    }
+
+    public void setLore(String lore) {
+        this.lore = lore;
+    }
+
+    public List<NamedText> getCustom() {
+        if (custom == null) {
+            custom = new ArrayList<>();
+        }
+        return custom;
+    }
+
+    public void setCustom(List<NamedText> custom) {
+        this.custom = custom == null ? new ArrayList<>() : new ArrayList<>(custom);
+    }
+}

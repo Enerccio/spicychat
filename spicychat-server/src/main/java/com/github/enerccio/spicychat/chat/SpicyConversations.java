@@ -4,15 +4,71 @@ import com.github.enerccio.joi.domain.conversation.ConversationContext;
 import com.github.enerccio.joi.domain.model.impl.Conversation;
 import com.github.enerccio.joi.domain.model.impl.Joi;
 import com.github.enerccio.joi.domain.service.BodyService;
+import com.github.enerccio.joi.domain.service.PersonaService;
+import com.github.enerccio.joi.domain.templates.ChatTemplateData;
+import com.github.enerccio.spicychat.domain.model.PersonaCard;
+import com.github.enerccio.spicychat.domain.model.PrivateChat;
+import com.github.enerccio.spicychat.domain.model.UserProfile;
+import com.github.enerccio.spicychat.domain.service.PersonaCardService;
+import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
+import com.github.enerccio.spicychat.domain.service.PrivateChatService;
+import com.github.enerccio.spicychat.domain.templates.SpicyChatTemplateData;
+import com.github.enerccio.spicychat.domain.world.World;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.Date;
-
-/** What the core asks about a persona's conversations: her days are counted from the one she was made, and she has a body when she was given one. */
+/**
+ * What the core asks about a persona's conversations: with which profile of the user it is, what she knows of that person and the world she lives in,
+ * which day it is for her, and whether she has a body.
+ */
 public class SpicyConversations implements ConversationContext {
 
     @Autowired
     private BodyService bodyService;
+    @Autowired
+    private PersonaCardService personaCardService;
+    @Autowired
+    private PersonaGroupService personaGroupService;
+    @Autowired
+    private PrivateChatService privateChatService;
+    @Autowired
+    private PersonaService personaService;
+    @Autowired
+    private CardTexts cardTexts;
+
+    private UserProfile profileOf(Conversation conversation) throws Exception {
+        PrivateChat chat = privateChatService.of(conversation);
+        return chat == null ? null : chat.getProfile();
+    }
+
+    @Override
+    public String userName(Joi joi, Conversation conversation) throws Exception {
+        UserProfile profile = profileOf(conversation);
+        return profile == null ? null : profile.getName();
+    }
+
+    @Override
+    public String profile(Joi joi, Conversation conversation) throws Exception {
+        UserProfile profile = profileOf(conversation);
+        if (profile == null) {
+            return null;
+        }
+        List<String> lines = new ArrayList<>();
+        if (profile.getAge() != null) {
+            lines.add("Age: " + profile.getAge());
+        }
+        if (StringUtils.isNotBlank(profile.getPronouns())) {
+            lines.add("Pronouns: " + profile.getPronouns().strip());
+        }
+        String description = cardTexts.render(profile.getDescription(), joi, profile.getName());
+        if (description != null) {
+            lines.add(description);
+        }
+        return lines.isEmpty() ? null : String.join("\n", lines);
+    }
 
     @Override
     public boolean body(Joi joi, Conversation conversation) throws Exception {
@@ -20,7 +76,38 @@ public class SpicyConversations implements ConversationContext {
     }
 
     @Override
-    public Date storyStart(Joi joi) {
-        return joi.getCreation();
+    public String memoryScope(Joi joi, Conversation conversation) throws Exception {
+        UserProfile profile = profileOf(conversation);
+        return profile == null ? null : PrivateChatService.memoryScope(profile);
+    }
+
+    @Override
+    public Class<? extends ChatTemplateData> templateDataClass() {
+        return SpicyChatTemplateData.class;
+    }
+
+    @Override
+    public ChatTemplateData templateData(Joi joi, Conversation conversation) throws Exception {
+        PersonaCard card = personaCardService.of(joi);
+        World world = personaGroupService.world(card.getGroup());
+        String user = userName(joi, conversation);
+        if (user == null) {
+            user = personaService.userName();
+        }
+        SpicyChatTemplateData data = new SpicyChatTemplateData();
+        data.setAbout(cardTexts.render(card.getAbout(), joi, user));
+        data.setYears(card.getAge() == null ? null : String.valueOf(card.getAge()));
+        // with a body her prompt says how that looks
+        data.setLooks(body(joi, conversation) ? null : cardTexts.render(card.getLooks(), joi, user));
+        data.setBackstory(cardTexts.render(card.getBackstory(), joi, user));
+        data.setExamples(cardTexts.render(card.getExamples(), joi, user));
+        data.setWorld(cardTexts.render(world.text(), joi, user));
+        data.setLore(cardTexts.render(world.loreText(), joi, user));
+        return data;
+    }
+
+    @Override
+    public Date storyStart(Joi joi) throws Exception {
+        return personaCardService.storyStart(personaCardService.of(joi));
     }
 }

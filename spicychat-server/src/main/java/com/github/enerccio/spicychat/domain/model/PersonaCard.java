@@ -1,0 +1,178 @@
+package com.github.enerccio.spicychat.domain.model;
+
+import com.github.enerccio.joi.domain.model.impl.Joi;
+import com.github.enerccio.llm.commons.domain.model.ExtendableEntity;
+import com.github.enerccio.llm.commons.domain.traits.CleanupReference;
+import com.github.enerccio.llm.commons.domain.traits.CleanupReference.Policy;
+import com.github.enerccio.llm.commons.domain.traits.ExtendedAttribute;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import java.util.Date;
+
+/**
+ * What the application knows of a persona beside the core: who she is, where she belongs and how she looks on the grid. One for each
+ * {@link Joi}, which has her name, model, voice, moods, memories and bodies.
+ */
+@Entity
+@Table(name = "persona_cards")
+public class PersonaCard extends ExtendableEntity {
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "joi_id", nullable = false)
+    @CleanupReference(Policy.OWNED_BY)
+    private Joi joi;
+
+    /** Null at the top. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "group_id")
+    @CleanupReference(Policy.WEAK)
+    private PersonaGroup group;
+
+    @Column(nullable = false)
+    private int sortOrder;
+
+    /** Who she is and how she talks. */
+    @ExtendedAttribute
+    @Transient
+    private String about;
+
+    @ExtendedAttribute
+    @Transient
+    private String backstory;
+
+    /** Whole years, 18 or more; null when it is not given. */
+    @ExtendedAttribute
+    @Transient
+    private Integer age;
+
+    /** How she looks, while she has no body. */
+    @ExtendedAttribute
+    @Transient
+    private String looks;
+
+    /** Lines as she would say them. */
+    @ExtendedAttribute
+    @Transient
+    private String examples;
+
+    /** What a new chat starts with, blank when the user writes first. */
+    @ExtendedAttribute
+    @Transient
+    private String firstMessage;
+
+    /** The uuid of her picture. */
+    @ExtendedAttribute
+    @Transient
+    private String picture;
+
+    /** How often she speaks up in a group chat, 1 to 5; null is 3. */
+    @ExtendedAttribute
+    @Transient
+    private Integer talkativeness;
+
+    /** When Day 1 of her story was; null is when she was made. */
+    @ExtendedAttribute
+    @Transient
+    private Date epoch;
+
+    public Joi getJoi() {
+        return joi;
+    }
+
+    public void setJoi(Joi joi) {
+        this.joi = joi;
+    }
+
+    public PersonaGroup getGroup() {
+        return group;
+    }
+
+    public void setGroup(PersonaGroup group) {
+        this.group = group;
+    }
+
+    public int getSortOrder() {
+        return sortOrder;
+    }
+
+    public void setSortOrder(int sortOrder) {
+        this.sortOrder = sortOrder;
+    }
+
+    public String getAbout() {
+        return about;
+    }
+
+    public void setAbout(String about) {
+        this.about = about;
+    }
+
+    public String getBackstory() {
+        return backstory;
+    }
+
+    public void setBackstory(String backstory) {
+        this.backstory = backstory;
+    }
+
+    public Integer getAge() {
+        return age;
+    }
+
+    public void setAge(Integer age) {
+        this.age = age;
+    }
+
+    public String getLooks() {
+        return looks;
+    }
+
+    public void setLooks(String looks) {
+        this.looks = looks;
+    }
+
+    public String getExamples() {
+        return examples;
+    }
+
+    public void setExamples(String examples) {
+        this.examples = examples;
+    }
+
+    public String getFirstMessage() {
+        return firstMessage;
+    }
+
+    public void setFirstMessage(String firstMessage) {
+        this.firstMessage = firstMessage;
+    }
+
+    public String getPicture() {
+        return picture;
+    }
+
+    public void setPicture(String picture) {
+        this.picture = picture;
+    }
+
+    public Integer getTalkativeness() {
+        return talkativeness;
+    }
+
+    public void setTalkativeness(Integer talkativeness) {
+        this.talkativeness = talkativeness;
+    }
+
+    public Date getEpoch() {
+        return epoch;
+    }
+
+    public void setEpoch(Date epoch) {
+        this.epoch = epoch;
+    }
+}

@@ -1,0 +1,85 @@
+package com.github.enerccio.spicychat.domain.templates;
+
+import com.github.enerccio.joi.domain.templates.ChatTemplateData;
+import com.github.enerccio.spicychat.loc.S_L;
+
+/** The data of a persona's system prompt: the core's and what this application adds. A blank value leaves its section out. */
+public class SpicyChatTemplateData extends ChatTemplateData {
+
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_ABOUT)
+    private String about;
+
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_YEARS)
+    private String years;
+
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_LOOKS)
+    private String looks;
+
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_BACKSTORY)
+    private String backstory;
+
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_EXAMPLES)
+    private String examples;
+
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_WORLD)
+    private String world;
+
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_LORE)
+    private String lore;
+
+    public String getAbout() {
+        return about;
+    }
+
+    public void setAbout(String about) {
+        this.about = about;
+    }
+
+    public String getYears() {
+        return years;
+    }
+
+    public void setYears(String years) {
+        this.years = years;
+    }
+
+    public String getLooks() {
+        return looks;
+    }
+
+    public void setLooks(String looks) {
+        this.looks = looks;
+    }
+
+    public String getBackstory() {
+        return backstory;
+    }
+
+    public void setBackstory(String backstory) {
+        this.backstory = backstory;
+    }
+
+    public String getExamples() {
+        return examples;
+    }
+
+    public void setExamples(String examples) {
+        this.examples = examples;
+    }
+
+    public String getWorld() {
+        return world;
+    }
+
+    public void setWorld(String world) {
+        this.world = world;
+    }
+
+    public String getLore() {
+        return lore;
+    }
+
+    public void setLore(String lore) {
+        this.lore = lore;
+    }
+}

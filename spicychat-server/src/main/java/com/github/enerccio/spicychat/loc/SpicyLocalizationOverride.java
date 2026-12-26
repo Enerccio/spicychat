@@ -23,6 +23,8 @@ public class SpicyLocalizationOverride extends LocalizationOverride {
 
         text("en", J_L.LABEL_APP_DESC, "Chat with your personas");
         text("en", J_L.LABEL_JOIS, "Personas");
+        // who she is stands in the tab Persona, before it
+        text("en", J_L.LABEL_ABOUT, "Model and voice");
         text("en", J_L.LABEL_CREATE_JOI, "Create persona");
         text("en", J_L.LABEL_ASSISTANT, "Persona");
         text("en", J_L.LABEL_ASSISTANT_NAME, "Persona's name");
@@ -43,9 +45,9 @@ public class SpicyLocalizationOverride extends LocalizationOverride {
         text("en", J_L.HELP_MASTER_TEMPLATE, "The system prompt of a chat. Sections such as {{#memories}}...{{/memories}} are left out when there is nothing to put in them.");
         text("en", J_L.DESC_TEMPLATE_PRIVACY, "Not used in " + APP + ": always empty.");
         text("en", J_L.MSG_CHATS_SUMMARIZE_HINT, "Summarize checks every message since the last summary, up to the last one you checked, and has the model write them down.");
-        text("en", J_L.MSG_CHAT_NO_VISION, "She cannot look at images: her model does not take them. It is set in her About tab, or in your User Settings when hers is empty. Mark a model "
+        text("en", J_L.MSG_CHAT_NO_VISION, "She cannot look at images: her model does not take them. It is set in her Model and voice tab, or in your User Settings when hers is empty. Mark a model "
                 + "Multimodal in the Models tab when it takes images.");
-        text("en", J_L.MSG_OUTFIT_PHOTOSHOOT_NO_AI, "No model to look at the photos: her model does not take images. It is set in her About tab, or in your User Settings when hers is empty; "
+        text("en", J_L.MSG_OUTFIT_PHOTOSHOOT_NO_AI, "No model to look at the photos: her model does not take images. It is set in her Model and voice tab, or in your User Settings when hers is empty; "
                 + "a model takes images when it is marked Multimodal in Models.");
         text("en", J_L.MSG_NO_VISION_MODEL, "Your model does not take images: mark it as multimodal in Models when it can.");
         text("en", J_L.MSG_SELF_IMAGE_HINT, "The snapshots, your images and notes go to your model when it takes images. It describes what never changes, and each toggle marked "

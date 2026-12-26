@@ -1,1 +1,407 @@
 /* The application's styles, loaded after the core's (SpicyChatAppShell). The class names are constants in Java, never inline styles. */
+
+/* --- the grid of groups, personas and profiles --- */
+
+.spicy-browse-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lumo-space-s);
+    width: 100%;
+}
+
+.spicy-browse-header vaadin-text-field {
+    flex: 0 1 18rem;
+}
+
+.spicy-browse-header vaadin-text-field vaadin-icon {
+    width: var(--lumo-icon-size-s);
+    height: var(--lumo-icon-size-s);
+    margin-inline: var(--lumo-space-xs);
+}
+
+.spicy-browse-path {
+    display: flex;
+    flex: 1 1 12rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lumo-space-xs);
+    min-width: 0;
+}
+
+.spicy-browse-path-here {
+    font-size: var(--lumo-font-size-l);
+    font-weight: 600;
+}
+
+.spicy-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: var(--lumo-space-m);
+    align-items: start;
+    width: 100%;
+}
+
+.spicy-tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-l);
+    background: var(--lumo-base-color);
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.spicy-tile:hover,
+.spicy-tile:focus-within {
+    border-color: var(--lumo-primary-color-50pct);
+    box-shadow: var(--lumo-box-shadow-s);
+}
+
+.spicy-tile [role="button"] {
+    cursor: pointer;
+}
+
+.spicy-tile [role="button"]:focus-visible {
+    outline: 2px solid var(--lumo-primary-color);
+    outline-offset: -2px;
+}
+
+.spicy-tile-picture {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    container-type: inline-size;
+}
+
+.spicy-tile-group .spicy-tile-picture {
+    aspect-ratio: 16 / 10;
+}
+
+.spicy-tile-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-xs);
+    padding: var(--lumo-space-s) var(--lumo-space-m) 0;
+}
+
+.spicy-tile-name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.spicy-tile-bio {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+}
+
+.spicy-tile-meta {
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+}
+
+.spicy-tile-unread {
+    position: absolute;
+    top: var(--lumo-space-s);
+    right: var(--lumo-space-s);
+    min-width: 1.5em;
+    padding: 0.1em 0.4em;
+    border-radius: 1em;
+    background: var(--lumo-primary-color);
+    color: var(--lumo-primary-contrast-color);
+    font-size: var(--lumo-font-size-s);
+    font-weight: 600;
+    text-align: center;
+}
+
+.spicy-tile-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding: 0 var(--lumo-space-s) var(--lumo-space-xs);
+}
+
+/* --- pictures --- */
+
+.spicy-picture {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--lumo-primary-color-10pct);
+    container-type: size;
+}
+
+.spicy-picture img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+}
+
+.spicy-picture-letters {
+    color: var(--lumo-primary-text-color);
+    font-size: 40cqmin;
+    font-weight: 600;
+}
+
+.spicy-picture-field {
+    display: flex;
+    align-items: center;
+    gap: var(--lumo-space-m);
+}
+
+.spicy-picture-field-picture {
+    flex: none;
+    width: 7rem;
+    height: 8.75rem;
+    overflow: hidden;
+    border-radius: var(--lumo-border-radius-l);
+}
+
+.spicy-upload-button {
+    border: none;
+    padding: 0;
+}
+
+.spicy-upload-button [slot="file-list"] {
+    display: none;
+}
+
+/* --- the dialog of a group --- */
+
+.spicy-inherited {
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+}
+
+.spicy-own-properties {
+    width: 100%;
+}
+
+.spicy-own-property {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--lumo-space-s);
+}
+
+.spicy-own-property vaadin-text-area {
+    flex: 1 1 16rem;
+}
+
+/* --- a chat --- */
+
+.spicy-chat-head {
+    display: flex;
+    align-items: center;
+    gap: var(--lumo-space-s);
+    width: 100%;
+    box-sizing: border-box;
+    padding: var(--lumo-space-xs) var(--lumo-space-m);
+    border-bottom: 1px solid var(--lumo-contrast-10pct);
+}
+
+.spicy-chat-head .spicy-picture {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+}
+
+.spicy-chat-head-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.spicy-chat-body {
+    position: relative;
+    container-type: inline-size;
+    display: flex;
+    width: 100%;
+    min-height: 0;
+}
+
+.spicy-chat-main {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+}
+
+.spicy-chat-main .chat-compose {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.spicy-chat-side {
+    flex: 0 0 min(22rem, 50%);
+    overflow: auto;
+    box-sizing: border-box;
+    padding: var(--lumo-space-m);
+    border-left: 1px solid var(--lumo-contrast-10pct);
+}
+
+.spicy-persona-info .spicy-picture {
+    height: auto;
+    aspect-ratio: 4 / 5;
+    max-height: 20rem;
+    margin-bottom: var(--lumo-space-s);
+    border-radius: var(--lumo-border-radius-l);
+}
+
+.spicy-talk {
+    max-width: 52rem;
+    margin: 0 auto;
+}
+
+.spicy-talk-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-s);
+    width: 100%;
+}
+
+.spicy-talk-mine,
+.spicy-talk-hers {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--lumo-space-s);
+}
+
+.spicy-talk-mine {
+    justify-content: flex-end;
+}
+
+.spicy-talk-icon {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    overflow: hidden;
+    border-radius: 50%;
+}
+
+.spicy-talk-bubble {
+    max-width: 78%;
+    min-width: 0;
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    border-radius: 1.1rem;
+    overflow-wrap: anywhere;
+}
+
+.spicy-talk-mine .spicy-talk-bubble {
+    border-bottom-right-radius: 0.3rem;
+    background: var(--lumo-primary-color-10pct);
+    white-space: pre-wrap;
+}
+
+.spicy-talk-hers .spicy-talk-bubble {
+    border-bottom-left-radius: 0.3rem;
+    background: var(--lumo-contrast-5pct);
+}
+
+.spicy-talk-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-xs);
+}
+
+.spicy-talk-note {
+    align-self: center;
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+}
+
+.spicy-talk-typing > vaadin-details-summary {
+    animation: chat-state-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spicy-talk-typing > vaadin-details-summary {
+        animation: none;
+    }
+}
+
+/* --- the persona wizard --- */
+
+.spicy-wizard {
+    display: flex;
+    gap: var(--lumo-space-m);
+}
+
+.spicy-wizard-chat,
+.spicy-wizard-draft {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.spicy-wizard-talk {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-s);
+    width: 100%;
+}
+
+.spicy-wizard-question {
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    border-radius: 1.1rem;
+    background: var(--lumo-contrast-5pct);
+}
+
+.spicy-wizard-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-xs);
+}
+
+.spicy-wizard-suggestions vaadin-button {
+    height: auto;
+    white-space: normal;
+}
+
+.spicy-wizard-status {
+    display: flex;
+    align-items: center;
+    gap: var(--lumo-space-m);
+}
+
+.spicy-wizard-field {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--lumo-space-xs);
+    width: 100%;
+}
+
+.spicy-wizard-field-tools {
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--lumo-space-l);
+}
+
+@media (max-width: 800px) {
+    .spicy-wizard {
+        flex-direction: column;
+        overflow: auto;
+    }
+}
+
+/* a chat in a narrow tab: the panel lies over it */
+@container (max-width: 44rem) {
+    .spicy-chat-side:not([hidden]) {
+        position: absolute;
+        inset: 0 0 0 auto;
+        z-index: 1;
+        width: min(22rem, 100%);
+        background: var(--lumo-base-color);
+        box-shadow: var(--lumo-box-shadow-m);
+    }
+}
