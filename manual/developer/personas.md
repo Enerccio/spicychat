@@ -24,7 +24,7 @@ world and the profile into `SpicyChatTemplateData`; `SpicyDefaults` has the mast
 `SpicyDefaults.chatMedia`; the user's own and the default are attributes of the user's settings (`spicychat.media`, `spicychat.medium`). A member of a group chat gets the medium of the chat, never her own.
 
 A medium has a list of `ChatFeature`s: what can be done in its chats. The built-in ones have theirs in `SpicyDefaults`, the user's own keep the keys with their text. `ChatMediumService.has(conversation, feature)` answers for the
-functions, the pages and the API. For a new feature add a constant, its text in `S_L`, and a tool provider that asks `has`. The functions follow from the medium alone, never from the turn, for the prompt cache.
+functions, the pages and the API. For a new feature add a constant, its text in `S_L`, and a tool provider that asks `has`. The functions of the features follow from the medium alone, never from the turn, for the prompt cache.
 
 `Reactions` is the first feature. `ReactionTools` offers `react` (beside her words, no round after it) and `only_react` (ends the turn without words); both stay in the history.
 

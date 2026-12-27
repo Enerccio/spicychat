@@ -6,6 +6,9 @@
   stance to all screens that show her.
 - **`VideoChats.chat`** starts the turns of private chats, the user's and those of `Wakes`. While the video of the conversation is open the turn is spoken in pieces (`TurnInput.speak`, `pieces`), and each piece goes to the
   screens of that conversation. `hush` cuts off what was asked for before it.
+- **What she can do:** `SpicyConversations.seen` says whether the video of the conversation is open, at the start of each turn. While it is not, the core leaves out the functions that only move her (`TurnToolProvider.needsSight`:
+  `play_animation`, `set_stance`, `end_stance`, `set_expression`), her expressions and her stance; the functions for her clothes stay. The master prompt reads `{{videoChat}}`. The functions come first in a prompt, so opening or
+  closing the video costs one reading of the whole prompt.
 - **`BodyDirector`** decides what plays, without anything of the page: idle or talking (`AnimationRoles` of the persona, another than the last one when there are several), a gesture once in between, a stance in place of all.
 - **`VideoStage`** shows the body with its parts, plays the animations the director names, and gives the face of her mood to the viewer (`setFace`). Without a voice she talks from the first word to the last; with one,
   from the first sound to the last. It opens on attach and closes on detach, so a chat in a hidden tab shows and speaks nothing.

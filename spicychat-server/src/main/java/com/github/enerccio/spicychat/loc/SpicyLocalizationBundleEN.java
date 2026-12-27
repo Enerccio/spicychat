@@ -223,6 +223,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.DESC_TEMPLATE_LOOKS, "How the persona looks, from her card; empty when she has a 3D body.");
         setValue(S_L.DESC_TEMPLATE_LORE, "The lore of the groups, the outermost first.");
         setValue(S_L.DESC_TEMPLATE_MEDIUM, "What the chat is in the story, such as messages on the phone.");
+        setValue(S_L.DESC_TEMPLATE_VIDEO_CHAT, "Whether the video chat is open, so that you see the persona.");
         setValue(S_L.DESC_TEMPLATE_WORLD, "The properties of the group and the groups above it, a line each.");
         setValue(S_L.DESC_TEMPLATE_YEARS, "The age of the persona, empty when it is not given.");
         setValue(S_L.DESC_WIZARD_KIND, "The template the user chose: what kind of persona to make.");

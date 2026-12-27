@@ -30,6 +30,9 @@ public class SpicyChatTemplateData extends ChatTemplateData {
     @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_MEDIUM)
     private String medium;
 
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_VIDEO_CHAT)
+    private boolean videoChat;
+
     @SpicyTemplateDescription(loc = S_L.DESC_GROUP_CHAT)
     private String groupChat;
 
@@ -117,6 +120,14 @@ public class SpicyChatTemplateData extends ChatTemplateData {
 
     public void setElsewhere(String elsewhere) {
         this.elsewhere = elsewhere;
+    }
+
+    public boolean isVideoChat() {
+        return videoChat;
+    }
+
+    public void setVideoChat(boolean videoChat) {
+        this.videoChat = videoChat;
     }
 
     public String getMedium() {

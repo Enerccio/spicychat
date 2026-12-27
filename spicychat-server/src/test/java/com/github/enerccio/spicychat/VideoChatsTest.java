@@ -265,6 +265,30 @@ class VideoChatsTest extends PlatformTestBase {
     }
 
     @Test
+    void sheMovesOnlyWhileSheIsSeen() throws Exception {
+        giveBody();
+        for (int i = 0; i < 3; i++) {
+            llm.enqueue(MockLLMResponse.text("Yes."));
+        }
+        say(chat, "Hello");
+        Registration open = videoChats.open(joi(), chat.getConversation(), new Seen());
+        say(chat, "And now?");
+        open.unregister();
+        say(chat, "And again?");
+        String[] moves = {"play_animation", "set_stance", "end_stance", "set_expression"};
+        for (int request : new int[]{0, 2}) {
+            var written = llm.getCompletionRequests().get(request);
+            assertThat(written.getBody().get("tools").toString()).doesNotContain(moves).contains("set_outfit", "set_mood");
+            assertThat(written.getPromptText()).doesNotContain(moves).doesNotContain("sees you while you talk", "Expressions your face can show", "and your stance")
+                    .contains("shown only by your words", "[Your body now:");
+        }
+        assertThat(llm.getCompletionRequests().get(0).getBody().get("tools")).as("the same as before the video").isEqualTo(llm.getCompletionRequests().get(2).getBody().get("tools"));
+        var seen = llm.getCompletionRequests().get(1);
+        assertThat(seen.getBody().get("tools").toString()).contains(moves);
+        assertThat(seen.getPromptText()).contains("sees you while you talk", "Expressions your face can show", "Use play_animation").doesNotContain("shown only by your words");
+    }
+
+    @Test
     void theChatOffersTheVideoToAPersonaWithABody() throws Exception {
         ChatView view = new ChatView(mira, chat, _ -> {
         });

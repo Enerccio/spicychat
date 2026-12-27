@@ -19,11 +19,13 @@ import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
 import com.github.enerccio.spicychat.domain.service.PrivateChatService;
 import com.github.enerccio.spicychat.domain.templates.SpicyChatTemplateData;
 import com.github.enerccio.spicychat.domain.world.World;
+import com.github.enerccio.spicychat.video.VideoChats;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 
 /**
  * What the core asks about a persona's conversations: with which profile of the user it is, what she knows of that person and the world she lives in,
@@ -53,6 +55,9 @@ public class SpicyConversations implements ConversationContext {
     private Elsewhere elsewhere;
     @Autowired
     private ChatMediumService chatMediumService;
+    @Autowired
+    @Lazy
+    private VideoChats videoChats;
 
     private UserProfile profileOf(Conversation conversation) throws Exception {
         PrivateChat chat = privateChatService.of(conversation);
@@ -93,6 +98,11 @@ public class SpicyConversations implements ConversationContext {
     public boolean body(Joi joi, Conversation conversation) throws Exception {
         // a group chat is only written: her looks are told instead
         return !group(conversation) && bodyService.active(joi) != null;
+    }
+
+    @Override
+    public boolean seen(Joi joi, Conversation conversation) {
+        return conversation != null && videoChats.isOpen(conversation);
     }
 
     private static boolean group(Conversation conversation) {
@@ -144,6 +154,7 @@ public class SpicyConversations implements ConversationContext {
         ChatMediumService.Medium medium = member == null ? chatMediumService.effective(card.getMedium(), card.getGroup())
                 : chatMediumService.of(conversation);
         data.setMedium(cardTexts.render(medium.text(), joi, user));
+        data.setVideoChat(body(joi, conversation) && seen(joi, conversation));
         data.setGroupChat(member == null ? null : member.getChat().getName());
         data.setCompany(member == null ? null : groupPrompts.company(member));
         data.setElsewhere(elsewhere.of(joi, conversation));

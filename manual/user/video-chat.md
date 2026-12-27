@@ -6,7 +6,8 @@ A persona with a 3D body can be seen and heard while you chat: the **camera** ab
 - You write as usual. With a voice she speaks her replies, and her mouth moves with them. Without one she moves while the words come.
 - When you write to her while she speaks, she stops. **Stop** ends what she says too; what she wrote stays.
 - The loudspeaker turns the sound off and on.
-- Her face shows her mood. She can change her expression, play an animation, hold one, and change what she wears.
+- Her face shows her mood. She can change her expression, play an animation and hold one, only while the video is open. She can change what she wears in the written chat too.
+- The first reply after you open or close the video takes longer: the model reads the whole chat again.
 - When she [writes first](wake-ups.md) with the video open, you hear it.
 
 The browser may play no sound before you have clicked or typed something on the page.

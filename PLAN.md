@@ -218,6 +218,8 @@ A message nobody is looking at raises the unread count, a browser notification w
 
 A button of a private chat with a persona that has a 3D body: the core's viewer fills the chat, the last words lie over it, her voice with lip sync.
 
+- **Two sets of functions:** `play_animation`, `set_stance`, `end_stance` and `set_expression` are offered only while the video is open, and only then her prompt names them. Written, she has her clothes and
+  her photos. Opening or closing the video makes the model read the whole prompt again, once.
 - Our `CharacterStage` (`VideoChats`) sends animations and expressions to the chat she makes them in, and mood, stance and body changes to all of her open video chats.
 - Replies are spoken in pieces, only while the video is open, wake-ups too. Writing to her or Stop cuts her off.
 - The core's viewer only plays what it is told. What she plays while idle, talking or listening is decided by a director, and the only ones are Joi's `AvatarDirector` in the
@@ -297,7 +299,7 @@ An idea of the user. A medium also says which **features** its chats have, so a 
 
 - **The mapping:** the features are a fixed list in the code, each with its functions for the persona and its part of the page. A medium holds the keys of those it has; the built-in ones come with a sensible set,
   and the user ticks them for their own media. Kept with the medium as an extended attribute, so there is no migration and no table: only code can add a feature.
-- **Prompt cache:** the functions of a chat follow from its medium alone, so they are the same in every turn. Changing the medium changes the prompt anyway.
+- **Prompt cache:** the functions of a chat follow from its medium, and those that move her body from whether the video is open (4.8), never from the turn. Changing the medium changes the prompt anyway.
 
 | Feature | What it does | Built-in media |
 |---|---|---|
