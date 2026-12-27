@@ -331,6 +331,14 @@ An idea of the user: something to do in a chat instead of writing, such as *Tip*
 - **In the chat** an action stands in the middle in a colour of its own, on the web and the phone. Undo puts nothing back into the field for it.
 - Kept as extended attributes of the card and the group, so there is no migration.
 
+### 4.16 What a persona may do
+
+An idea of the user: functions that fit an assistant, such as switching bodies, do not fit every persona. Built.
+
+- **Five abilities,** each a few functions: read and write files, organize files, change the mood, change clothes, switch bodies. Organizing files and switching bodies are off until someone allows them.
+- **Where:** a choice on the persona goes before those of the groups around her, the nearest first, then the user's default in User Settings. Kept as extended attributes, so there is no migration.
+- What she may not do is neither offered nor named in her prompt. The choice changes seldom, so the prompt cache holds.
+
 ## 5. Phases
 
 Each ends with tests, its manual page and something to try.

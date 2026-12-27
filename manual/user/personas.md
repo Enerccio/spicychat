@@ -11,6 +11,7 @@ What you write in a group is known to every persona in it and in the groups insi
 - **A property left empty is taken from the group above.** The dialog shows what that is, and which group it comes from.
 - **Lore adds up:** a persona knows the lore of her group and of all groups above it.
 - **Medium** is what the chats in the group are in the story ([Chat media](#chat-media)).
+- **What personas may do** counts for all personas in the group who have no choice of their own ([What personas may do](#what-personas-may-do)).
 - **Actions** are there for all personas and group chats in the group ([Actions](#actions)).
 - **Moving** asks where to, and whether the days of the story are counted as in the new place.
 - **Deleting** a group that is not empty asks whether its content moves one level up or is deleted with it.
@@ -31,9 +32,10 @@ reworking her with the wizard, and changing the order.
 | Medium | what your private chat with her is in the story ([Chat media](#chat-media)) |
 | About | her character and way of speaking; the start of it is on her card |
 | Backstory | her past |
-| Appearance | how she looks; her 3D model is used instead when she has one |
+| Appearance | how she looks; the description of her 3D model is used instead when it has one |
 | Example lines | a few lines as she would say them |
 | First message | what a new chat begins with; empty when you begin |
+| What personas may do | what she can do by herself ([What personas may do](#what-personas-may-do)) |
 | Actions | what you can do in her chats instead of writing ([Actions](#actions)) |
 
 Write `{{char}}` for her and `{{user}}` for yourself, and the names are put in. *Model and voice* has her name, model, voice and personality; the other tabs her 3D body, animations and prompts. Changes are saved as you make them.
@@ -72,6 +74,23 @@ A profile can have up to 30 photos. Add them in the profile, or click the sectio
 
 Personas you chat with as this profile can look at them on their own: they read your descriptions and open the photos they want to see. This needs a model marked as *Multimodal* in *Models*; with another one they don't know that
 there are photos.
+
+## What personas may do
+
+Beside talking and remembering, a persona can do some things by herself. Each is allowed or not:
+
+| | What she can do | At first |
+|---|---|---|
+| Read and write files | give you texts as files, read what you send. Without it she cannot open your [files](chat.md#files) | yes |
+| Organize files | move, join, edit, search and delete her files. Needs the one above | no |
+| Change the mood | change today's mood when a conversation moves her | yes |
+| Change clothes | change the outfit and the parts of her 3D body | yes |
+| Switch bodies | move into another of her 3D bodies | no |
+
+The nearest choice counts: hers, then that of the group she is in, then of the groups around that, then the one in *User Settings → What personas may do*. The field shows what counts while you choose nothing, and
+where it comes from. What her body has nothing for, such as outfits, she is not offered at all. Only allow what fits: with less to choose from, a persona is less often distracted.
+
+After a change the next reply takes longer, as the model reads the whole chat again.
 
 ## Actions
 

@@ -545,6 +545,13 @@
     width: 100%;
 }
 
+.spicy-abilities {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(15em, 100%), 1fr));
+    align-items: start;
+    gap: var(--lumo-space-m);
+}
+
 .spicy-action-row {
     width: 100%;
     box-sizing: border-box;

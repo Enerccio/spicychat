@@ -70,6 +70,7 @@ public final class SpicyCssStyles {
     public static final String TALK_ACTION = "spicy-talk-action";
     public static final String ACTION_CHOICE = "spicy-action-choice";
     public static final String ACTIONS = "spicy-actions";
+    public static final String ABILITIES = "spicy-abilities";
     public static final String ACTION_ROW = "spicy-action-row";
     public static final String ACTION_HEAD = "spicy-action-head";
     public static final String TALK_TYPING = "spicy-talk-typing";

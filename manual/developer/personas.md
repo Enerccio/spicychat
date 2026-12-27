@@ -23,6 +23,10 @@ world and the profile into `SpicyChatTemplateData`; `SpicyDefaults` has the mast
 `ChatMediumService` says what a chat is in the story (`{{medium}}`). A choice is a key on the card, the group chat or the group (`medium`), resolved in that order up to the default. The built-in media are in
 `SpicyDefaults.chatMedia`; the user's own and the default are attributes of the user's settings (`spicychat.media`, `spicychat.medium`). A member of a group chat gets the medium of the chat, never her own.
 
+`AbilityService` says what a persona may do by herself. An `Ability` is a few functions of the core with a default; a new one is a constant and its texts. The choice is kept by its key on the card and the group (`abilities`, true or
+false, missing for inherited), the user's defaults in the settings (`spicychat.abilities`). `SpicyConversations.withheld` gives the core the names of the functions she does not have. With them are those her body has nothing for: no outfits, no parts to switch, no second body. The core leaves them out, and her prompt then names no
+outfits, parts or bodies to switch; `{{files}}` of the master prompt says whether she has files. In a group chat her own abilities count, as in private.
+
 A medium has a list of `ChatFeature`s: what can be done in its chats. The built-in ones have theirs in `SpicyDefaults`, the user's own keep the keys with their text. `ChatMediumService.has(conversation, feature)` answers for the
 functions, the pages and the API. For a new feature add a constant, its text in `S_L`, and a tool provider that asks `has`. The functions of the features follow from the medium alone, never from the turn, for the prompt cache.
 

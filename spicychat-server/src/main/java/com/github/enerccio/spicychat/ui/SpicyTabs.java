@@ -1,6 +1,7 @@
 package com.github.enerccio.spicychat.ui;
 
 import com.github.enerccio.joi.domain.model.impl.settings.JoiUserSetting;
+import com.github.enerccio.spicychat.ui.settings.AbilitiesPanel;
 import com.github.enerccio.spicychat.ui.settings.PushFields;
 import com.vaadin.flow.component.AbstractField;
 import com.github.enerccio.joi.ui.tabs.JoiDialogContributor;
@@ -72,6 +73,7 @@ public class SpicyTabs implements WorkspaceContributor, JoiDialogContributor, Se
         return List.of(new SettingsTabContributor.Tab(TabPlace.USER_SETTINGS, 50, S_L.LABEL_PROFILES, ProfilesPanel::new),
                 new SettingsTabContributor.Tab(TabPlace.USER_SETTINGS, 150, S_L.LABEL_NOTIFICATIONS, NotificationsPanel::new),
                 new SettingsTabContributor.Tab(TabPlace.USER_SETTINGS, 250, S_L.LABEL_WIZARD_TEMPLATES, WizardTemplatesPanel::new),
-                new SettingsTabContributor.Tab(TabPlace.USER_SETTINGS, 260, S_L.LABEL_MEDIA, ChatMediaPanel::new));
+                new SettingsTabContributor.Tab(TabPlace.USER_SETTINGS, 260, S_L.LABEL_MEDIA, ChatMediaPanel::new),
+                new SettingsTabContributor.Tab(TabPlace.USER_SETTINGS, 270, S_L.LABEL_ABILITIES, AbilitiesPanel::new));
     }
 }

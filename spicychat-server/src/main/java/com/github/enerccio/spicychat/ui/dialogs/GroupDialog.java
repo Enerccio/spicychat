@@ -9,6 +9,7 @@ import com.github.enerccio.llm.commons.ui.widgets.DialogShortcuts;
 import com.github.enerccio.llm.commons.ui.widgets.Notification;
 import com.github.enerccio.llm.commons.ui.widgets.ResizableTextArea;
 import com.github.enerccio.llm.commons.utils.UIUtils;
+import com.github.enerccio.spicychat.domain.model.Ability;
 import com.github.enerccio.spicychat.domain.model.ChatAction;
 import com.github.enerccio.spicychat.domain.model.NamedText;
 import com.github.enerccio.spicychat.domain.model.PersonaGroup;
@@ -18,6 +19,7 @@ import com.github.enerccio.spicychat.domain.world.GroupField;
 import com.github.enerccio.spicychat.domain.world.World;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
+import com.github.enerccio.spicychat.ui.widgets.AbilitiesField;
 import com.github.enerccio.spicychat.ui.widgets.ActionsField;
 import com.github.enerccio.spicychat.ui.widgets.MediumSelect;
 import com.github.enerccio.spicychat.ui.widgets.PictureField;
@@ -60,6 +62,7 @@ public class GroupDialog extends Dialog {
     private Button saveButton;
     private MediumSelect medium;
     private ActionsField actions;
+    private AbilitiesField abilities;
 
     /** The name and the text of a property the user made up. */
     private record OwnRow(TextField name, TextArea text) {
@@ -119,7 +122,9 @@ public class GroupDialog extends Dialog {
         Button addButton = new Button(loc.getValue(S_L.LABEL_ADD_PROPERTY), Solid.PLUS.create(), e -> addOwn(new NamedText()));
         actions = new ActionsField(group.getActions(), group.getParent(), () -> {
         });
-        content.add(own, addButton, actions);
+        abilities = new AbilitiesField(group::ability, group.getParent(), (_, _) -> {
+        });
+        content.add(own, addButton, abilities, actions);
         add(content);
 
         Button cancelButton = new Button(loc.getValue(L.LABEL_CANCEL), e -> close());
@@ -172,6 +177,9 @@ public class GroupDialog extends Dialog {
             stored.setPicture(picture);
             stored.setMedium(medium.getKey());
             stored.setActions(does);
+            for (Ability ability : Ability.values()) {
+                stored.setAbility(ability, abilities.get(ability));
+            }
             areas.forEach((field, area) -> field.set(stored, StringUtils.trimToNull(area.getValue())));
             stored.setCustom(rows.stream().filter(row -> StringUtils.isNoneBlank(row.name().getValue(), row.text().getValue()))
                     .map(row -> new NamedText(row.name().getValue().strip(), row.text().getValue().strip())).toList());
@@ -197,6 +205,10 @@ public class GroupDialog extends Dialog {
     /** What Save does, for tests. */
     public void saveForTest() {
         save();
+    }
+
+    public AbilitiesField getAbilities() {
+        return abilities;
     }
 
     public ActionsField getActions() {

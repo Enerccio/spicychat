@@ -1,6 +1,8 @@
 package com.github.enerccio.spicychat.chat;
 
+import com.github.enerccio.joi.domain.chat.BodyTools;
 import com.github.enerccio.joi.domain.conversation.ConversationContext;
+import com.github.enerccio.joi.domain.model.impl.Body;
 import com.github.enerccio.joi.domain.model.impl.Conversation;
 import com.github.enerccio.joi.domain.model.impl.Joi;
 import com.github.enerccio.joi.domain.service.BodyService;
@@ -8,10 +10,12 @@ import com.github.enerccio.joi.domain.service.PersonaService;
 import com.github.enerccio.joi.domain.templates.ChatTemplateData;
 import com.github.enerccio.llm.commons.domain.model.impl.AI;
 import com.github.enerccio.llm.commons.domain.service.AIService;
+import com.github.enerccio.spicychat.domain.model.Ability;
 import com.github.enerccio.spicychat.domain.model.GroupMember;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.PrivateChat;
 import com.github.enerccio.spicychat.domain.model.UserProfile;
+import com.github.enerccio.spicychat.domain.service.AbilityService;
 import com.github.enerccio.spicychat.domain.service.ChatMediumService;
 import com.github.enerccio.spicychat.domain.service.GroupChatService;
 import com.github.enerccio.spicychat.domain.service.PersonaCardService;
@@ -22,7 +26,9 @@ import com.github.enerccio.spicychat.domain.world.World;
 import com.github.enerccio.spicychat.video.VideoChats;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -55,6 +61,8 @@ public class SpicyConversations implements ConversationContext {
     private Elsewhere elsewhere;
     @Autowired
     private ChatMediumService chatMediumService;
+    @Autowired
+    private AbilityService abilityService;
     @Autowired
     @Lazy
     private VideoChats videoChats;
@@ -123,6 +131,28 @@ public class SpicyConversations implements ConversationContext {
     }
 
     @Override
+    public Set<String> withheld(Joi joi, Conversation conversation) throws Exception {
+        PersonaCard card = personaCardService.of(joi);
+        Set<String> withheld = card == null ? new HashSet<>() : new HashSet<>(abilityService.withheld(card));
+        Body body = bodyService.active(joi);
+        if (body != null) {
+            // what her body has nothing for: it changes only when the user changes the body
+            if (bodyService.outfits(body).isEmpty()) {
+                withheld.add(BodyTools.LIST_OUTFITS);
+                withheld.add(BodyTools.SET_OUTFIT);
+            }
+            if (bodyService.partOptions(body).isEmpty()) {
+                withheld.add(BodyTools.CHANGE_BODY_PART);
+            }
+            if (bodyService.findForJoi(joi).size() < 2) {
+                withheld.add(BodyTools.LIST_BODIES);
+                withheld.add(BodyTools.SWITCH_BODY);
+            }
+        }
+        return withheld;
+    }
+
+    @Override
     public String memoryScope(Joi joi, Conversation conversation) throws Exception {
         UserProfile profile = profileOf(conversation);
         return profile == null ? null : PrivateChatService.memoryScope(profile);
@@ -145,8 +175,10 @@ public class SpicyConversations implements ConversationContext {
         SpicyChatTemplateData data = new SpicyChatTemplateData();
         data.setAbout(cardTexts.render(card.getAbout(), joi, user));
         data.setYears(card.getAge() == null ? null : String.valueOf(card.getAge()));
-        // with a body her prompt says how that looks
-        data.setLooks(body(joi, conversation) ? null : cardTexts.render(card.getLooks(), joi, user));
+        // with a body that is described she is told how that looks
+        data.setLooks(body(joi, conversation) && StringUtils.isNotBlank(bodyService.appearance(bodyService.active(joi))) ? null : cardTexts.render(card.getLooks(), joi, user));
+        data.setVideoChat(body(joi, conversation) && seen(joi, conversation));
+        data.setFiles(abilityService.allowed(card, Ability.FILES));
         data.setBackstory(cardTexts.render(card.getBackstory(), joi, user));
         data.setExamples(cardTexts.render(card.getExamples(), joi, user));
         data.setWorld(cardTexts.render(world.text(), joi, user));
@@ -154,7 +186,6 @@ public class SpicyConversations implements ConversationContext {
         ChatMediumService.Medium medium = member == null ? chatMediumService.effective(card.getMedium(), card.getGroup())
                 : chatMediumService.of(conversation);
         data.setMedium(cardTexts.render(medium.text(), joi, user));
-        data.setVideoChat(body(joi, conversation) && seen(joi, conversation));
         data.setGroupChat(member == null ? null : member.getChat().getName());
         data.setCompany(member == null ? null : groupPrompts.company(member));
         data.setElsewhere(elsewhere.of(joi, conversation));

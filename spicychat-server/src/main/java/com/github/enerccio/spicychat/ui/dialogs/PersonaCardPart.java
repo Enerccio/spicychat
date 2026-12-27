@@ -13,6 +13,7 @@ import com.github.enerccio.spicychat.domain.service.Ages;
 import com.github.enerccio.spicychat.domain.service.PersonaCardService;
 import com.github.enerccio.spicychat.domain.service.PictureService;
 import com.github.enerccio.spicychat.loc.S_L;
+import com.github.enerccio.spicychat.ui.widgets.AbilitiesField;
 import com.github.enerccio.spicychat.ui.widgets.ActionsField;
 import com.github.enerccio.spicychat.ui.widgets.MediumSelect;
 import com.github.enerccio.spicychat.ui.widgets.PictureField;
@@ -121,6 +122,7 @@ public class PersonaCardPart implements JoiDialogPart {
         area(S_L.LABEL_LOOKS, S_L.HELP_LOOKS, card.getLooks(), PersonaCard::setLooks);
         area(S_L.LABEL_EXAMPLES, S_L.HELP_EXAMPLES, card.getExamples(), PersonaCard::setExamples);
         area(S_L.LABEL_FIRST_MESSAGE, S_L.HELP_FIRST_MESSAGE, card.getFirstMessage(), PersonaCard::setFirstMessage);
+        layout.add(new AbilitiesField(card::ability, card.getGroup(), (ability, allowed) -> store(stored -> stored.setAbility(ability, allowed))));
         actions = new ActionsField(card.getActions(), card.getGroup(), () -> {
             List<ChatAction> usable = actions.usable();
             store(stored -> stored.setActions(usable));

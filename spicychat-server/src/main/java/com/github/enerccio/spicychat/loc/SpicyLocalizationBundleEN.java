@@ -130,6 +130,14 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_ACTION_ASKS, "Asks for a value, {{arg}}");
         setValue(S_L.LABEL_ACTION_ARG, "What goes into it");
         setValue(S_L.LABEL_ADD_ACTION, "Add an action");
+        setValue(S_L.LABEL_ABILITIES, "What personas may do");
+        setValue(S_L.LABEL_ALLOWED, "Yes");
+        setValue(S_L.LABEL_NOT_ALLOWED, "No");
+        setValue(S_L.LABEL_ABILITY_FILES, "Read and write files");
+        setValue(S_L.LABEL_ABILITY_SORT_FILES, "Organize files");
+        setValue(S_L.LABEL_ABILITY_MOOD, "Change the mood");
+        setValue(S_L.LABEL_ABILITY_CLOTHES, "Change clothes");
+        setValue(S_L.LABEL_ABILITY_BODIES, "Switch bodies");
         setValue(S_L.LABEL_ACTIONS, "Actions");
         setValue(S_L.LABEL_REACT_OTHER, "Another emoji");
         setValue(S_L.LABEL_REACT_REMOVE, "Take the emoji back");
@@ -224,6 +232,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.DESC_TEMPLATE_LORE, "The lore of the groups, the outermost first.");
         setValue(S_L.DESC_TEMPLATE_MEDIUM, "What the chat is in the story, such as messages on the phone.");
         setValue(S_L.DESC_TEMPLATE_VIDEO_CHAT, "Whether the video chat is open, so that you see the persona.");
+        setValue(S_L.DESC_TEMPLATE_FILES, "Whether the persona may read and write files.");
         setValue(S_L.DESC_TEMPLATE_WORLD, "The properties of the group and the groups above it, a line each.");
         setValue(S_L.DESC_TEMPLATE_YEARS, "The age of the persona, empty when it is not given.");
         setValue(S_L.DESC_WIZARD_KIND, "The template the user chose: what kind of persona to make.");
@@ -258,6 +267,13 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.HELP_MEDIUM, "What the chat is in the story: messages on the phone, a terminal, a talk in person.");
         setValue(S_L.HELP_ACTION_TOLD, "Sent word for word, for example: System message: User {{user}} sent you {{arg}} credits.");
         setValue(S_L.HELP_ACTION_SHOWN, "For example: You sent {{arg}} credits. Empty for the name.");
+        setValue(S_L.HELP_ABILITIES, "What a persona can do by herself in a chat. A choice here goes before those of the groups around it.");
+        setValue(S_L.HELP_ABILITIES_DEFAULT, "What a persona can do by herself in a chat, unless she or a group around her has another choice.");
+        setValue(S_L.HELP_ABILITY_FILES, "She gives you texts as files and reads what you send. Without it she cannot open your files.");
+        setValue(S_L.HELP_ABILITY_SORT_FILES, "She moves, joins, edits, searches and deletes her files. Needs reading and writing.");
+        setValue(S_L.HELP_ABILITY_MOOD, "She changes today's mood when a conversation moves her.");
+        setValue(S_L.HELP_ABILITY_CLOTHES, "She changes the outfit and the parts of her 3D body.");
+        setValue(S_L.HELP_ABILITY_BODIES, "She moves into another of her 3D bodies.");
         setValue(S_L.HELP_ACTIONS, "What you can do in a chat instead of writing, such as sending a tip. The button with the lightning beside the message field has them.");
         setValue(S_L.HELP_MEDIA, "What a chat can be in the story; the text goes into the persona's prompt. Duplicate a built-in one to change it.");
         setValue(S_L.HELP_DEFAULT_MEDIUM, "Used unless the persona, the group chat or a group around them has another.");

@@ -14,7 +14,9 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What the application knows of a persona beside the core: who she is, where she belongs and how she looks on the grid. One for each
@@ -81,6 +83,11 @@ public class PersonaCard extends ExtendableEntity {
     @ExtendedAttribute
     @Transient
     private String medium;
+
+    /** What she may do by herself, by the key of the {@link Ability}: true or false; one that is missing is inherited. */
+    @ExtendedAttribute(inject = true, injectPrefix = "abilities")
+    @Transient
+    private Map<String, String> abilities = new LinkedHashMap<>();
 
     /** What the user can do in her chats instead of writing. */
     @ExtendedAttribute(inject = true, injectPrefix = "actions")
@@ -194,6 +201,32 @@ public class PersonaCard extends ExtendableEntity {
 
     public void setMedium(String medium) {
         this.medium = medium;
+    }
+
+    public Map<String, String> getAbilities() {
+        if (abilities == null) {
+            abilities = new LinkedHashMap<>();
+        }
+        return abilities;
+    }
+
+    public void setAbilities(Map<String, String> abilities) {
+        this.abilities = abilities == null ? new LinkedHashMap<>() : new LinkedHashMap<>(abilities);
+    }
+
+    /** What is chosen here for the ability, null for the inherited choice. */
+    public Boolean ability(Ability ability) {
+        String chosen = getAbilities().get(ability.key());
+        return chosen == null ? null : Boolean.valueOf(chosen);
+    }
+
+    /** Chooses for the ability, null for the inherited choice. */
+    public void setAbility(Ability ability, Boolean allowed) {
+        if (allowed == null) {
+            getAbilities().remove(ability.key());
+        } else {
+            getAbilities().put(ability.key(), allowed.toString());
+        }
     }
 
     public List<ChatAction> getActions() {

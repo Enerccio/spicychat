@@ -111,6 +111,7 @@
     </bean>
     <bean class="com.github.enerccio.spicychat.domain.service.impl.PictureServiceImpl" />
     <bean class="com.github.enerccio.spicychat.domain.service.impl.ChatMediumServiceImpl" />
+    <bean class="com.github.enerccio.spicychat.domain.service.impl.AbilityServiceImpl" />
 
     <bean class="com.github.enerccio.spicychat.domain.wizard.PersonaWizardImpl" />
     <bean class="com.github.enerccio.spicychat.domain.wizard.GroupWizardImpl" />

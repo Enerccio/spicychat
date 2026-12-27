@@ -33,6 +33,9 @@ public class SpicyChatTemplateData extends ChatTemplateData {
     @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_VIDEO_CHAT)
     private boolean videoChat;
 
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_FILES)
+    private boolean files;
+
     @SpicyTemplateDescription(loc = S_L.DESC_GROUP_CHAT)
     private String groupChat;
 
@@ -128,6 +131,14 @@ public class SpicyChatTemplateData extends ChatTemplateData {
 
     public void setVideoChat(boolean videoChat) {
         this.videoChat = videoChat;
+    }
+
+    public boolean isFiles() {
+        return files;
+    }
+
+    public void setFiles(boolean files) {
+        this.files = files;
     }
 
     public String getMedium() {

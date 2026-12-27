@@ -12,7 +12,9 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A group of personas and of other groups: a world, a place, a household. What is set here is inherited by the groups below it
@@ -75,6 +77,11 @@ public class PersonaGroup extends ExtendableEntity {
     @ExtendedAttribute
     @Transient
     private String medium;
+
+    /** What those in it may do by themselves, by the key of the {@link Ability}: true or false; one that is missing is inherited. */
+    @ExtendedAttribute(inject = true, injectPrefix = "abilities")
+    @Transient
+    private Map<String, String> abilities = new LinkedHashMap<>();
 
     /** What the user can do instead of writing in the chats of all in the group. */
     @ExtendedAttribute(inject = true, injectPrefix = "actions")
@@ -191,6 +198,32 @@ public class PersonaGroup extends ExtendableEntity {
 
     public void setMedium(String medium) {
         this.medium = medium;
+    }
+
+    public Map<String, String> getAbilities() {
+        if (abilities == null) {
+            abilities = new LinkedHashMap<>();
+        }
+        return abilities;
+    }
+
+    public void setAbilities(Map<String, String> abilities) {
+        this.abilities = abilities == null ? new LinkedHashMap<>() : new LinkedHashMap<>(abilities);
+    }
+
+    /** What is chosen here for the ability, null for the inherited choice. */
+    public Boolean ability(Ability ability) {
+        String chosen = getAbilities().get(ability.key());
+        return chosen == null ? null : Boolean.valueOf(chosen);
+    }
+
+    /** Chooses for the ability, null for the inherited choice. */
+    public void setAbility(Ability ability, Boolean allowed) {
+        if (allowed == null) {
+            getAbilities().remove(ability.key());
+        } else {
+            getAbilities().put(ability.key(), allowed.toString());
+        }
     }
 
     public List<ChatAction> getActions() {
