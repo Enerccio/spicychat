@@ -76,6 +76,11 @@ public class PersonaGroup extends ExtendableEntity {
     @Transient
     private String medium;
 
+    /** What the user can do instead of writing in the chats of all in the group. */
+    @ExtendedAttribute(inject = true, injectPrefix = "actions")
+    @Transient
+    private List<ChatAction> actions = new ArrayList<>();
+
     /** The user's own properties. */
     @ExtendedAttribute(inject = true, injectPrefix = "custom")
     @Transient
@@ -186,5 +191,16 @@ public class PersonaGroup extends ExtendableEntity {
 
     public void setMedium(String medium) {
         this.medium = medium;
+    }
+
+    public List<ChatAction> getActions() {
+        if (actions == null) {
+            actions = new ArrayList<>();
+        }
+        return actions;
+    }
+
+    public void setActions(List<ChatAction> actions) {
+        this.actions = actions == null ? new ArrayList<>() : new ArrayList<>(actions);
     }
 }

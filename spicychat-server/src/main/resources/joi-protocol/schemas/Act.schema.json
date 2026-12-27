@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/Act.schema.json",
+  "title": "Act",
+  "description": "POST chats/{id}/act.",
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "description": "The id of the action (Chat.actions)."
+    },
+    "argument": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "What goes into it, when it asks for something."
+    }
+  },
+  "required": [
+    "action"
+  ]
+}

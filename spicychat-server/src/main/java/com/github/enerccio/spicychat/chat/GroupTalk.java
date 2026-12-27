@@ -7,7 +7,8 @@ import java.util.List;
 
 /**
  * The talk in the group chats. What the user says begins a round: one persona after another speaks, until nobody wants to, or the most lines between
- * two of the user were said. The user may write at any time: whoever speaks ends their line, then the round begins anew. One round of a chat at a
+ * two of the user were said. The user may write at any time: what is being written is dropped, and the
+ * round begins anew with all the user said. One round of a chat at a
  * time; it runs on its own, also when no page shows it.
  */
 public interface GroupTalk {
@@ -51,6 +52,9 @@ public interface GroupTalk {
 
     /** The user says something, and the personas answer. */
     GroupLine say(GroupChat chat, String text, List<String> images, List<SentFile> files) throws Exception;
+
+    /** The user does one of {@link Actions#offered}, and the personas answer. */
+    GroupLine act(GroupChat chat, Actions.Done done) throws Exception;
 
     /** The personas go on by themselves. */
     void letThemTalk(GroupChat chat) throws Exception;

@@ -510,6 +510,60 @@
     font-size: var(--lumo-font-size-s);
 }
 
+/* what the user did, neither a bubble nor a note */
+.spicy-talk-action {
+    align-self: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--lumo-space-xs) var(--lumo-space-s);
+    max-width: 85%;
+    box-sizing: border-box;
+    padding: var(--lumo-space-xs) var(--lumo-space-m);
+    border: 1px solid color-mix(in srgb, #d08700 45%, transparent);
+    border-radius: 1.1rem;
+    background: color-mix(in srgb, #d08700 16%, transparent);
+    text-align: center;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.spicy-action-choice {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    max-height: 50vh;
+    overflow-y: auto;
+}
+
+.spicy-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--lumo-space-s);
+    width: 100%;
+}
+
+.spicy-action-row {
+    width: 100%;
+    box-sizing: border-box;
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-m);
+}
+
+.spicy-action-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--lumo-space-m);
+}
+
+.spicy-action-head vaadin-text-field {
+    flex: 1 1 14rem;
+}
+
 .spicy-talk-typing > vaadin-details-summary {
     animation: chat-state-pulse 1.6s ease-in-out infinite;
 }
@@ -753,6 +807,10 @@
 .spicy-chat-main-video .chat-compose {
     position: relative;
     background: var(--lumo-base-color);
+}
+
+.spicy-chat-main-video .spicy-talk-action {
+    background: color-mix(in srgb, #d08700 22%, var(--lumo-base-color));
 }
 
 .spicy-chat-main-video .spicy-talk-bubble {

@@ -6,6 +6,7 @@ import com.github.enerccio.spicychat.ui.dialogs.PersonaWizardDialog;
 import com.github.enerccio.llm.commons.domain.service.SettingService;
 import com.github.enerccio.joi.domain.service.PersonaService;
 import com.github.enerccio.spicychat.domain.service.PersonaDraftService;
+import com.github.enerccio.spicychat.domain.model.ChatAction;
 import com.github.enerccio.spicychat.domain.model.PersonaDraft;
 import com.vaadin.flow.function.DeploymentConfiguration;
 import java.lang.reflect.Proxy;
@@ -334,6 +335,35 @@ class PagesTest extends PlatformTestBase {
         File file = pictures.newUploadFile();
         ImageIO.write(new BufferedImage(40, 30, BufferedImage.TYPE_INT_RGB), "png", file);
         return pictures.store(file);
+    }
+
+    @Test
+    void actionsAreSetUpAtPersonasAndGroups() throws Exception {
+        PersonaGroup city = groups.create("City", null);
+        GroupDialog dialog = new GroupDialog(city, () -> {
+        });
+        dialog.create();
+        dialog.getActions().addForTest("Tip", true, "You sent {{arg}}", "");
+        dialog.saveForTest();
+        assertThat(groups.findForUser(city.getUuid()).getActions()).as("the model must be told something").isEmpty();
+        dialog = new GroupDialog(city, () -> {
+        });
+        dialog.create();
+        dialog.getActions().addForTest("Tip", true, "You sent {{arg}}", "{{user}} sent {{arg}}");
+        dialog.saveForTest();
+        assertThat(groups.findForUser(city.getUuid()).getActions()).singleElement().satisfies(action -> {
+            assertThat(action.getName()).isEqualTo("Tip");
+            assertThat(action.isArgument()).isTrue();
+            assertThat(action.getTold()).isEqualTo("{{user}} sent {{arg}}");
+        });
+
+        PersonaCard mira = persona("Mira", city);
+        PersonaCardPart part = new PersonaCardPart();
+        part.create();
+        part.load(mira.getJoi());
+        part.getActions().addForTest("Wave", false, "", "{{user}} waves");
+        part.getActions().addForTest("Broken", false, "", "{{nothing_like_it}}");
+        assertThat(cards.findForUser(mira.getUuid()).getActions()).extracting(ChatAction::getName).containsExactly("Wave");
     }
 
     @Test

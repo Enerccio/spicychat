@@ -1,5 +1,6 @@
 package com.github.enerccio.spicychat.api;
 
+import com.github.enerccio.joi.domain.chat.turn.SaidPart;
 import com.github.enerccio.joi.domain.chat.turn.TurnInput;
 import com.github.enerccio.joi.domain.collections.ChatMessageType;
 import com.github.enerccio.joi.domain.model.impl.ChatMessage;
@@ -35,6 +36,7 @@ public class Entries {
      * group chat has the uuid of its resource. The phone gets it in Base64 for addresses.
      */
     static final String WORKSPACE = "workspace:";
+    private static final String ACTION = "action";
 
     @Autowired
     private PersonaCardService personaCardService;
@@ -54,8 +56,7 @@ public class Entries {
             return entries;
         }
         if (message.getType() == ChatMessageType.USER && (StringUtils.isNotBlank(message.getInput()) || !message.imageUuids().isEmpty() || !message.sentFilePaths().isEmpty())) {
-            entries.add(user(chat, id + ".user", id, message.getInput(), message.imageUuids(), message.sentFilePaths(), message.getSentAt(),
-                    list(Reactions.onUsers(message, personaCardService.name(card(message))))));
+            entries.addAll(user(chat, id + ".user", id, message.shownParts(), message.getSentAt(), list(Reactions.onUsers(message, personaCardService.name(card(message))))));
         }
         PersonaCard card = card(message);
         String only = StringUtils.isBlank(message.getResponse()) && message.madeFilePaths().isEmpty() ? Reactions.ofPersona(message) : null;
@@ -69,13 +70,19 @@ public class Entries {
     }
 
     /** What the user said in a turn that runs. */
-    public TalkEntry said(PrivateChat chat, String turn, TurnInput input, Date at) {
-        return input.isEvent() ? null : user(chat, turn, null, input.text(), input.images(), input.files(), at, List.of());
+    public List<TalkEntry> said(PrivateChat chat, String turn, TurnInput input, Date at) {
+        return input.isEvent() ? List.of() : user(chat, turn, null, input.shownParts(), at, List.of());
     }
 
-    private TalkEntry user(PrivateChat chat, String id, String exchange, String text, List<String> images, List<String> files, Date at,
-                           List<TalkReaction> reactions) {
-        return new TalkEntry(id, exchange, "user", chat.getProfile().getHandle(), chat.getProfile().getPicture(), StringUtils.defaultString(text), images, workspace(files), iso(at), null, reactions);
+    /** Each thing the user said or did before she answered; the emojis stand at the last one. */
+    private List<TalkEntry> user(PrivateChat chat, String id, String exchange, List<SaidPart> parts, Date at, List<TalkReaction> reactions) {
+        List<TalkEntry> entries = new ArrayList<>();
+        for (int i = 0; i < parts.size(); i++) {
+            SaidPart part = parts.get(i);
+            entries.add(new TalkEntry(i == 0 ? id : id + "." + i, exchange, part.action() ? ACTION : "user", chat.getProfile().getHandle(), chat.getProfile().getPicture(),
+                    StringUtils.defaultString(part.text()), part.images(), workspace(part.files()), iso(at), null, i == parts.size() - 1 ? reactions : List.of()));
+        }
+        return entries;
     }
 
     /** The note that somebody answered with an emoji alone. */
@@ -95,8 +102,14 @@ public class Entries {
         List<TalkFile> files = new ArrayList<>();
         String name = line.getName();
         String picture = null;
+        String kind = line.getKind().name().toLowerCase(Locale.ROOT);
+        String text = line.getText();
         switch (line.getKind()) {
             case USER -> {
+                if (line.getShown() != null) {
+                    kind = ACTION;
+                    text = line.getShown();
+                }
                 name = line.getChat().getProfile().getHandle();
                 picture = line.getChat().getProfile().getPicture();
                 for (String uuid : line.getFiles()) {
@@ -116,7 +129,7 @@ public class Entries {
             default -> {
             }
         }
-        return new TalkEntry(id, id, line.getKind().name().toLowerCase(Locale.ROOT), name, picture, StringUtils.defaultString(line.getText()), line.getImages(), files,
+        return new TalkEntry(id, id, kind, name, picture, StringUtils.defaultString(text), line.getImages(), files,
                 iso(line.getSentAt()), line.getAccepted(), list(Reactions.on(line)));
     }
 

@@ -84,7 +84,8 @@ public class GroupPrompts {
         for (GroupLine line : lines) {
             switch (line.getKind()) {
                 case USER, PERSONA -> {
-                    StringBuilder text = new StringBuilder(line.getName()).append(": ").append(StringUtils.defaultString(line.getText()));
+                    // what the user did is told as its template has it, not as their words
+                    StringBuilder text = new StringBuilder(line.getShown() == null ? line.getName() + ": " : "").append(StringUtils.defaultString(line.getText()));
                     // the files are named by the core, with where they are in her workspace
                     text.append(" [sent an image]".repeat(line.getImages().size()));
                     List<String> photos = PhotoTools.descriptions(line.getMessage());

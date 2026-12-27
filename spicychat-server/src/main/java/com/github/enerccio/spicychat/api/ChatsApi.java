@@ -28,6 +28,7 @@ import com.github.enerccio.llm.commons.domain.service.ResourceService;
 import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileSystem;
 import com.github.enerccio.llm.commons.domain.service.agent.VirtualPath;
 import com.github.enerccio.spicychat.api.ApiRecords.*;
+import com.github.enerccio.spicychat.chat.Actions;
 import com.github.enerccio.spicychat.chat.GroupTalk;
 import com.github.enerccio.spicychat.chat.NewMessages;
 import com.github.enerccio.spicychat.chat.PrivateTalk;
@@ -129,6 +130,8 @@ public class ChatsApi implements JoiApiRoute {
     @Autowired
     private Reactions reactions;
     @Autowired
+    private Actions actions;
+    @Autowired
     private ChatMediumService chatMediumService;
     @Autowired
     private LiveStream liveStream;
@@ -171,6 +174,7 @@ public class ChatsApi implements JoiApiRoute {
                 json("GET", "chats/*/wakes", (_, path, _) -> times(wakes.settings(chat(path.get(1))))),
                 json("PUT", "chats/*/wakes", (call, path, _) -> setWakes(call, chat(path.get(1)))),
                 act("say", this::say),
+                act("act", (call, chat, _) -> act(call, chat)),
                 act("stop", (_, chat, _) -> stop(chat)),
                 act("hush", (_, chat, _) -> hush(chat)),
                 act("seen", (_, chat, _) -> seen(chat)),
@@ -306,14 +310,14 @@ public class ChatsApi implements JoiApiRoute {
                 images |= chatImageService.canSee(joi, chatService.chatModel(joi, member.getConversation()));
             }
             return new Chat(group.getUuid(), "group", group.getName(), group.getPicture(), null, null, profile(group.getProfile()), members, images, false, groupTalk.busy(group),
-                    chatMediumService.effective(group.getMedium(), group.getGroup()).has(ChatFeature.REACTIONS));
+                    chatMediumService.effective(group.getMedium(), group.getGroup()).has(ChatFeature.REACTIONS), deeds(group));
         }
         PrivateChat single = (PrivateChat) chat;
         Joi joi = joi(single);
         PersonaCard card = personaCardService.of(joi);
         return new Chat(single.getUuid(), "private", personaCardService.name(card), card.getPicture(), card.getUuid(), joi.getUuid(), profile(single.getProfile()), List.of(),
                 chatImageService.canSee(joi, chatService.chatModel(joi)), VideoStage.shows(joi, bodyService, modelService), chatService.busy(joi, single.getConversation()),
-                chatMediumService.has(single.getConversation(), ChatFeature.REACTIONS));
+                chatMediumService.has(single.getConversation(), ChatFeature.REACTIONS), deeds(single));
     }
 
     private TalkPage page(ApiCall call, WakesUp chat) throws Exception {
@@ -467,6 +471,26 @@ public class ChatsApi implements JoiApiRoute {
         }
     }
 
+    private void act(ApiCall call, WakesUp chat) throws Exception {
+        Act act = read(call, Act.class);
+        Actions.Done done = actions.perform(chat, act.action(), act.argument());
+        if (chat instanceof GroupChat group) {
+            groupTalk.act(group, done);
+            return;
+        }
+        PrivateChat single = (PrivateChat) chat;
+        hush(single);
+        privateTalk.act(single, done, (stored, why) -> {
+            if (!stored || why != null) {
+                failures.tell(single.getUuid(), new TalkFailed(why, null));
+            }
+        });
+    }
+
+    private List<ChatDeed> deeds(WakesUp chat) throws Exception {
+        return actions.offered(chat).stream().map(one -> new ChatDeed(one.id(), one.name(), one.argument(), one.persona())).toList();
+    }
+
     private void stop(WakesUp chat) throws Exception {
         if (chat instanceof GroupChat group) {
             groupTalk.stop(group);
@@ -495,10 +519,10 @@ public class ChatsApi implements JoiApiRoute {
     private TakenBack undo(WakesUp chat) throws Exception {
         if (chat instanceof GroupChat group) {
             List<GroupLine> gone = groupTalk.undo(group);
-            return new TakenBack(gone.size(), gone.isEmpty() ? null : gone.getFirst().getText());
+            return new TakenBack(gone.size(), gone.isEmpty() || gone.getFirst().getShown() != null ? null : gone.getFirst().getText());
         }
         List<ChatMessage> gone = privateChatService.undo((PrivateChat) chat);
-        return new TakenBack(gone.size(), gone.isEmpty() ? null : gone.getFirst().getInput());
+        return new TakenBack(gone.size(), gone.isEmpty() ? null : StringUtils.trimToNull(Actions.words(gone.getFirst())));
     }
 
     private int countAfter(WakesUp chat, String exchange) throws Exception {
@@ -607,7 +631,10 @@ public class ChatsApi implements JoiApiRoute {
         Registration feed = chatService.watch(joi, chat.getConversation(), new ChatService.Feed() {
             @Override
             public void queued(String turn, TurnInput input, Date at) {
-                line.later("typing", () -> new Typing(turn, name, card.getPicture(), entries.said(chat, turn, input, at)));
+                line.later("typing", () -> {
+                    List<TalkEntry> said = entries.said(chat, turn, input, at);
+                    return new Typing(turn, name, card.getPicture(), said.isEmpty() ? null : said.getFirst(), said.size() < 2 ? List.of() : said.subList(1, said.size()));
+                });
             }
 
             @Override
@@ -693,7 +720,7 @@ public class ChatsApi implements JoiApiRoute {
 
     private Typing typing(GroupMember member) throws Exception {
         PersonaCard card = entries.card(member);
-        return new Typing(member.getUuid(), personaCardService.name(card), card.getPicture(), null);
+        return new Typing(member.getUuid(), personaCardService.name(card), card.getPicture(), null, List.of());
     }
 
     /** Her body on the phone: while the stream is open her replies are spoken into it. */

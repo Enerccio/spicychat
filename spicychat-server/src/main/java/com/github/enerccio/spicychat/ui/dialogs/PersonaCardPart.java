@@ -7,11 +7,13 @@ import com.github.enerccio.llm.commons.loc.Localization;
 import com.github.enerccio.llm.commons.loc.LocalizationKey;
 import com.github.enerccio.llm.commons.ui.widgets.ResizableTextArea;
 import com.github.enerccio.llm.commons.utils.UIUtils;
+import com.github.enerccio.spicychat.domain.model.ChatAction;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.service.Ages;
 import com.github.enerccio.spicychat.domain.service.PersonaCardService;
 import com.github.enerccio.spicychat.domain.service.PictureService;
 import com.github.enerccio.spicychat.loc.S_L;
+import com.github.enerccio.spicychat.ui.widgets.ActionsField;
 import com.github.enerccio.spicychat.ui.widgets.MediumSelect;
 import com.github.enerccio.spicychat.ui.widgets.PictureField;
 import com.vaadin.flow.component.Component;
@@ -22,6 +24,7 @@ import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -46,6 +49,7 @@ public class PersonaCardPart implements JoiDialogPart {
     private VerticalLayout layout;
     private final Map<S_L, TextArea> areas = new LinkedHashMap<>();
     private IntegerField ageField;
+    private ActionsField actions;
 
     @Override
     public LocalizationKey caption() {
@@ -117,6 +121,11 @@ public class PersonaCardPart implements JoiDialogPart {
         area(S_L.LABEL_LOOKS, S_L.HELP_LOOKS, card.getLooks(), PersonaCard::setLooks);
         area(S_L.LABEL_EXAMPLES, S_L.HELP_EXAMPLES, card.getExamples(), PersonaCard::setExamples);
         area(S_L.LABEL_FIRST_MESSAGE, S_L.HELP_FIRST_MESSAGE, card.getFirstMessage(), PersonaCard::setFirstMessage);
+        actions = new ActionsField(card.getActions(), card.getGroup(), () -> {
+            List<ChatAction> usable = actions.usable();
+            store(stored -> stored.setActions(usable));
+        });
+        layout.add(actions);
     }
 
     private void area(S_L label, S_L help, String value, BiConsumer<PersonaCard, String> set) {
@@ -165,6 +174,10 @@ public class PersonaCardPart implements JoiDialogPart {
     public void ageForTest(Integer age) {
         ageField.setValue(age);
         setAge(age);
+    }
+
+    public ActionsField getActions() {
+        return actions;
     }
 
     /** For tests. */

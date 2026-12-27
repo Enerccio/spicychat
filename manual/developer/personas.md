@@ -58,6 +58,16 @@ A first message is stored as a reply to an event of the kind `first-message`, so
 
 Group chats are in [group-chats.md](group-chats.md), with what a persona knows from her other chats.
 
+## Saying more before the reply
+
+`PrivateTalk` runs one loop for each conversation while something is to be answered. What is said meanwhile waits in it, `ChatService.withdraw` takes the running turn back, and the next turn has all of it: the texts joined in `ChatMessage.input`, and what the chat
+shows in `ChatMessage.shown`, a list of `SaidPart` with the images and files of each. Without parts the input is shown. A turn whose reply was stored is not taken back, nor is one that would get more images than a message takes.
+
+## Actions
+
+A `ChatAction` is an extended attribute of `PersonaCard` and `PersonaGroup`. `Actions.offered` collects those of a chat, `Actions.perform` renders both templates with `ActionTemplateData`, and `PrivateTalk.act` or `GroupTalk.act` sends them:
+the one for the model as the input, the other as a `SaidPart` with `action`, in a group chat as `GroupLine.shown`. `ActionsField` is the editor.
+
 ## Taking back
 
 `PrivateChatService.undo` and `rollBackTo` use the core's `SummarizerService.takeBack(joi, first)`: it deletes the message and all after it (softly), the summaries that reach into their time, and the

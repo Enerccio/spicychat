@@ -257,6 +257,15 @@ public class GroupChatServiceImpl extends ExtendableServiceImpl<GroupChat, Group
 
     @Override
     @CommonTx
+    public GroupLine act(GroupChat chat, String told, String shown) throws Exception {
+        GroupLine line = line(mine(chat), GroupLineKind.USER, null);
+        line.setText(StringUtils.strip(told));
+        line.setShown(shown);
+        return groupLineRepository.save(line);
+    }
+
+    @Override
+    @CommonTx
     public GroupLine say(GroupChat chat, String text, List<String> images, List<SentFile> files) throws Exception {
         GroupChat stored = mine(chat);
         List<String> checked = images.isEmpty() ? List.of() : chatImageService.check(images);

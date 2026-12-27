@@ -5,6 +5,7 @@ import com.github.enerccio.joi.domain.chat.ChatService;
 import com.github.enerccio.joi.domain.chat.turn.TurnControllerEvent.Registration;
 import com.github.enerccio.joi.domain.chat.turn.TurnEvents;
 import com.github.enerccio.joi.domain.chat.turn.TurnInput;
+import com.github.enerccio.joi.domain.model.impl.ChatMessage;
 import com.github.enerccio.joi.domain.model.impl.Conversation;
 import com.github.enerccio.joi.domain.model.impl.Joi;
 import com.github.enerccio.joi.domain.persona.Mood;
@@ -100,15 +101,31 @@ public class VideoChats implements CharacterStage, InitializingBean {
 
     /** A turn of the conversation: as it was asked for, or spoken on its screens when its video is open. */
     public CompletableFuture<ChatService.Result> chat(Joi joi, TurnInput input) throws Exception {
+        return chat(joi, input, () -> {
+        });
+    }
+
+    /** @param replied told when her reply is in the chat, before her voice is made; it returns quickly */
+    public CompletableFuture<ChatService.Result> chat(Joi joi, TurnInput input, Runnable replied) throws Exception {
         Conversation conversation = input.conversation();
         if (conversation == null || !isOpen(conversation)) {
-            return chatService.chat(joi, input, null);
+            return chatService.chat(joi, input, new ChatService.Listener() {
+                @Override
+                public void onReply(ChatMessage message) {
+                    replied.run();
+                }
+            });
         }
         AtomicInteger cuts = hushed.computeIfAbsent(conversation.getId(), _ -> new AtomicInteger());
         int before = cuts.get();
         Predicate<Open> here = one -> one.conversation().equals(conversation.getId()) && cuts.get() == before;
-        TurnInput aloud = new TurnInput(input.text(), input.node(), true, true, input.eventKind(), input.images(), input.profile(), conversation, input.files());
+        TurnInput aloud = new TurnInput(input.text(), input.node(), true, true, input.eventKind(), input.images(), input.profile(), conversation, input.files(), input.shown());
         CompletableFuture<ChatService.Result> result = chatService.chat(joi, aloud, new ChatService.Listener() {
+            @Override
+            public void onReply(ChatMessage message) {
+                replied.run();
+            }
+
             @Override
             public void onAudio(int index, String text, byte[] audio) {
                 tell(here, screen -> screen.voice(audio));

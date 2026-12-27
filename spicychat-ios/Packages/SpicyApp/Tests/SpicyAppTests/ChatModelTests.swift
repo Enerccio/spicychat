@@ -30,7 +30,7 @@ private func page(_ entries: [TalkEntry], more: Bool = false) -> TalkPage {
         defer { task.cancel() }
         api.send(path, "typing", Typing(turn: "t", name: "Mira", said: entry("t", "user", "Hello")))
         try await until { model.turns.count == 1 }
-        #expect(model.busy && model.turns[0].text.isEmpty && model.turns[0].said?.text == "Hello")
+        #expect(model.busy && model.turns[0].text.isEmpty && model.turns[0].said.map(\.text) == ["Hello"])
         api.send(path, "text", TalkText(turn: "t", delta: "The st"))
         api.send(path, "text", TalkText(turn: "t", delta: "orm"))
         try await until { model.turns.first?.text == "The storm" }
@@ -105,6 +105,27 @@ private func page(_ entries: [TalkEntry], more: Bool = false) -> TalkPage {
         #expect(api.says == [Say(text: "Hello", images: [], files: ["file"])])
         #expect(api.calls.filter { $0 == "upload notes.txt" }.count == 1)
         #expect(model.text.isEmpty && model.attachments.isEmpty && !FileManager.default.fileExists(atPath: file.path))
+    }
+
+    @Test func anActionIsDoneAndWhatWasSaidMeanwhileStandsWithIt() async throws {
+        var first = page([])
+        first.chat.actions = [ChatDeed(id: "tip", name: "Tip", argument: true), ChatDeed(id: "wave", name: "Wave", argument: false)]
+        let api = FakeAPI(first)
+        let (model, task) = try await following(api)
+        defer { task.cancel() }
+        #expect(model.deeds.map(\.name) == ["Tip", "Wave"])
+        model.perform(model.deeds[0], " ")
+        model.perform(model.deeds[0], " 50 ")
+        model.perform(model.deeds[1])
+        try await until { api.calls.contains("act tip 50") && api.calls.contains("act wave -") }
+        #expect(api.calls.filter { $0.hasPrefix("act tip") }.count == 1)
+        api.send(path, "typing", Typing(turn: "t", name: "Mira", said: entry("t", "user", "Hello")))
+        try await until { model.turns.count == 1 }
+        // the reply is dropped, and all of it asked anew
+        api.send(path, "entries", TalkEntries(turn: "t", entries: []))
+        api.send(path, "typing", Typing(turn: "u", name: "Mira", said: entry("u", "user", "Hello"), more: [entry("u.1", "action", "You sent 50 credits")]))
+        try await until { model.turns.first?.said.map(\.kind) == ["user", "action"] }
+        #expect(model.turns.count == 1 && model.entries.isEmpty && model.busy)
     }
 
     @Test func undoAndRollBack() async throws {

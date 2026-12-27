@@ -2,6 +2,19 @@
 
 import Foundation
 
+/// POST chats/{id}/act.
+public struct Act: Codable, Hashable, Sendable {
+    /// The id of the action (Chat.actions).
+    public var action: String
+    /// What goes into it, when it asks for something.
+    public var argument: String?
+
+    public init(action: String, argument: String? = nil) {
+        self.action = action
+        self.argument = argument
+    }
+}
+
 /// The event busy of a chat.
 public struct Busy: Codable, Hashable, Sendable {
     /// Whether somebody answers or will.
@@ -38,8 +51,10 @@ public struct Chat: Codable, Hashable, Sendable {
     public var busy: Bool
     /// Whether messages can be tagged with an emoji (react): the medium of the chat has it.
     public var reactions: Bool?
+    /// What the user can do in it instead of writing (act).
+    public var actions: [ChatDeed]?
 
-    public init(id: String, kind: String, title: String, picture: String? = nil, persona: String? = nil, joi: String? = nil, profile: Profile, members: [ChatMember], images: Bool, video: Bool, busy: Bool, reactions: Bool? = nil) {
+    public init(id: String, kind: String, title: String, picture: String? = nil, persona: String? = nil, joi: String? = nil, profile: Profile, members: [ChatMember], images: Bool, video: Bool, busy: Bool, reactions: Bool? = nil, actions: [ChatDeed]? = nil) {
         self.id = id
         self.kind = kind
         self.title = title
@@ -52,6 +67,26 @@ public struct Chat: Codable, Hashable, Sendable {
         self.video = video
         self.busy = busy
         self.reactions = reactions
+        self.actions = actions
+    }
+}
+
+/// Something the user can do in a chat instead of writing: an action set up at a persona or a group.
+public struct ChatDeed: Codable, Hashable, Sendable {
+    /// What act takes.
+    public var id: String
+    /// Its name, for a menu.
+    public var name: String
+    /// Whether the user is asked for something that goes into it.
+    public var argument: Bool
+    /// In a group chat the name of the persona whose action it is; null for one of a group.
+    public var persona: String?
+
+    public init(id: String, name: String, argument: Bool, persona: String? = nil) {
+        self.id = id
+        self.name = name
+        self.argument = argument
+        self.persona = persona
     }
 }
 
@@ -381,7 +416,7 @@ public struct TalkEntry: Codable, Hashable, Sendable {
     public var id: String
     /// The id that rollback, after and `before` take; what the user said and the reply to it share it. Null while the turn runs.
     public var exchange: String?
-    /// user: the user's words; persona: hers; note: a note of the server. In group chats also silent, joined, left, and invitation (name would like the persona named in text to come in): a client shows a kind it does not know as a note.
+    /// user: the user's words; action: something the user did instead, told in text; persona: hers; note: a note of the server. In group chats also silent, joined, left, and invitation (name would like the persona named in text to come in): a client shows a kind it does not know as a note.
     public var kind: String
     /// Who said it.
     public var name: String?
@@ -510,14 +545,17 @@ public struct Typing: Codable, Hashable, Sendable {
     public var name: String
     /// The id of the picture.
     public var picture: String?
-    /// What the user said for it, null when nothing.
+    /// What the user said or did for it, null when nothing.
     public var said: TalkEntry?
+    /// What the user said or did after that, before anybody answered: all of it is answered together.
+    public var more: [TalkEntry]?
 
-    public init(turn: String, name: String, picture: String? = nil, said: TalkEntry? = nil) {
+    public init(turn: String, name: String, picture: String? = nil, said: TalkEntry? = nil, more: [TalkEntry]? = nil) {
         self.turn = turn
         self.name = name
         self.picture = picture
         self.said = said
+        self.more = more
     }
 }
 

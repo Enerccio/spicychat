@@ -66,6 +66,12 @@ public final class SpicyCssStyles {
     public static final String TALK_REACTION_MINE = "spicy-talk-reaction-mine";
     public static final String TALK_REACT_CHOICE = "spicy-talk-react-choice";
     public static final String TALK_NOTE = "spicy-talk-note";
+    /** What the user did instead of writing. */
+    public static final String TALK_ACTION = "spicy-talk-action";
+    public static final String ACTION_CHOICE = "spicy-action-choice";
+    public static final String ACTIONS = "spicy-actions";
+    public static final String ACTION_ROW = "spicy-action-row";
+    public static final String ACTION_HEAD = "spicy-action-head";
     public static final String TALK_TYPING = "spicy-talk-typing";
     public static final String PERSONA_INFO = "spicy-persona-info";
     /** A field that takes pasted pictures, see {@link SpicyJavascriptLibrary#pastePictures}. */

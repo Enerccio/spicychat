@@ -71,7 +71,7 @@ struct ChatView: View {
                     EntryView(entry: entry, over: video != nil, model: model, openFile: open) { full = SentImage(id: $0) }
                 }
                 ForEach(model.turns) { turn in
-                    if let said = turn.said { EntryView(entry: said, over: video != nil, model: model, openFile: open) { full = SentImage(id: $0) } }
+                    ForEach(turn.said, id: \.id) { said in EntryView(entry: said, over: video != nil, model: model, openFile: open) { full = SentImage(id: $0) } }
                     Bubble(name: model.isGroup ? turn.name : nil, picture: turn.picture, mine: false, over: video != nil) {
                         if turn.text.isEmpty { Text("Typing…").foregroundStyle(.secondary) } else { Text(Words.styled(turn.text)) }
                     }
@@ -207,6 +207,19 @@ struct EntryView: View {
                     Button("Roll back to here", systemImage: "arrow.counterclockwise", role: .destructive) { model.askRollBack(to: exchange) }.disabled(model.busy)
                 }
             }
+        case "action":
+            // what the user did, neither their words nor a note
+            Text(entry.text).font(.callout.weight(.medium)).multilineTextAlignment(.center)
+                .padding(.horizontal, 14).padding(.vertical, 7)
+                .background(Color.orange.opacity(0.2), in: .rect(cornerRadius: 16))
+                .background(over ? AnyShapeStyle(.thinMaterial) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 16))
+                .overlay { RoundedRectangle(cornerRadius: 16).stroke(Color.orange.opacity(0.5)) }
+                .contextMenu {
+                    if let exchange = entry.exchange {
+                        Button("Roll back to here", systemImage: "arrow.counterclockwise", role: .destructive) { model.askRollBack(to: exchange) }.disabled(model.busy)
+                    }
+                }
+                .padding(.horizontal, 24).frame(maxWidth: .infinity)
         case "invitation":
             VStack(spacing: 8) {
                 note("\(entry.name ?? "Somebody") would like \(entry.text) to come in" + (entry.accepted == false ? ": not now" : ""))
@@ -245,6 +258,9 @@ struct Composer: View {
     @State private var photos: [PhotosPickerItem] = []
     @State private var choosing = false
     @State private var importing = false
+    /// The action that asks for something.
+    @State private var asking: ChatDeed?
+    @State private var argument = ""
 
     var body: some View {
         VStack(spacing: 8) {
@@ -269,6 +285,22 @@ struct Composer: View {
                     Button("Paste", systemImage: "doc.on.clipboard") { paste() }
                 }
                 .labelStyle(.iconOnly).font(.title2)
+                if !model.deeds.isEmpty {
+                    Menu("Actions", systemImage: "bolt.circle.fill") {
+                        ForEach(model.deeds, id: \.id) { deed in
+                            Button(deed.persona.map { "\(deed.name) (\($0))" } ?? deed.name) {
+                                if deed.argument {
+                                    argument = ""
+                                    asking = deed
+                                } else {
+                                    onSend()
+                                    model.perform(deed)
+                                }
+                            }
+                        }
+                    }
+                    .labelStyle(.iconOnly).font(.title2).tint(.orange)
+                }
                 TextField("Message", text: $model.text, axis: .vertical).lineLimit(1...6)
                     .padding(.horizontal, 12).padding(.vertical, 7).background(.background, in: .rect(cornerRadius: 18))
                     .overlay { RoundedRectangle(cornerRadius: 18).stroke(.quaternary) }
@@ -296,6 +328,14 @@ struct Composer: View {
                 for item in picked {
                     if let image = try? await item.loadTransferable(type: PickedImage.self) { model.attach(image.url, name: "Photo", image: true) }
                 }
+            }
+        }
+        .alert(asking?.name ?? "", isPresented: Binding { asking != nil } set: { if !$0 { asking = nil } }, presenting: asking) { deed in
+            TextField("What goes into it", text: $argument)
+            Button("Cancel", role: .cancel) {}
+            Button("Send") {
+                onSend()
+                model.perform(deed, argument)
             }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in

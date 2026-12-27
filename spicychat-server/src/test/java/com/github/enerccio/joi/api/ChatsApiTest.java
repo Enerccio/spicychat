@@ -303,6 +303,28 @@ class ChatsApiTest extends PlatformTestBase {
     }
 
     @Test
+    void anActionIsDone() throws Exception {
+        String chat = chat();
+        PersonaCard card = cards.findForUser(ok("Chat", "GET", "chats/" + chat, null).get("persona").getAsString());
+        card.setActions(List.of(new ChatAction("tip", "Tip", true, "You sent {{arg}} credits", "User {{user}} sent {{arg}} credits")));
+        cards.save(card);
+        JsonObject deed = ok("Chat", "GET", "chats/" + chat, null).getAsJsonArray("actions").get(0).getAsJsonObject();
+        assertThat(deed.get("name").getAsString()).isEqualTo("Tip");
+        assertThat(deed.get("argument").getAsBoolean()).isTrue();
+        assertThat(call("POST", "chats/" + chat + "/act", "{\"action\": \"tip\"}").status).isEqualTo(400);
+        live = new Live("chats/" + chat + "/events");
+        until(() -> live.names().contains("busy"));
+        llm.enqueue(MockLLMResponse.text("Oh!"));
+        ok("Ok", "POST", "chats/" + chat + "/act", "{\"action\": \"tip\", \"argument\": \"50\"}");
+        until(() -> entries(chat).size() == 2 && !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+        assertThat(live.of("typing", "Typing").getAsJsonObject("said").get("kind").getAsString()).isEqualTo("action");
+        assertThat(entries(chat).get(0).getAsJsonObject().get("kind").getAsString()).isEqualTo("action");
+        assertThat(entries(chat).get(0).getAsJsonObject().get("text").getAsString()).isEqualTo("You sent 50 credits");
+        assertThat(llm.getCompletionRequests().getLast().getPromptText()).contains("sent 50 credits").doesNotContain("You sent");
+        assertThat(ok("TakenBack", "POST", "chats/" + chat + "/undo", null).get("text").isJsonNull()).isTrue();
+    }
+
+    @Test
     void messagesAreTagged() throws Exception {
         String chat = chat();
         live = new Live("chats/" + chat + "/events");

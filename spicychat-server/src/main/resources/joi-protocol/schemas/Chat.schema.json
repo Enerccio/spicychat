@@ -71,6 +71,16 @@
         "null"
       ],
       "description": "Whether messages can be tagged with an emoji (react): the medium of the chat has it."
+    },
+    "actions": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "ChatDeed.schema.json"
+      },
+      "description": "What the user can do in it instead of writing (act)."
     }
   },
   "required": [
@@ -85,6 +95,7 @@
     "images",
     "video",
     "busy",
-    "reactions"
+    "reactions",
+    "actions"
   ]
 }

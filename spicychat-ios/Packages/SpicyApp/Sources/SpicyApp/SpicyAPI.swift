@@ -15,6 +15,7 @@ public protocol SpicyAPI: Sendable {
     func rollBack(_ chat: String, to exchange: String) async throws -> TakenBack
     func answer(_ chat: String, exchange: String, accepted: Bool) async throws
     func react(_ chat: String, _ reaction: React) async throws
+    func perform(_ chat: String, _ act: Act) async throws
     func speak(_ chat: String, member: String) async throws
     func wakes(_ chat: String) async throws -> WakeTimes
     func setWakes(_ chat: String, _ times: WakeTimes) async throws -> WakeTimes
@@ -85,6 +86,10 @@ public struct SpicyServer: SpicyAPI {
 
     public func answer(_ chat: String, exchange: String, accepted: Bool) async throws {
         let _: Ok = try await client.call("POST", path(chat, "/answer"), body: InvitationAnswer(exchange: exchange, accepted: accepted))
+    }
+
+    public func perform(_ chat: String, _ act: Act) async throws {
+        let _: Ok = try await client.call("POST", path(chat, "/act"), body: act)
     }
 
     public func react(_ chat: String, _ reaction: React) async throws {

@@ -12,7 +12,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 /**
  * What the application knows of a persona beside the core: who she is, where she belongs and how she looks on the grid. One for each
@@ -79,6 +81,11 @@ public class PersonaCard extends ExtendableEntity {
     @ExtendedAttribute
     @Transient
     private String medium;
+
+    /** What the user can do in her chats instead of writing. */
+    @ExtendedAttribute(inject = true, injectPrefix = "actions")
+    @Transient
+    private List<ChatAction> actions = new ArrayList<>();
 
     /** When Day 1 of her story was; null is when she was made. */
     @ExtendedAttribute
@@ -187,5 +194,16 @@ public class PersonaCard extends ExtendableEntity {
 
     public void setMedium(String medium) {
         this.medium = medium;
+    }
+
+    public List<ChatAction> getActions() {
+        if (actions == null) {
+            actions = new ArrayList<>();
+        }
+        return actions;
+    }
+
+    public void setActions(List<ChatAction> actions) {
+        this.actions = actions == null ? new ArrayList<>() : new ArrayList<>(actions);
     }
 }

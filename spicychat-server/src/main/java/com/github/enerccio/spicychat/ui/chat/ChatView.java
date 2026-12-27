@@ -2,6 +2,7 @@ package com.github.enerccio.spicychat.ui.chat;
 
 import com.flowingcode.vaadin.addons.fontawesome.FontAwesome.Solid;
 import com.github.enerccio.joi.domain.chat.ChatService;
+import com.github.enerccio.joi.domain.chat.turn.SaidPart;
 import com.github.enerccio.joi.domain.chat.turn.TurnControllerEvent.Registration;
 import com.github.enerccio.joi.domain.chat.turn.TurnInput;
 import com.github.enerccio.joi.domain.collections.ChatMessageType;
@@ -22,6 +23,7 @@ import com.github.enerccio.llm.commons.ui.dialogs.ConfirmDialog;
 import com.github.enerccio.llm.commons.ui.widgets.Notification;
 import com.github.enerccio.llm.commons.utils.UIUtils;
 import com.github.enerccio.spicychat.chat.PrivateTalk;
+import com.github.enerccio.spicychat.chat.Actions;
 import com.github.enerccio.spicychat.chat.Reactions;
 import com.github.enerccio.spicychat.chat.Wakes;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
@@ -285,7 +287,7 @@ public class ChatView extends TalkView {
             return row;
         }
         if (message.getType() == ChatMessageType.USER && (StringUtils.isNotBlank(message.getInput()) || !message.imageUuids().isEmpty() || !message.sentFilePaths().isEmpty())) {
-            row.add(mine(message.getInput(), message.imageUuids(), message.sentFilePaths(), reactions(Reactions.onUsers(message, name), _ -> {
+            row.add(said(message.shownParts(), reactions(Reactions.onUsers(message, name), _ -> {
             })));
         }
         Div bubble = new Div();
@@ -446,15 +448,20 @@ public class ChatView extends TalkView {
         }
     }
 
-    private Component mine(String text, List<String> images, List<String> files, Component reactions) {
-        return mine(chat.getProfile(), text, images.isEmpty() ? null : images(images), files.isEmpty() ? null : files(card.getJoi(), scope, files), reactions, null);
+    /** What the user said and did before she answered, each with its own bubble; the emojis stand at the last one. */
+    private Component[] said(List<SaidPart> parts, Component reactions) {
+        return parts.stream().map(part -> {
+            Component at = part == parts.getLast() ? reactions : null;
+            return part.action() ? action(part.text(), at, null) : mine(chat.getProfile(), part.text(), part.images().isEmpty() ? null : images(part.images()),
+                    part.files().isEmpty() ? null : files(card.getJoi(), scope, part.files()), at, null);
+        }).toArray(Component[]::new);
     }
 
     private void drawWaiting(Waiting w) {
         w.row = new Div();
         w.row.addClassName(SpicyCssStyles.TALK_ROW);
         if (!w.input.isEvent()) {
-            w.row.add(mine(w.input.text(), w.input.images(), w.input.files(), null));
+            w.row.add(said(w.input.shownParts(), null));
         }
         w.typing = new Typing();
         w.row.add(theirs(card.getPicture(), name, w.typing.bubble));
@@ -554,6 +561,18 @@ public class ChatView extends TalkView {
     }
 
     @Override
+    protected void act(String id, String argument) throws Exception {
+        Actions.Done done = actions.perform(chat, id, argument);
+        hush();
+        UI ui = UI.getCurrent();
+        privateTalk.act(chat, done, (_, why) -> {
+            if (why != null) {
+                onPage(ui, () -> Notification.warning(String.format(loc.getValue(J_L.MSG_CHAT_SEND_FAILED), why)));
+            }
+        });
+    }
+
+    @Override
     protected void stop() {
         ifVideo(VideoStage::hush);
         chatService.stop(card.getJoi(), conversation);
@@ -568,7 +587,7 @@ public class ChatView extends TalkView {
                 Notification.warning(loc.getValue(S_L.MSG_NOTHING_TO_UNDO));
                 return;
             }
-            putBack(gone.getFirst().getInput());
+            putBack(Actions.words(gone.getFirst()));
             load();
         } catch (IllegalStateException e) {
             Notification.warning(loc.getValue(S_L.MSG_STILL_ANSWERING));

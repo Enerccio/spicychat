@@ -327,6 +327,27 @@ paths:
           content:
             application/json:
               schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/act:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    post:
+      summary: "Does one of the actions of the chat instead of saying something. The answer comes as with say"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "schemas/Act.schema.json" }
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/Ok.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
   /api/v1/chats/{chat}/answer:
     parameters:
       - { name: chat, in: path, required: true, schema: { type: string } }

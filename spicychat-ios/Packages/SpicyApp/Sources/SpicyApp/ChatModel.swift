@@ -10,7 +10,8 @@ public final class ChatModel: Identifiable {
         public let id: String
         public let name: String
         public let picture: String?
-        public var said: TalkEntry?
+        /// What the user said and did that is answered.
+        public var said: [TalkEntry]
         /// What came of the reply so far; "Typing…" while there is none.
         public var text = ""
     }
@@ -112,7 +113,7 @@ public final class ChatModel: Identifiable {
                 let typing = try event.decode(Typing.self)
                 busy = true
                 turns.removeAll { $0.id == typing.turn }
-                turns.append(Turn(id: typing.turn, name: typing.name, picture: typing.picture, said: typing.said))
+                turns.append(Turn(id: typing.turn, name: typing.name, picture: typing.picture, said: [typing.said].compactMap(\.self) + (typing.more ?? [])))
             case "text":
                 let piece = try event.decode(TalkText.self)
                 if let index = turns.firstIndex(where: { $0.id == piece.turn }) { turns[index].text += piece.delta }
@@ -254,6 +255,16 @@ public final class ChatModel: Identifiable {
             }
             if let words = back.text, !words.isEmpty { self.text = self.text.isEmpty ? words : words + "\n" + self.text }
         }
+    }
+
+    /// What can be done instead of writing.
+    public var deeds: [ChatDeed] { chat?.actions ?? [] }
+
+    /// Does one of the actions, with what the user entered when it asks for something.
+    public func perform(_ deed: ChatDeed, _ argument: String? = nil) {
+        let entered = argument?.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !deed.argument || entered?.isEmpty == false else { return }
+        run { api, id in try await api.perform(id, Act(action: deed.id, argument: entered)) }
     }
 
     /// The emojis that are offered.

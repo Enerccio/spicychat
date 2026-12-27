@@ -11,6 +11,7 @@ What you write in a group is known to every persona in it and in the groups insi
 - **A property left empty is taken from the group above.** The dialog shows what that is, and which group it comes from.
 - **Lore adds up:** a persona knows the lore of her group and of all groups above it.
 - **Medium** is what the chats in the group are in the story ([Chat media](#chat-media)).
+- **Actions** are there for all personas and group chats in the group ([Actions](#actions)).
 - **Moving** asks where to, and whether the days of the story are counted as in the new place.
 - **Deleting** a group that is not empty asks whether its content moves one level up or is deleted with it.
 - **The wizard** writes a group with you: [The wizards](#the-wizards).
@@ -33,6 +34,7 @@ reworking her with the wizard, and changing the order.
 | Appearance | how she looks; her 3D model is used instead when she has one |
 | Example lines | a few lines as she would say them |
 | First message | what a new chat begins with; empty when you begin |
+| Actions | what you can do in her chats instead of writing ([Actions](#actions)) |
 
 Write `{{char}}` for her and `{{user}}` for yourself, and the names are put in. *Model and voice* has her name, model, voice and personality; the other tabs her 3D body, animations and prompts. Changes are saved as you make them.
 
@@ -70,6 +72,21 @@ A profile can have up to 30 photos. Add them in the profile, or click the sectio
 
 Personas you chat with as this profile can look at them on their own: they read your descriptions and open the photos they want to see. This needs a model marked as *Multimodal* in *Models*; with another one they don't know that
 there are photos.
+
+## Actions
+
+An [action](chat.md#actions) is something you can do in a chat instead of writing. *Add an action* in the dialog of a persona or a group:
+
+| Field | What it is for | Example |
+|---|---|---|
+| Name | what the menu in the chat says | Tip |
+| Asks for a value | whether you enter something when you do it | ticked |
+| What the chat shows | what you see of it; the name when it is empty | `You sent {{arg}} credits` |
+| What the model is told | what the persona gets, word for word | `System message: User {{user}} sent you {{arg}} credits` |
+
+`{{arg}}` is what you entered (`{{args}}` is the same), `{{user}}` your name and `{{char}}` hers. The (i) in the fields lists the others. A field with a mistake turns red and says what is wrong.
+
+A persona has her own actions and those of the groups she is in. When two have the same name, the nearer one counts.
 
 ## Chat media
 

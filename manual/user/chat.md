@@ -6,8 +6,9 @@ In a window as narrow as a phone, the overview or one chat has the whole page: t
 
 - **Enter** sends, **Shift+Enter** begins a new line. Files can be chosen with the paperclip, pasted or dropped, with or without words ([Files](#files)).
 - **Typing…** shows that she thinks or writes. Open it to read what she thinks.
+- **Write again while she answers** and she stops: what she was writing is dropped, and she answers all your messages together.
 - **Stop** ends her reply. What she had written so far stays.
-- **Undo the last exchange** (above the chat) takes back what you said last and her answer. Your words are in the field again when it is empty.
+- **Undo the last exchange** (above the chat) takes back what you said last and her answer. Your words are in the field again, before what you have written there since.
 - **Roll back to here** (under a message) takes back everything after that message, after asking.
 
 What is taken back is forgotten: the memories and summaries made of it go too, and the files you sent and she made in it. A file she only changed stays as it is. If you say it again, attach the files again.
@@ -16,6 +17,12 @@ The person button above the chat opens a panel with what you wrote about her, wh
 the chat with another one.
 
 With a 3D body she can be seen and heard in a [video chat](video-chat.md). She can also [write first](wake-ups.md). Several personas at once are a [group chat](group-chats.md). She knows here what was said there, and the other way round.
+
+## Actions
+
+An action is something you do instead of writing, such as sending a tip. The button with the lightning beside the message field has the ones of this chat. Some ask for a value first, such as how much. What you did stands in the middle of the chat in a colour of its own, and she answers it like a message.
+
+You set them up yourself, on a persona or on a group: [Actions](personas.md#actions).
 
 ## Reactions
 

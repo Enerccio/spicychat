@@ -29,7 +29,14 @@ public final class ApiRecords {
     }
 
     public record Chat(String id, String kind, String title, String picture, String persona, String joi, Profile profile, List<ChatMember> members,
-                       boolean images, boolean video, boolean busy, Boolean reactions) {
+                       boolean images, boolean video, boolean busy, Boolean reactions, List<ChatDeed> actions) {
+    }
+
+    public record ChatDeed(String id, String name, boolean argument, String persona) {
+    }
+
+    /** {@code POST chats/{id}/act}. */
+    public record Act(String action, String argument) {
     }
 
     public record ChatMember(String id, String persona, String name, String picture) {
@@ -100,7 +107,7 @@ public final class ApiRecords {
 
     // --- the events of the streams ---
 
-    public record Typing(String turn, String name, String picture, TalkEntry said) {
+    public record Typing(String turn, String name, String picture, TalkEntry said, List<TalkEntry> more) {
     }
 
     public record TalkText(String turn, String delta) {

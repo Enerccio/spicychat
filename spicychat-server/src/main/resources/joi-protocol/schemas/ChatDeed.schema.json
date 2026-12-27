@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/ChatDeed.schema.json",
+  "title": "ChatDeed",
+  "description": "Something the user can do in a chat instead of writing: an action set up at a persona or a group.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "What act takes."
+    },
+    "name": {
+      "type": "string",
+      "description": "Its name, for a menu."
+    },
+    "argument": {
+      "type": "boolean",
+      "description": "Whether the user is asked for something that goes into it."
+    },
+    "persona": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "In a group chat the name of the persona whose action it is; null for one of a group."
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "argument",
+    "persona"
+  ]
+}

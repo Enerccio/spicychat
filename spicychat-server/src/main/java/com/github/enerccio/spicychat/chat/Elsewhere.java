@@ -170,7 +170,7 @@ public class Elsewhere {
         for (ChatMessage message : chatMessageService.findLatestExchangesSince(joi, source.conversation(), summarizerService.coveredUpTo(joi, source.conversation()), MESSAGES).reversed()) {
             StringBuilder text = new StringBuilder("[").append(words.moment(message.getSentAt().toInstant())).append(']');
             if (message.getType() == ChatMessageType.USER && StringUtils.isNotBlank(message.getInput())) {
-                text.append(source.group() == null ? " " + profile.getName() + ": " : "\n").append(message.getInput().strip());
+                text.append(source.group() != null ? "\n" : message.shownParts().getFirst().action() ? " " : " " + profile.getName() + ": ").append(message.getInput().strip());
             }
             if (StringUtils.isNotBlank(message.getResponse())) {
                 text.append('\n').append(name).append(": ").append(message.getResponse().strip());

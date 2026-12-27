@@ -3,7 +3,8 @@
 Several personas talk with you and with each other. *New group chat* on the first page asks for a name, the personas, and who you are in it. The chat then stands as a card among the personas of the
 group you made it in, and a click opens it in a tab.
 
-- **You can write at any time**, also while they talk. Whoever speaks ends the line, then they react to yours.
+- **You can write at any time**, also while they talk. What is being written is dropped, then they react to all you said. [Actions](chat.md#actions) work here too: those of the
+  group the chat is in, and of the personas who are there.
 - **Speak to someone by name** ("Mira, what do you think?") and she answers first. Name several and they answer in turn.
 - **Let them talk** (above the chat) has them go on without you. **Stop** ends it; what was written stays.
 - **Undo** takes back what you said last and all that followed, and **Roll back to here** everything after a line. Nobody remembers it, and whoever left in it is back.

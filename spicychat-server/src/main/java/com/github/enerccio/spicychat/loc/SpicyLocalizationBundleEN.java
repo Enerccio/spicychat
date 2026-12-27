@@ -125,6 +125,12 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_LET_SOMEONE_IN, "Let someone in");
         setValue(S_L.LABEL_LET_SPEAK, "Let speak");
         setValue(S_L.LABEL_REACT, "React with an emoji");
+        setValue(S_L.LABEL_ACTION_TOLD, "What the model is told");
+        setValue(S_L.LABEL_ACTION_SHOWN, "What the chat shows");
+        setValue(S_L.LABEL_ACTION_ASKS, "Asks for a value, {{arg}}");
+        setValue(S_L.LABEL_ACTION_ARG, "What goes into it");
+        setValue(S_L.LABEL_ADD_ACTION, "Add an action");
+        setValue(S_L.LABEL_ACTIONS, "Actions");
         setValue(S_L.LABEL_REACT_OTHER, "Another emoji");
         setValue(S_L.LABEL_REACT_REMOVE, "Take the emoji back");
         setValue(S_L.LABEL_LET_THEM_TALK, "Let them talk");
@@ -199,6 +205,9 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.DESC_WAKE_PASSED, "How long ago the last message was, such as about 3 hours; empty when there is none.");
         setValue(S_L.DESC_WAKE_WAITING, "Set when the user has not answered the last message a persona wrote on their own.");
         setValue(S_L.DESC_REACTION_WHO, "The name of who reacted.");
+        setValue(S_L.DESC_ACTION_MEDIUM, "The name of the medium of the chat.");
+        setValue(S_L.DESC_ACTION_FOLDER, "The group the action or the persona is in.");
+        setValue(S_L.DESC_ACTION_ARG, "What the user entered. {{args}} is the same.");
         setValue(S_L.DESC_REACTION_SELF, "Set when the persona who reads it reacted.");
         setValue(S_L.DESC_REACTION_EMOJI, "The emoji.");
         setValue(S_L.DESC_REACTION_TO, "Whose message it was; empty for a message of the persona who reads it.");
@@ -223,6 +232,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.ERROR_AGE, "The age is 18 or more.");
         setValue(S_L.ERROR_GROUP_GONE, "The group is not there any more.");
         setValue(S_L.ERROR_NAME_MISSING, "Give a name.");
+        setValue(S_L.ERROR_ACTION_TOLD_MISSING, "Write what the model is told.");
         setValue(S_L.ERROR_NOBODY_CHOSEN, "Choose at least one persona");
         setValue(S_L.ERROR_TALKATIVENESS, "A number from 1 to 5.");
         setValue(S_L.ERROR_WAKES_EMPTY, "Fill in all fields.");
@@ -245,6 +255,9 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.HELP_PROFILE_PHOTOS, "Personas you chat with as this profile can look at them on their own, when their model is multimodal. They choose by your descriptions. Click here and press Ctrl+V to paste some.");
         setValue(S_L.HELP_PASTE_PICTURE, "Or paste one with Ctrl+V");
         setValue(S_L.HELP_MEDIUM, "What the chat is in the story: messages on the phone, a terminal, a talk in person.");
+        setValue(S_L.HELP_ACTION_TOLD, "Sent word for word, for example: System message: User {{user}} sent you {{arg}} credits.");
+        setValue(S_L.HELP_ACTION_SHOWN, "For example: You sent {{arg}} credits. Empty for the name.");
+        setValue(S_L.HELP_ACTIONS, "What you can do in a chat instead of writing, such as sending a tip. The button with the lightning beside the message field has them.");
         setValue(S_L.HELP_MEDIA, "What a chat can be in the story; the text goes into the persona's prompt. Duplicate a built-in one to change it.");
         setValue(S_L.HELP_DEFAULT_MEDIUM, "Used unless the persona, the group chat or a group around them has another.");
         setValue(S_L.HELP_PHOTO_DESCRIPTION, "What is on it, for example: me at the beach last summer");
@@ -290,6 +303,8 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.MSG_STAYS_SILENT, "%s says nothing");
         setValue(S_L.MSG_REACTS, "%s reacts with %s");
         setValue(S_L.MSG_NO_EMOJI, "This is no emoji.");
+        setValue(S_L.MSG_NO_ACTIONS, "There are no actions yet. Add some to the persona or to a group.");
+        setValue(S_L.MSG_ACTIONS_INHERITED, "Also there, from the groups above: %s");
         setValue(S_L.MSG_STILL_ANSWERING, "Wait for the reply, or stop it first.");
         setValue(S_L.MSG_BODY_LOADS, "Loading the body…");
         setValue(S_L.MSG_NO_BODY, "No body to show now.");

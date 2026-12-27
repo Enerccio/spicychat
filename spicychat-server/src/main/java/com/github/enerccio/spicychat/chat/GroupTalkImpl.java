@@ -97,6 +97,8 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
         /** Who speaks first, null when it is not said. */
         GroupMember first;
         boolean stopped;
+        /** The user said something while someone had the word. */
+        boolean interrupted;
         /** It began because time passed, not because the user said something; until they do. */
         boolean woken;
         CancellationToken token = new CancellationToken();
@@ -172,9 +174,17 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
         if (StringUtils.isBlank(text) && images.isEmpty() && files.isEmpty()) {
             throw new IllegalArgumentException("There is nothing to say");
         }
-        GroupLine line = groupChatService.say(chat, text, images, files);
+        return said(chat, groupChatService.say(chat, text, images, files));
+    }
+
+    @Override
+    public GroupLine act(GroupChat chat, Actions.Done done) throws Exception {
+        return said(chat, groupChatService.act(chat, done.told(), done.shown()));
+    }
+
+    private GroupLine said(GroupChat chat, GroupLine line) throws Exception {
         tell(chat, feed -> feed.line(line));
-        run(chat, null, false);
+        run(chat, null, false, true);
         wakes.roll(chat);
         return line;
     }
@@ -275,6 +285,11 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
     // --- the round ---
 
     private void run(GroupChat chat, GroupMember first, boolean woken) throws Exception {
+        run(chat, first, woken, false);
+    }
+
+    /** @param said whether the user said something: the reply that is on its way does not know of it, and is dropped */
+    private void run(GroupChat chat, GroupMember first, boolean woken, boolean said) throws Exception {
         User owner = userService.find(currentUser.getId());
         synchronized (rounds) {
             Round running = rounds.get(chat.getId());
@@ -286,6 +301,12 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
                 running.stopped = false;
                 running.woken = false;
                 running.first = first;
+                if (said) {
+                    // whoever chooses the next one stops too
+                    running.token.cancel();
+                    running.interrupted = true;
+                    interrupt(running);
+                }
                 if (running.token.isCancelled()) {
                     running.token = new CancellationToken();
                 }
@@ -304,6 +325,14 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
         }
     }
 
+    /** Drops what is being written in the round when the user said something meanwhile. Holds the lock of the rounds. */
+    private void interrupt(Round round) {
+        GroupMember speaking = round.speaking;
+        if (round.interrupted && speaking != null) {
+            chatService.withdraw(speaking.getConversation().getJoi(), speaking.getConversation());
+        }
+    }
+
     private void round(Round round) {
         int said = 0;
         GroupMember next = null;
@@ -316,6 +345,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
                 synchronized (rounds) {
                     if (round.anew) {
                         round.anew = false;
+                        round.interrupted = false;
                         said = 0;
                         next = round.first;
                         round.first = null;
@@ -341,7 +371,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
                 }
                 ChatMessage message;
                 try {
-                    message = turn(chat, member, woke);
+                    message = turn(round, chat, member, woke);
                 } finally {
                     synchronized (rounds) {
                         round.speaking = null;
@@ -394,7 +424,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
     }
 
     /** She has the word: she is told what she has not heard, and what she says becomes a line. Null when nothing was stored. */
-    private ChatMessage turn(GroupChat chat, GroupMember member, boolean woke) throws Exception {
+    private ChatMessage turn(Round round, GroupChat chat, GroupMember member, boolean woke) throws Exception {
         tell(chat, feed -> feed.speaks(member));
         Joi joi = joiService.find(member.getConversation().getJoi().getId());
         String scope = PrivateChatService.memoryScope(chat.getProfile());
@@ -406,7 +436,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
         try {
             files.addAll(files(joi, scope, unheard));
             TurnInput input = new TurnInput(groupPrompts.turn(joi, member, unheard, woke ? wakes.note(joi, chat) : null), null, false, false, null, images(joi, member, unheard)).in(member.getConversation()).withFiles(files);
-            chatService.chat(joi, input, new ChatService.Listener() {
+            var turn = chatService.chat(joi, input, new ChatService.Listener() {
                 @Override
                 public void onReasoning(String delta) {
                     tell(chat, feed -> feed.reasoning(member, delta));
@@ -421,9 +451,14 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
                 public void onReply(ChatMessage message) {
                     stored[0] = message;
                 }
-            }).get();
+            });
+            synchronized (rounds) {
+                // said while the turn was being asked for
+                interrupt(round);
+            }
+            turn.get();
         } catch (CancellationException e) {
-            // stopped by the user before she said anything
+            // stopped by the user before she said anything, or the user said more
             log.debug("A turn of a group chat was stopped");
         } catch (ExecutionException e) {
             if (!(e.getCause() instanceof CancellationException)) {

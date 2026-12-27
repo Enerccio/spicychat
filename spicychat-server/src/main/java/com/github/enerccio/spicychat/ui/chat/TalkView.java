@@ -2,6 +2,7 @@ package com.github.enerccio.spicychat.ui.chat;
 
 import com.flowingcode.vaadin.addons.fontawesome.FontAwesome.Solid;
 import com.github.enerccio.joi.domain.chat.ChatImages;
+import com.github.enerccio.joi.domain.chat.ChatService;
 import com.github.enerccio.joi.domain.chat.ToolUsage;
 import com.github.enerccio.joi.domain.model.impl.ChatMessage;
 import com.github.enerccio.joi.domain.model.impl.Conversation;
@@ -23,10 +24,13 @@ import com.github.enerccio.llm.commons.loc.L;
 import com.github.enerccio.llm.commons.loc.Localization;
 import com.github.enerccio.llm.commons.loc.LocalizationKey;
 import com.github.enerccio.llm.commons.ui.JavascriptLibrary;
+import com.github.enerccio.llm.commons.ui.widgets.DialogFocus;
+import com.github.enerccio.llm.commons.ui.widgets.DialogShortcuts;
 import com.github.enerccio.llm.commons.ui.widgets.LazyLoadIndicator;
 import com.github.enerccio.llm.commons.ui.widgets.Notification;
 import com.github.enerccio.llm.commons.ui.widgets.ScrollPanel;
 import com.github.enerccio.llm.commons.utils.UIUtils;
+import com.github.enerccio.spicychat.chat.Actions;
 import com.github.enerccio.spicychat.domain.model.UserProfile;
 import com.github.enerccio.spicychat.chat.ReactionTools;
 import com.github.enerccio.spicychat.chat.PhotoTools;
@@ -47,6 +51,7 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.UIDetachedException;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.details.Details;
+import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
@@ -99,6 +104,8 @@ abstract class TalkView extends VerticalLayout {
     private static final double SIDE_POSITION = 62;
 
     @Autowired
+    protected Actions actions;
+    @Autowired
     protected Localization loc;
     @Autowired
     protected ChatImageService chatImageService;
@@ -122,6 +129,8 @@ abstract class TalkView extends VerticalLayout {
     protected TextArea messageField;
     private Div pendingImages;
     private Upload attach;
+    /** Opens what can be done instead of writing. */
+    private Button actionButton;
     protected Button stopButton;
     protected Button undoButton;
     private Button backButton;
@@ -256,6 +265,9 @@ abstract class TalkView extends VerticalLayout {
 
     protected abstract void send();
 
+    /** Does one of the actions of the chat. */
+    protected abstract void act(String id, String argument) throws Exception;
+
     protected abstract void stop();
 
     protected abstract void undo();
@@ -312,7 +324,10 @@ abstract class TalkView extends VerticalLayout {
         send.setThemeName("primary");
         // Enter sends, Shift+Enter is a new line
         Shortcuts.addShortcutListener(messageField, this::send, Key.ENTER).listenOn(messageField);
-        Div compose = new Div(field, attach, stopButton, send);
+        actionButton = new Button(Solid.BOLT.create(), e -> chooseAction());
+        actionButton.setAriaLabel(loc.getValue(S_L.LABEL_ACTIONS));
+        actionButton.setTooltipText(loc.getValue(S_L.LABEL_ACTIONS));
+        Div compose = new Div(field, actionButton, attach, stopButton, send);
         compose.addClassName(JoiCssStyles.CHAT_COMPOSE);
         return compose;
     }
@@ -576,6 +591,92 @@ abstract class TalkView extends VerticalLayout {
         }
     }
 
+    /** Opens what the user can do. As it is set up now: an action may have been added since the chat was opened. */
+    private void chooseAction() {
+        List<Actions.Offered> offered;
+        try {
+            offered = actions.offered(wakesUp());
+        } catch (Exception e) {
+            UIUtils.internalServerError(loc, e);
+            return;
+        }
+        if (offered.isEmpty()) {
+            Notification.warning(loc.getValue(S_L.MSG_NO_ACTIONS));
+            return;
+        }
+        Popover choice = new Popover();
+        Div list = new Div();
+        list.addClassName(SpicyCssStyles.ACTION_CHOICE);
+        for (Actions.Offered one : offered) {
+            Button button = new Button(one.persona() == null ? one.name() : one.name() + " (" + one.persona() + ")", e -> {
+                choice.close();
+                if (one.argument()) {
+                    askArgument(one);
+                } else {
+                    perform(one, null);
+                }
+            });
+            button.setThemeName("tertiary");
+            list.add(button);
+        }
+        choice.add(list);
+        choice.setTarget(actionButton);
+        choice.setOpenOnClick(false);
+        choice.addOpenedChangeListener(c -> {
+            if (!c.isOpened()) {
+                choice.removeFromParent();
+            }
+        });
+        add(choice);
+        choice.open();
+    }
+
+    private void askArgument(Actions.Offered action) {
+        Dialog dialog = new Dialog(action.name());
+        TextField field = new TextField(loc.getValue(S_L.LABEL_ACTION_ARG));
+        field.setWidthFull();
+        field.setMaxLength(Actions.MAX_ARGUMENT);
+        field.setValueChangeMode(ValueChangeMode.EAGER);
+        Button go = new Button(action.name(), e -> {
+            if (StringUtils.isBlank(field.getValue())) {
+                field.setInvalid(true);
+            } else if (perform(action, field.getValue())) {
+                dialog.close();
+            }
+        });
+        go.setThemeName("primary");
+        dialog.add(field);
+        dialog.getFooter().add(new Button(loc.getValue(L.LABEL_CANCEL), e -> dialog.close()), go);
+        DialogFocus.onOpen(dialog, field);
+        DialogShortcuts.submitWith(go, field);
+        dialog.open();
+    }
+
+    private boolean perform(Actions.Offered action, String argument) {
+        try {
+            act(action.id(), argument);
+            return true;
+        } catch (IllegalArgumentException | ChatService.NoModelException e) {
+            Notification.warning(e.getMessage());
+        } catch (Exception e) {
+            UIUtils.internalServerError(loc, e);
+        }
+        return false;
+    }
+
+    /** What the user did, told in the middle. The parts may be null. */
+    protected static Component action(String text, Component reactions, Component foot) {
+        Div line = new Div(new Span(text));
+        line.addClassName(SpicyCssStyles.TALK_ACTION);
+        if (reactions != null) {
+            line.add(reactions);
+        }
+        if (foot != null) {
+            line.add(foot);
+        }
+        return line;
+    }
+
     /** The bubble of a persona, on the left with their picture. */
     protected static Component theirs(String picture, String name, Div bubble) {
         bubble.addClassName(SpicyCssStyles.TALK_BUBBLE);
@@ -752,8 +853,8 @@ abstract class TalkView extends VerticalLayout {
 
     /** Puts the words back into the field, unless the user has written others. */
     protected void putBack(String text) {
-        if (StringUtils.isBlank(messageField.getValue()) && StringUtils.isNotBlank(text)) {
-            messageField.setValue(text);
+        if (StringUtils.isNotBlank(text)) {
+            messageField.setValue(StringUtils.isBlank(messageField.getValue()) ? text : text + "\n" + messageField.getValue());
         }
     }
 

@@ -9,6 +9,7 @@ import com.github.enerccio.llm.commons.ui.widgets.DialogShortcuts;
 import com.github.enerccio.llm.commons.ui.widgets.Notification;
 import com.github.enerccio.llm.commons.ui.widgets.ResizableTextArea;
 import com.github.enerccio.llm.commons.utils.UIUtils;
+import com.github.enerccio.spicychat.domain.model.ChatAction;
 import com.github.enerccio.spicychat.domain.model.NamedText;
 import com.github.enerccio.spicychat.domain.model.PersonaGroup;
 import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
@@ -17,6 +18,7 @@ import com.github.enerccio.spicychat.domain.world.GroupField;
 import com.github.enerccio.spicychat.domain.world.World;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
+import com.github.enerccio.spicychat.ui.widgets.ActionsField;
 import com.github.enerccio.spicychat.ui.widgets.MediumSelect;
 import com.github.enerccio.spicychat.ui.widgets.PictureField;
 import com.vaadin.flow.component.Text;
@@ -57,6 +59,7 @@ public class GroupDialog extends Dialog {
     private final List<OwnRow> rows = new ArrayList<>();
     private Button saveButton;
     private MediumSelect medium;
+    private ActionsField actions;
 
     /** The name and the text of a property the user made up. */
     private record OwnRow(TextField name, TextArea text) {
@@ -114,7 +117,9 @@ public class GroupDialog extends Dialog {
         own.addClassName(SpicyCssStyles.OWN_PROPERTIES);
         group.getCustom().forEach(this::addOwn);
         Button addButton = new Button(loc.getValue(S_L.LABEL_ADD_PROPERTY), Solid.PLUS.create(), e -> addOwn(new NamedText()));
-        content.add(own, addButton);
+        actions = new ActionsField(group.getActions(), group.getParent(), () -> {
+        });
+        content.add(own, addButton, actions);
         add(content);
 
         Button cancelButton = new Button(loc.getValue(L.LABEL_CANCEL), e -> close());
@@ -151,6 +156,10 @@ public class GroupDialog extends Dialog {
             nameField.setInvalid(true);
             return;
         }
+        List<ChatAction> does = actions.allOrNull();
+        if (does == null) {
+            return;
+        }
         try {
             PersonaGroup stored = group.getId() == null ? personaGroupService.create(nameField.getValue(), group.getParent()) : personaGroupService.findForUser(group.getUuid());
             if (stored == null) {
@@ -162,6 +171,7 @@ public class GroupDialog extends Dialog {
             stored.setName(nameField.getValue());
             stored.setPicture(picture);
             stored.setMedium(medium.getKey());
+            stored.setActions(does);
             areas.forEach((field, area) -> field.set(stored, StringUtils.trimToNull(area.getValue())));
             stored.setCustom(rows.stream().filter(row -> StringUtils.isNoneBlank(row.name().getValue(), row.text().getValue()))
                     .map(row -> new NamedText(row.name().getValue().strip(), row.text().getValue().strip())).toList());
@@ -187,6 +197,10 @@ public class GroupDialog extends Dialog {
     /** What Save does, for tests. */
     public void saveForTest() {
         save();
+    }
+
+    public ActionsField getActions() {
+        return actions;
     }
 
     public MediumSelect getMedium() {

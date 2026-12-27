@@ -199,7 +199,8 @@ public class GroupChatView extends TalkView {
         row.addClassName(SpicyCssStyles.TALK_ROW);
         rows.put(line.getId(), row);
         switch (line.getKind()) {
-            case USER -> row.add(mine(chat.getProfile(), line.getText(), line.getImages().isEmpty() ? null : images(line.getImages()), line.getFiles().isEmpty() ? null : sent(line.getFiles()),
+            case USER -> row.add(line.getShown() != null ? action(line.getShown(), reactions(Reactions.on(line), _ -> {
+            }), foot(line)) : mine(chat.getProfile(), line.getText(), line.getImages().isEmpty() ? null : images(line.getImages()), line.getFiles().isEmpty() ? null : sent(line.getFiles()),
                     reactions(Reactions.on(line), _ -> {
                     }), foot(line)));
             case PERSONA -> row.add(persona(line));
@@ -499,6 +500,12 @@ public class GroupChatView extends TalkView {
     }
 
     @Override
+    protected void act(String id, String argument) throws Exception {
+        groupTalk.act(chat, actions.perform(chat, id, argument));
+        busyChanged();
+    }
+
+    @Override
     protected void stop() {
         act(() -> groupTalk.stop(chat));
     }
@@ -515,7 +522,7 @@ public class GroupChatView extends TalkView {
             if (gone.isEmpty()) {
                 Notification.warning(loc.getValue(S_L.MSG_NOTHING_TO_UNDO));
             } else {
-                putBack(gone.getFirst().getText());
+                putBack(gone.getFirst().getShown() == null ? gone.getFirst().getText() : null);
             }
         });
     }

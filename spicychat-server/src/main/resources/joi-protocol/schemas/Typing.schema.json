@@ -29,13 +29,24 @@
           "type": "null"
         }
       ],
-      "description": "What the user said for it, null when nothing."
+      "description": "What the user said or did for it, null when nothing."
+    },
+    "more": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "TalkEntry.schema.json"
+      },
+      "description": "What the user said or did after that, before anybody answered: all of it is answered together."
     }
   },
   "required": [
     "turn",
     "name",
     "picture",
-    "said"
+    "said",
+    "more"
   ]
 }

@@ -51,6 +51,11 @@ public class GroupLine extends ExtendableEntity {
     @Transient
     private String text;
 
+    /** What the chat shows in place of the text, for something the user did rather than wrote; the text is what the personas are told then. */
+    @ExtendedAttribute
+    @Transient
+    private String shown;
+
     /** The uuids of the images the user sent. */
     @ExtendedAttribute(inject = true, injectPrefix = "images")
     @Transient
@@ -136,6 +141,14 @@ public class GroupLine extends ExtendableEntity {
 
     public void setReactedTo(String reactedTo) {
         this.reactedTo = reactedTo;
+    }
+
+    public String getShown() {
+        return shown;
+    }
+
+    public void setShown(String shown) {
+        this.shown = shown;
     }
 
     public GroupChat getChat() {

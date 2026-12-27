@@ -1,0 +1,173 @@
+package com.github.enerccio.spicychat.chat;
+
+import com.github.enerccio.joi.domain.chat.turn.SaidPart;
+import com.github.enerccio.joi.domain.model.impl.ChatMessage;
+import com.github.enerccio.joi.domain.model.impl.Conversation;
+import com.github.enerccio.joi.domain.model.impl.Joi;
+import com.github.enerccio.joi.domain.service.JoiService;
+import com.github.enerccio.llm.commons.domain.service.TemplateService;
+import com.github.enerccio.spicychat.domain.model.ChatAction;
+import com.github.enerccio.spicychat.domain.model.GroupChat;
+import com.github.enerccio.spicychat.domain.model.GroupMember;
+import com.github.enerccio.spicychat.domain.model.PersonaCard;
+import com.github.enerccio.spicychat.domain.model.PersonaGroup;
+import com.github.enerccio.spicychat.domain.model.PrivateChat;
+import com.github.enerccio.spicychat.domain.model.WakesUp;
+import com.github.enerccio.spicychat.domain.service.ChatMediumService;
+import com.github.enerccio.spicychat.domain.service.GroupChatService;
+import com.github.enerccio.spicychat.domain.service.PersonaCardService;
+import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
+import com.github.enerccio.spicychat.domain.templates.ActionTemplateData;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+
+/**
+ * What the user can do in a chat instead of writing ({@link ChatAction}). A private chat has the actions of the persona and of the groups she is in, a group chat
+ * those of the groups it is in and of the personas who are there. Of two with the same name the nearer one counts.
+ */
+public class Actions {
+
+    public static final int MAX_ARGUMENT = 1000;
+
+    /** @param persona whose it is in a group chat, null for one of a group or in a private chat */
+    public record Offered(String id, String name, boolean argument, String persona) {
+    }
+
+    /** @param told what the personas are told @param shown what the chat shows of it */
+    public record Done(String told, String shown) {
+    }
+
+    /** An action with who it is done to. */
+    private record Place(ChatAction action, String persona, String names, PersonaGroup folder) {
+    }
+
+    @Autowired
+    private TemplateService templateService;
+    @Autowired
+    private JoiService joiService;
+    @Autowired
+    @Lazy
+    private PersonaCardService personaCardService;
+    @Autowired
+    @Lazy
+    private PersonaGroupService personaGroupService;
+    @Autowired
+    @Lazy
+    private GroupChatService groupChatService;
+    @Autowired
+    @Lazy
+    private ChatMediumService chatMediumService;
+
+    /** What the user can do in the chat now, the nearest first. */
+    public List<Offered> offered(WakesUp chat) throws Exception {
+        return places(chat).stream().map(place -> new Offered(place.action().getKey(), place.action().getName(), place.action().isArgument(), place.persona())).toList();
+    }
+
+    /** The actions a persona or a group in the group has without its own: those of the group and of the groups above it. */
+    public List<ChatAction> inherited(PersonaGroup group) throws Exception {
+        List<Place> places = new ArrayList<>();
+        ofGroups(places, new HashSet<>(), group, null);
+        return places.stream().map(Place::action).toList();
+    }
+
+    private List<Place> places(WakesUp chat) throws Exception {
+        List<Place> places = new ArrayList<>();
+        if (chat instanceof PrivateChat single) {
+            PersonaCard card = personaCardService.of(joiService.find(single.getConversation().getJoi().getId()));
+            String name = personaCardService.name(card);
+            Set<String> names = new HashSet<>();
+            add(places, names, card.getActions(), null, name, card.getGroup());
+            ofGroups(places, names, card.getGroup(), name);
+            return places;
+        }
+        GroupChat group = (GroupChat) chat;
+        List<PersonaCard> there = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        for (GroupMember member : groupChatService.present(group)) {
+            PersonaCard card = personaCardService.of(joiService.find(member.getConversation().getJoi().getId()));
+            there.add(card);
+            names.add(personaCardService.name(card));
+        }
+        ofGroups(places, new HashSet<>(), group.getGroup(), String.join(", ", names));
+        for (int i = 0; i < there.size(); i++) {
+            // two personas may have actions of the same name: each is done to its own
+            add(places, new HashSet<>(), there.get(i).getActions(), names.get(i), names.get(i), there.get(i).getGroup());
+        }
+        return places;
+    }
+
+    private void ofGroups(List<Place> places, Set<String> names, PersonaGroup group, String persona) throws Exception {
+        for (PersonaGroup at : personaGroupService.chain(group)) {
+            add(places, names, at.getActions(), null, persona, at);
+        }
+    }
+
+    private static void add(List<Place> places, Set<String> names, List<ChatAction> actions, String persona, String to, PersonaGroup folder) {
+        for (ChatAction action : actions) {
+            if (names.add(action.getName().toLowerCase(Locale.ROOT))) {
+                places.add(new Place(action, persona, to, folder));
+            }
+        }
+    }
+
+    /**
+     * The words of an action the chat offers.
+     *
+     * @throws IllegalArgumentException when the chat has no such action, or its argument is missing or too long
+     */
+    public Done perform(WakesUp chat, String id, String argument) throws Exception {
+        Place place = places(chat).stream().filter(one -> one.action().getKey().equals(id)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("This chat has no such action any more"));
+        ChatAction action = place.action();
+        String arg = action.isArgument() ? StringUtils.trimToEmpty(argument) : "";
+        if (action.isArgument() && arg.isEmpty()) {
+            throw new IllegalArgumentException("The action \"" + action.getName() + "\" needs something to be entered");
+        }
+        if (arg.length() > MAX_ARGUMENT) {
+            throw new IllegalArgumentException("What is entered is longer than " + MAX_ARGUMENT + " characters");
+        }
+        Conversation conversation = chat instanceof PrivateChat single ? single.getConversation() : groupChatService.members((GroupChat) chat).getFirst().getConversation();
+        ActionTemplateData data = new ActionTemplateData();
+        data.names(place.names(), chat instanceof PrivateChat single ? single.getProfile().getName() : ((GroupChat) chat).getProfile().getName());
+        data.setArg(arg);
+        data.setFolder(place.folder() == null ? "" : place.folder().getName());
+        ChatMediumService.Medium medium = chatMediumService.of(conversation);
+        data.setMedium(medium == null ? "" : medium.name());
+        // one after the other with the same data: the second sees what the first set ({{setvar}})
+        String shown = StringUtils.isBlank(action.getShown()) ? action.getName() : render(action, action.getShown(), data);
+        String told = render(action, action.getTold(), data);
+        if (told.isEmpty()) {
+            throw new IllegalArgumentException("The action \"" + action.getName() + "\" tells nothing");
+        }
+        return new Done(told, shown.isEmpty() ? action.getName() : shown);
+    }
+
+    private String render(ChatAction action, String template, ActionTemplateData data) throws Exception {
+        try {
+            return StringUtils.strip(templateService.processTemplate(template, "action " + action.getName(), data));
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("The template of the action \"" + action.getName() + "\" is not valid: " + e.getMessage(), e);
+        }
+    }
+
+    /** What the user wrote in a message, without what they did; empty for nothing. */
+    public static String words(ChatMessage message) {
+        return message.shownParts().stream().filter(part -> !part.action()).map(SaidPart::text).filter(StringUtils::isNotBlank).collect(Collectors.joining("\n"));
+    }
+
+    /** What is wrong with a template, null for nothing: it does not compile, or it uses a name there is not. */
+    public String wrong(String template) throws Exception {
+        if (StringUtils.isBlank(template)) {
+            return null;
+        }
+        TemplateService.ValidationResult result = templateService.isValidTemplate(template, "action", ActionTemplateData.class);
+        return !result.isValid() ? result.errorMessage() : result.hasWarnings() ? "{{" + String.join("}}, {{", result.unknownNames()) + "}}?" : null;
+    }
+}

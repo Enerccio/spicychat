@@ -170,7 +170,7 @@ the names, one line about each, and the last lines, answered with a name or nobo
 Compared on 2026-12-26 with Gemma 4 31B (4.12) in the same scenes: both read naturally, since most lines address someone, which step 1 settles. The model needs 1.4 to 4.4 s more for each line it is asked about. So
 **the rules are the default**.
 
-The user can press *Let them talk*, pick who speaks, stop the round, or write at any time: whoever speaks ends her line, and a new round begins.
+The user can press *Let them talk*, pick who speaks, stop the round, or write at any time: the line that is being written is dropped, and a new round begins with all the user said (4.10).
 
 **Acting like people.** Functions offered in every group turn: `stay_silent`, `leave_chat(reason)`, `invite(name)` (asks the user). A persona may leave when the
 conversation gives her a reason. The user can send her out and let her in. Joining and leaving are notes in the transcript, and every member is told. She sees nothing said
@@ -241,6 +241,8 @@ A button of a private chat with a persona that has a 3D body: the core's viewer 
 - **iOS:** SwiftUI: the same groups and cards, without tabs side by side. A chat looks as in an ordinary chat app: the icon, then the bubble. Streaming, images and files, video chat, push. Personas are
   edited on the web at first.
 - **While she thinks:** both show *Typing...* while the model reasons or its first words are awaited. The reasoning itself can be opened on the web only; the API does not send it to the phone.
+- **Writing while she answers** (an idea of the user): a new message stops the reply that is on its way. Nothing of it is kept, also no memory or file made in it, and she is asked anew with both messages as one.
+  A reply that is stored already stays, and the new message is a turn of its own.
 - **Stop, undo, roll back,** on both. *Stop* ends the reply that is being written and keeps what was shown. *Undo* takes back the last exchange. *Roll back to here* takes back everything after a message;
   it says how many messages go, and they are deleted softly. The memories, summaries and stage events made from what is taken back go with it, so she does not remember it.
 - **API:** the core's calls plus groups, personas, profiles, conversations, group chats, wake-ups, device tokens, and one server-sent event stream per user for new lines,
@@ -316,6 +318,16 @@ A photo of 768x1024 takes 4 to 5 seconds on an Apple M4, starting the browser in
 - Open: a background that fits the scene, and the time of day in the light.
 
 A clip of 4 seconds means 60 frames or more, joined by the ffmpeg that is in the image already: possible in the background, but not while the user waits.
+
+### 4.15 Actions
+
+An idea of the user: something to do in a chat instead of writing, such as *Tip*. Built.
+
+- **An action** has a name, a template for what the chat shows ("You sent {{arg}} credits"), one for what the model is told word for word ("System message: User {{user}} sent you {{arg}} credits"), and says whether it asks for a value.
+- **Templates** know `{{arg}}` (also `{{args}}`), `{{user}}`, `{{char}}`, `{{folder}}`, `{{medium}}` and the macros of the platform. What the user enters is put in as text, never read as a template.
+- **Where:** any number on a persona and on a group. A private chat has the persona's and those of the groups she is in; a group chat those of its groups and of the personas who are there. Of two with one name the nearer counts.
+- **In the chat** an action stands in the middle in a colour of its own, on the web and the phone. Undo puts nothing back into the field for it.
+- Kept as extended attributes of the card and the group, so there is no migration.
 
 ## 5. Phases
 

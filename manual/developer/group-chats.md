@@ -16,6 +16,8 @@
 `ChatService.chat` whose input is the unheard lines, rendered by the templates `GROUP_TURN` and `GROUP_NOTE`. After the core stored the reply it becomes a `GroupLine`, then what she did with the functions is done.
 Pages follow it with `GroupTalk.watch`.
 
+- When the user says something, the turn that runs is taken back with `ChatService.withdraw` and the round begins anew: nothing of it was stored, so the next one hears all the lines.
+- What the user did (`GroupLine.shown`, [Actions](personas.md#actions)) is told as its text has it, without a name before it.
 - `SpeakerRules` and `Names` are the rules, without Spring. `GroupDirector.setRandom` makes the draw predictable in a test.
 - `GroupTools` has the functions. They only check the call: leaving and inviting happen after the line is stored, so that they stand after it and go with it. Their descriptions name nobody, for the prompt cache.
 - A `BEFORE_STORE` listener in `GroupTalkImpl` cuts a reply where the model begins to write for another one, and drops a time the model copied.
