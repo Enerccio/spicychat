@@ -270,7 +270,7 @@ You are prickly on the surface and caring underneath. You act annoyed, deny that
     /** What a persona is told of an emoji somebody tagged a message with. */
     public String reactionNote() {
         return """
-({{#self}}You{{/self}}{{^self}}{{who}}{{/self}} reacted with {{emoji}} to {{#to}}the message of {{.}}{{/to}}{{^to}}your message{{/to}}{{#words}}: "{{.}}"{{/words}})""";
+({{#self}}You{{/self}}{{^self}}{{who}}{{/self}} tagged {{#to}}the message of {{.}}{{/to}}{{^to}}your message{{/to}}{{#words}} "{{.}}"{{/words}} with the emoji {{emoji}}{{^self}}{{^to}}. That is a tag at your message, nothing {{who}} wrote: let it colour your mood, but answer what was said{{/to}}{{/self}}.)""";
     }
 
     /** Asks the model who speaks next. */
@@ -408,7 +408,7 @@ Write the field {{field}} anew, so that it fits the others, and no other field.{
     public List<ChatMedium> chatMedia() {
         return List.of(
                 new ChatMedium("phone", "Phone", """
-You write to each other with a messaging app on your phones, each from wherever you are. You are not in the same place: you can't touch each other or hand anything over, and you know only what is written, sent or told. Messages are short, as people type them.""", List.of(ChatFeature.REACTIONS)),
+You write to each other with a messaging app on your phones, each from wherever you are. You are not in the same place: you can't touch each other or hand anything over, and you know only what is written, sent or told. Messages are short, as people type them.""", List.of(ChatFeature.REACTIONS, ChatFeature.PHOTOS)),
                 new ChatMedium("in-person", "In person", """
 You are together in the same place and speak aloud. You see and hear each other, you can touch, point and hand things over, and what one of you does happens in front of the others.""", List.of()),
                 new ChatMedium("terminal", "Terminal", """

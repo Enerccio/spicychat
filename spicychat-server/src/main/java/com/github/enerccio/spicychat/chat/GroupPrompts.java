@@ -87,7 +87,9 @@ public class GroupPrompts {
                     StringBuilder text = new StringBuilder(line.getName()).append(": ").append(StringUtils.defaultString(line.getText()));
                     // the files are named by the core, with where they are in her workspace
                     text.append(" [sent an image]".repeat(line.getImages().size()));
-                    if (line.getMessage() != null && !line.getMessage().madeFilePaths().isEmpty()) {
+                    List<String> photos = PhotoTools.descriptions(line.getMessage());
+                    photos.forEach(photo -> text.append(" [sent a photo of herself").append(photo.isEmpty() ? "" : ": " + photo).append(']'));
+                    if (line.getMessage() != null && line.getMessage().madeFilePaths().size() > photos.size()) {
                         text.append(" [gave ").append(line.getChat().getProfile().getName()).append(" a file]");
                     }
                     texts.add(text.toString().strip());

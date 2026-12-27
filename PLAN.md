@@ -291,7 +291,7 @@ The persona wizard is told the medium too, so the first message and the example 
 
 ### 4.14 What a medium can do
 
-An idea of the user. A medium also says which **features** its chats have, so a phone can do what a letter can't. The mapping and the reactions are built; the rest is still an idea.
+An idea of the user. A medium also says which **features** its chats have, so a phone can do what a letter can't. The mapping, the reactions and the photos are built; the rest is still an idea.
 
 - **The mapping:** the features are a fixed list in the code, each with its functions for the persona and its part of the page. A medium holds the keys of those it has; the built-in ones come with a sensible set,
   and the user ticks them for their own media. Kept with the medium as an extended attribute, so there is no migration and no table: only code can add a feature.
@@ -300,22 +300,22 @@ An idea of the user. A medium also says which **features** its chats have, so a 
 | Feature | What it does | Built-in media |
 |---|---|---|
 | Reactions (built) | she tags a message with an emoji, instead of or beside an answer; the user can tag hers, and she is told with the next message. In a group chat the personas tag each other's too, and all are told | phone |
-| Pictures of herself | she sends a photo of her 3D body: pose, expression, framing, in the outfit she wears | phone |
+| Photos (built) | she sends a photo of her 3D body: pose, expression, framing, in the outfit she wears | phone |
 | Voice messages | she sends an answer as sound, with the voice she has | phone, radio |
 | Short clips | as a picture, but a few seconds of an animation | phone, later |
 
 A tag of the user alone starts no turn: she answers when the user writes, or a wake-up tells her.
 
-**Pictures on the server.** A wake-up has no page open, so the browser of the user can't draw them. Tried on 2026-12-27: the core's `renderer/` page in a headless Chromium that draws on the processor alone
-(SwiftShader) showed a 50 MB test body with an expression in the middle of an animation, looking as in the video chat. On an Apple M4 the body was loaded after 0.4 s, a picture of 720x960 took 0.6 s, the browser
-used about 540 MB of memory while it ran, and animations were drawn at 8 frames a second. So:
+**Photos.** A wake-up has no page open, so the browser of the user can't draw them: the server does, for every photo, with a headless Chromium on the processor alone (SwiftShader) and the viewer of the core.
+A photo of 768x1024 takes 4 to 5 seconds on an Apple M4, starting the browser included, and some 500 MB of memory while it runs; on the user's server it has to be measured.
 
-- a picture is made by a browser started for it and closed after it, one at a time, as a job of the core; on the user's server it has to be measured;
-- the image grows by about 200 MB; Chromium exists for both architectures, unlike Blender, which would also draw the materials differently;
-- a clip of 4 seconds means 60 frames or more, joined by the ffmpeg that is in the image already: possible in the background, but not while the user waits;
-- the page needs a call that sets pose, framing, light and background and gives the picture back; this belongs in the core.
+- `BodyCamera` of the core runs one browser at a time, started for the photo and ended after it. Without the browser or the page it has no camera, and no function is offered.
+- She chooses how much of her is on it, from where, a pose (one of her animations), an expression, and says what is on it. She wears what she wears.
+- The photo is a file of hers in `/photos`: it stands under her message and goes with it. A model that sees images is shown it; in a group chat the others are told what she said is on it.
+- The image has the browser (about 250 MB, for x86-64 and ARM); `WITH_CAMERA=false` leaves it out.
+- Open: a background that fits the scene, and the time of day in the light.
 
-Without a 3D body the function answers that she has no camera. A model that sees images is shown the picture she sent, so she knows what is on it.
+A clip of 4 seconds means 60 frames or more, joined by the ffmpeg that is in the image already: possible in the background, but not while the user waits.
 
 ## 5. Phases
 
@@ -346,6 +346,7 @@ With the real model (the server's GPU must be free):
 By hand:
 
 - **The published image:** installing it on the server by `manual/user/server.md`, behind the reverse proxy, and converting a 3D model in it (x86-64). Only an ARM image was built and tried by hand.
+- **Photos on the server:** does the browser of the image draw there, how long does a photo take, and is the memory enough? Only tried on a Mac, with its Chrome.
 - **Updating from the administration** (`tools/update-watcher`, taken from Joi) on the server.
 - **Video chat in a real browser,** with sound: does the mouth fit what is heard, also with Bluetooth headphones, and does it run smoothly in Chrome, Safari and Firefox? Only tried in the browser of the app, with a fake speech server.
 - **A real browser notification,** in Chrome, Safari and Firefox: register the browser, look at another window, click it. Only tried with a stand-in for the browser's `Notification`.

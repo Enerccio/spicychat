@@ -83,4 +83,7 @@ The nearest choice counts:
 
 The field shows what counts while you choose nothing, and where it comes from. In *User Settings → Chat media* you read the texts and write your own. Duplicate a built-in one to change it.
 
-**What can be done in it** is ticked under each text of yours. *Emoji reactions*: the personas tag messages with an emoji, and you theirs ([Reactions](chat.md#reactions)). Of the built-in media only the phone has them.
+**What can be done in it** is ticked under each text of yours:
+
+- *Emoji reactions*: the personas tag messages with an emoji, and you theirs ([Reactions](chat.md#reactions)). Of the built-in media only the phone has them.
+- *Photos*: a persona with a 3D body sends pictures of herself ([Photos](chat.md#photos)). Of the built-in media only the phone has them.

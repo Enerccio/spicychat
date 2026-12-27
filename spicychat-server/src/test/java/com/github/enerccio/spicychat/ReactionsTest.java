@@ -113,12 +113,24 @@ class ReactionsTest extends PlatformTestBase {
     }
 
     @Test
+    void aLongMessageIsNotCutThroughAnEmoji() throws Exception {
+        String words = "x".repeat(79);
+        for (String emoji : List.of("😂", "👨\u200D👩\u200D👧", "👍🏽", "🇨🇿")) {
+            ChatMessage said = say("Hi", MockLLMResponse.text(words + emoji + " and more"));
+            reactions.react(chat, said, "👍");
+            say("And?", MockLLMResponse.text("Yes."));
+            assertThat(prompt()).contains("\"" + words + "…\"");
+            assertThat(prompt().codePoints().noneMatch(point -> point >= 0xD800 && point <= 0xDFFF || point == 0xFFFD)).as(emoji).isTrue();
+        }
+    }
+
+    @Test
     void sheIsToldOnceWhatTheUserDid() throws Exception {
-        ChatMessage first = say("Hi", MockLLMResponse.text("The storm is over."));
+        ChatMessage first = say("Hi", MockLLMResponse.text("The storm's over."));
         reactions.react(chat, first, "🔥");
         reactions.react(chat, first, "👍");
         assertThat(Reactions.onHers(last(), chat.getProfile())).extracting(Reactions.Reaction::emoji).containsExactly("👍");
-        String note = "(Alex reacted with 👍 to your message: \"The storm is over.\")";
+        String note = "(Alex tagged your message \"The storm's over.\" with the emoji 👍. That is a tag at your message, nothing Alex wrote";
         ChatMessage second = say("And now?", MockLLMResponse.text("Breakfast."));
         assertThat(prompt()).contains("And now?", note).doesNotContain("🔥");
         assertThat(second.getInput()).as("what the user sees they said").isEqualTo("And now?");
@@ -186,9 +198,9 @@ class ReactionsTest extends PlatformTestBase {
         assertThat(Reactions.on(groupChats.findLine(group, lines.get(1).getUuid()))).extracting(Reactions.Reaction::emoji).containsExactly("😂", "👍");
         assertThatThrownBy(() -> reactions.react(lines.getFirst(), "👍")).isInstanceOf(IllegalArgumentException.class);
         round(group, "Mira, another?", MockLLMResponse.text("No.").andToolCall("react", "{\"emoji\":\"😢\",\"to\":\"Alex\"}"));
-        assertThat(prompt()).contains("(Bram reacted with 😂 to your message: \"Two fish in a tank.\")", "(Alex reacted with 👍 to your message: \"Two fish in a tank.\")");
+        assertThat(prompt()).contains("(Bram tagged your message \"Two fish in a tank.\" with the emoji 😂.", "(Alex tagged your message \"Two fish in a tank.\" with the emoji 👍.");
         round(group, "Bram, and you?", MockLLMResponse.text("Hm."));
-        assertThat(prompt()).contains("(Mira reacted with 😢 to the message of Alex: \"Mira, another?\")");
+        assertThat(prompt()).contains("(Mira tagged the message of Alex \"Mira, another?\" with the emoji 😢.)");
 
         // it goes with the line it was done in
         talk.rollBackTo(groupChats.findLine(group, lines.get(2).getUuid()));

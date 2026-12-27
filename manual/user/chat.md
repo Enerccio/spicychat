@@ -2,6 +2,8 @@
 
 A click on a persona opens her chat in a tab beside the overview. Drag tabs to put chats side by side. The open chats are there again when you come back.
 
+In a window as narrow as a phone, the overview or one chat has the whole page: the arrow in front of her name goes back. The button at the top, with the name of the page, opens the menu.
+
 - **Enter** sends, **Shift+Enter** begins a new line. Files can be chosen with the paperclip, pasted or dropped, with or without words ([Files](#files)).
 - **Typing…** shows that she thinks or writes. Open it to read what she thinks.
 - **Stop** ends her reply. What she had written so far stays.
@@ -23,6 +25,15 @@ In a chat on the phone, messages can be tagged with an emoji. Another [medium](p
 - **She:** she tags your message beside her words, or instead of them. Then the chat says "Mira reacts with 😂" and there is no message.
 
 She does not answer an emoji by itself. She is told of it with your next message, or when she writes on her own. In a [group chat](group-chats.md) the personas tag each other's messages too, and everyone there is told.
+
+## Photos
+
+In a chat on the phone, a persona with a 3D body can send photos of herself: ask for one, or she sends one because she wants to. She is on it in what she wears now, and chooses the pose, her expression, and how much of her is seen.
+Another [medium](personas.md#chat-media) has it when it is ticked there. A click on a photo opens it alone.
+
+Her poses are the animations of her body, so give her some, with names that say what they show. A photo takes some seconds. It is also among her files, in the folder `/photos`, and goes when the message is taken back.
+
+Without a 3D body, or on a server without the browser that draws photos ([Installing](server.md)), she can't send any.
 
 ## Files
 

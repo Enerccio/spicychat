@@ -9,6 +9,7 @@ import com.github.enerccio.llm.commons.domain.service.ResourceService;
 import com.github.enerccio.spicychat.api.ApiRecords.TalkEntry;
 import com.github.enerccio.spicychat.api.ApiRecords.TalkFile;
 import com.github.enerccio.spicychat.api.ApiRecords.TalkReaction;
+import com.github.enerccio.spicychat.chat.PhotoTools;
 import com.github.enerccio.spicychat.chat.Reactions;
 import com.github.enerccio.spicychat.chat.Wakes;
 import com.github.enerccio.spicychat.domain.model.GroupLine;
@@ -101,7 +102,7 @@ public class Entries {
                 for (String uuid : line.getFiles()) {
                     Resource resource = resourceService.findForUser(uuid);
                     if (resource != null) {
-                        files.add(new TalkFile(Base64.getUrlEncoder().withoutPadding().encodeToString(uuid.getBytes(StandardCharsets.UTF_8)), resource.getOriginalName()));
+                        files.add(new TalkFile(Base64.getUrlEncoder().withoutPadding().encodeToString(uuid.getBytes(StandardCharsets.UTF_8)), resource.getOriginalName(), false));
                     }
                 }
             }
@@ -109,7 +110,7 @@ public class Entries {
                 picture = line.getMember() == null ? null : card(line.getMember()).getPicture();
                 if (line.getMessage() != null) {
                     // each member has files of their own: the id says whose
-                    line.getMessage().madeFilePaths().forEach(path -> files.add(new TalkFile(encoded(line.getMember().getUuid() + path), name(path))));
+                    line.getMessage().madeFilePaths().forEach(path -> files.add(new TalkFile(encoded(line.getMember().getUuid() + path), name(path), PhotoTools.isPicture(path))));
                 }
             }
             default -> {
@@ -128,7 +129,7 @@ public class Entries {
     }
 
     private static List<TalkFile> workspace(List<String> paths) {
-        return paths.stream().map(path -> new TalkFile(encoded(path), name(path))).toList();
+        return paths.stream().map(path -> new TalkFile(encoded(path), name(path), PhotoTools.isPicture(path))).toList();
     }
 
     private static String name(String path) {

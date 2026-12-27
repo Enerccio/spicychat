@@ -105,7 +105,9 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_MEDIUM_DEFAULT, "%s (default)");
         setValue(S_L.LABEL_MEDIUM_INHERITED, "%s (from %s)");
         setValue(S_L.LABEL_MEDIUM_FEATURES, "What can be done in it");
+        setValue(S_L.LABEL_BACK_TO_PERSONAS, "Back to the personas");
         setValue(S_L.LABEL_FEATURE_REACTIONS, "Emoji reactions: personas tag messages with an emoji, and you theirs");
+        setValue(S_L.LABEL_FEATURE_PHOTOS, "Photos: a persona with a 3D body sends pictures of herself");
         setValue(S_L.LABEL_PRONOUNS, "Pronouns");
         setValue(S_L.LABEL_PROPERTY_TEXT, "Text");
         setValue(S_L.LABEL_REWORK_PERSONA, "Rework with the wizard");

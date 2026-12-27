@@ -434,10 +434,13 @@ public struct TalkFile: Codable, Hashable, Sendable {
     public var id: String
     /// Its name.
     public var name: String
+    /// Whether it is a picture to show in the message, such as a photo a persona sent of herself.
+    public var image: Bool?
 
-    public init(id: String, name: String) {
+    public init(id: String, name: String, image: Bool? = nil) {
         self.id = id
         self.name = name
+        self.image = image
     }
 }
 

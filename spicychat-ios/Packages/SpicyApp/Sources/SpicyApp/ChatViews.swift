@@ -173,7 +173,15 @@ struct EntryView: View {
                 }
                 if !entry.text.isEmpty { Text(Words.styled(entry.text)) }
                 ForEach(entry.files, id: \.id) { file in
-                    Button { openFile(file) } label: { Label(file.name, systemImage: "doc").lineLimit(1) }
+                    if file.image == true {
+                        let picture = SpicyServer.pictureID(model.id, file)
+                        Button { openImage(picture) } label: {
+                            PictureView(id: picture, symbol: "photo", sent: true).frame(width: 210, height: 280).clipShape(.rect(cornerRadius: 10))
+                        }
+                        .accessibilityLabel("Photo")
+                    } else {
+                        Button { openFile(file) } label: { Label(file.name, systemImage: "doc").lineLimit(1) }
+                    }
                 }
                 if let reactions = entry.reactions, !reactions.isEmpty {
                     HStack(spacing: 4) {

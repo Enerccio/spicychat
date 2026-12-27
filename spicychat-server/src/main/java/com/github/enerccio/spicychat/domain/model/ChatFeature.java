@@ -9,7 +9,9 @@ import java.util.List;
 public enum ChatFeature {
 
     /** She tags a message with an emoji, and the user hers. */
-    REACTIONS("reactions", S_L.LABEL_FEATURE_REACTIONS);
+    REACTIONS("reactions", S_L.LABEL_FEATURE_REACTIONS),
+    /** She sends photos of herself, drawn from her 3D body. */
+    PHOTOS("photos", S_L.LABEL_FEATURE_PHOTOS);
 
     private final String key;
     private final S_L label;

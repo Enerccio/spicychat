@@ -5,7 +5,7 @@ SpicyChat runs in a Docker container and keeps everything in one folder of the h
 You need:
 
 - Docker with Docker Compose, on Linux, a Mac or Windows. An x86-64 computer, if 3D models are to be converted ([below](#converting-3d-models)).
-- About 1 GB of memory, and 4 GB more while a 3D model is converted.
+- About 1 GB of memory, and 4 GB more while a 3D model is converted. A photo a persona sends of herself takes about 500 MB for some seconds.
 - A language model: a server that speaks the OpenAI API (llama.cpp, Ollama, LM Studio...), or an account with a provider.
 - For phones outside your home network, and for notifications in the browser: a domain and a reverse proxy with HTTPS.
 
@@ -96,6 +96,11 @@ Then set `SPICYCHAT_API_PUBLIC_URL=https://chat.example.com`.
 
 A `.vrm` model works as it is. Other models and animation clips are converted with Blender, which is in the image for x86-64. Blender is not made for Linux on ARM, so on a Mac with Apple silicon or a Raspberry Pi the
 image has none and a conversion says so. A finished `.joim` file, converted on another server, can be uploaded everywhere.
+
+## Photos of the personas
+
+A persona with a 3D body can [send photos of herself](chat.md#photos). The server draws them with a browser that is in the image, for x86-64 and ARM; it runs only while a photo is taken and opens nothing on the internet. There is nothing to
+set up. When she says that her camera does not work, the log of the server has the reason.
 
 ## Backup
 

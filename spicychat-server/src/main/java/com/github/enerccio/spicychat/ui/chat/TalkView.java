@@ -29,6 +29,7 @@ import com.github.enerccio.llm.commons.ui.widgets.ScrollPanel;
 import com.github.enerccio.llm.commons.utils.UIUtils;
 import com.github.enerccio.spicychat.domain.model.UserProfile;
 import com.github.enerccio.spicychat.chat.ReactionTools;
+import com.github.enerccio.spicychat.chat.PhotoTools;
 import com.github.enerccio.spicychat.chat.Reactions;
 import com.github.enerccio.spicychat.chat.Wakes;
 import com.github.enerccio.spicychat.domain.model.ChatFeature;
@@ -61,6 +62,7 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.server.StreamResource;
 import com.vaadin.flow.server.streams.DownloadResponse;
 import com.vaadin.flow.server.streams.InputStreamDownloadCallback;
+import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.server.streams.InputStreamDownloadHandler;
 import com.vaadin.flow.server.streams.UploadHandler;
 import java.io.File;
@@ -122,6 +124,8 @@ abstract class TalkView extends VerticalLayout {
     private Upload attach;
     protected Button stopButton;
     protected Button undoButton;
+    private Button backButton;
+    private Runnable onBack;
     /** Whether the personas write on their own, and where that is set up. */
     protected Button wakeButton;
 
@@ -184,7 +188,11 @@ abstract class TalkView extends VerticalLayout {
         undoButton = button(Solid.ROTATE_LEFT.create(), S_L.LABEL_UNDO_EXCHANGE, this::undo);
         wakeButton = button(Solid.BELL_SLASH.create(), S_L.LABEL_WAKES, this::editWakes);
         drawWakes();
-        add(head(), body);
+        backButton = button(Solid.ARROW_LEFT.create(), S_L.LABEL_BACK_TO_PERSONAS, () -> onBack.run());
+        backButton.setVisible(onBack != null);
+        Component head = head();
+        head.getElement().insertChild(0, backButton.getElement());
+        add(head, body);
         setFlexGrow(1, body);
         addAttachListener(e -> {
             // the pieces of a turn that ran while the view was away are gone: its rows are drawn anew from what comes
@@ -198,6 +206,14 @@ abstract class TalkView extends VerticalLayout {
                 pendingFiles.clear();
             }
         });
+    }
+
+    /** What the button in front of the head does, where the chat takes the whole page; null for no button. */
+    public void setOnBack(Runnable onBack) {
+        this.onBack = onBack;
+        if (backButton != null) {
+            backButton.setVisible(onBack != null);
+        }
     }
 
     protected abstract Component head() throws Exception;
@@ -427,12 +443,31 @@ abstract class TalkView extends VerticalLayout {
                     list.add(name);
                     continue;
                 }
+                String picture = PhotoTools.pictureType(path.getName());
+                if (picture != null) {
+                    list.add(picture(joi, scope, path, picture));
+                    continue;
+                }
                 list.add(download(path.getName(), path + ", " + FileUtils.byteCountToDisplaySize(entry.size()), event -> download(joi, scope, path)));
             }
         } catch (Exception e) {
             UIUtils.internalServerError(loc, e);
         }
         return list;
+    }
+
+    /** A picture of hers, shown in the message; a click opens it alone. */
+    private Component picture(Joi joi, String scope, VirtualPath path, String type) {
+        DownloadHandler shown = DownloadHandler.fromInputStream(event -> {
+            DownloadResponse file = download(joi, scope, path);
+            return file.hasError() ? file : new DownloadResponse(file.getInputStream(), file.getFileName(), type, file.getContentLength());
+        }).inline();
+        Image image = new Image(shown, path.getName());
+        image.addClassName(SpicyCssStyles.TALK_PICTURE);
+        Anchor link = new Anchor(image.getSrc(), "");
+        link.setTarget("_blank");
+        link.add(image);
+        return link;
     }
 
     protected DownloadResponse download(Joi joi, String scope, VirtualPath path) throws IOException {

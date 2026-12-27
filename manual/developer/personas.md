@@ -33,6 +33,22 @@ functions, the pages and the API. For a new feature add a constant, its text in 
   She has been told of what is older than her last stored turn; when that turn is taken back she is told anew.
 - A group chat keeps them on its lines, see [group chats](group-chats.md).
 
+- What she is told of a tag is the template `reactionNote`. It goes after the user's words and quotes the beginning of her message, cut between two characters as they are seen, never through an emoji.
+
+`PhotoTools` is the second (`PHOTOS`): `send_photo`, offered when the server has a camera and her body a VRM model. `BodyCamera` of the core takes the photo, which becomes a file in her folder `/photos` and one of the files she made in the
+turn (`MadeFiles`). A model that sees images gets it after the round. `PhotoTools.descriptions` reads what she said is on it from the calls of a message, for the others in a group chat. Files that are pictures by their name are shown in the
+message, on the pages and the phone (`TalkFile.image`).
+
+The camera is `BodyCameraImpl`: it opens `joi-core/renderer/photo.html` in a Chromium without a window, started for each photo, with a server on the loopback address that gives the page her model and the clips and takes the picture.
+`takePhoto` of `joi-model-viewer.js` moves her on without drawing, points the camera by where her bones are, and draws once. To have it on your machine:
+
+```sh
+(cd joi-core/renderer && npm install && npm run build:photo)
+export JOI_PHOTO_PAGE=$PWD/joi-core/renderer/dist-photo
+```
+
+`JOI_BROWSER` names the browser; without it, it is Chrome.app on a Mac, else a Chromium on the PATH. `JOI_BROWSER_ARGS` are more arguments for it. The tests put a script in its place.
+
 `ProfilePhotoTools` offers `list_profile_photos` and `view_profile_photo` in private and group chats when the model of the turn is multimodal. A function's result is text only, so the photo follows in a message after the round
 (`afterRound`, the core's `TOOL_IMAGES` template). It is not stored with the turn: she looks again when she wants to.
 
@@ -52,6 +68,8 @@ memories made in them. It throws an `IllegalStateException` while she answers. E
 `SpicyTabs` contributes them to the core's workspace, the dialog of a persona, and User Settings. `SpicyFeatures.hiddenTabs` hides the core's pages they replace.
 
 - `PersonasPart`: a `TabDock` with `BrowseView` and a `ChatView` or `GroupChatView` per open chat. Its state has the layout, the open chats and the group.
+  In a window narrower than 768 pixels (`fit`) the dock shows one tab maximized, the grid or a chat, whose head then has a button back (`TalkView.setOnBack`); the stored layout stays that of a wide window. The menu of the workspace and
+  the tabs of a persona's dialog go behind a button there: `SideMenu` of the core.
 - `TalkView`: what `ChatView` and `GroupChatView` have alike: the bubbles, the row to write in with its uploads, the panel in a `SplitLayout` whose position the browser keeps. In a narrow tab the panel lies over the chat.
 - `ChatView`: follows the conversation through `ChatService.Feed` from its attach to its detach, and draws the pieces of a reply every 100 ms.
 - `TextsPanel`: a settings tab with built-in and own texts, for the wizard's templates and the chat media.

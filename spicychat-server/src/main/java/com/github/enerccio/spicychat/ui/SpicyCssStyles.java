@@ -58,6 +58,9 @@ public final class SpicyCssStyles {
     public static final String TALK_FILE_GONE = "spicy-talk-file-gone";
     public static final String SIDE_MEMORIES = "spicy-side-memories";
     public static final String SIDE_FILES = "spicy-side-files";
+    /** The grid of personas and the open chats in a narrow window, where one of them is shown. */
+    public static final String DOCK_NARROW = "spicy-dock-narrow";
+    public static final String TALK_PICTURE = "spicy-talk-picture";
     public static final String TALK_REACTIONS = "spicy-talk-reactions";
     public static final String TALK_REACTION = "spicy-talk-reaction";
     public static final String TALK_REACTION_MINE = "spicy-talk-reaction-mine";

@@ -150,6 +150,7 @@
 
 .spicy-picture-field {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--lumo-space-m);
 }
@@ -287,6 +288,38 @@
     flex: none;
 }
 
+/* one tab alone needs no strip of tabs: the head of a chat has the way back */
+.spicy-dock-narrow vaadin-tabsheet::part(tabs-container) {
+    display: none;
+}
+
+/* the grid scrolls with its path, search and buttons, which would take half of the page */
+.spicy-dock-narrow vaadin-vertical-layout:has(> .spicy-browse-header) {
+    overflow: auto;
+    padding: var(--lumo-space-xs);
+}
+
+.spicy-dock-narrow .spicy-browse-header ~ vaadin-vertical-layout {
+    flex: none !important;
+    height: auto !important;
+    overflow: visible;
+    padding: 0;
+}
+
+.spicy-dock-narrow .spicy-browse-header ~ vaadin-vertical-layout > vaadin-vertical-layout {
+    padding: 0;
+}
+
+.spicy-dock-narrow .spicy-browse-path,
+.spicy-dock-narrow .spicy-browse-header vaadin-text-field {
+    flex: 1 1 100%;
+}
+
+.spicy-dock-narrow .spicy-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--lumo-space-s);
+}
+
 .spicy-chat-view {
     container-type: inline-size;
 }
@@ -408,6 +441,13 @@
     background: var(--lumo-contrast-10pct);
     color: inherit;
     font-size: var(--lumo-font-size-s);
+}
+
+.spicy-talk-picture {
+    display: block;
+    max-width: min(100%, 20rem);
+    max-height: 26rem;
+    border-radius: var(--lumo-border-radius-m);
 }
 
 .spicy-talk-file-gone {

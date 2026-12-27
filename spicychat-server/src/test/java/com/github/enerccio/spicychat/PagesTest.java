@@ -585,6 +585,25 @@ class PagesTest extends PlatformTestBase {
         assertThat(StringUtils.countMatches(text(view), "spicy-talk-foot")).isEqualTo(1);
     }
 
+    @Test
+    void onAPhoneTheGridOrOneChatHasThePage() throws Exception {
+        PersonaCard mira = cards.create("Mira", null);
+        PersonasPart part = part();
+        part.fit(393);
+        assertThat(part.getDock().getMaximizedId()).isEqualTo("browse");
+        var layout = part.getDock().getLayout();
+        open(part, mira, null);
+        String chat = part.getDock().getMaximizedId();
+        assertThat(chat).startsWith("chat");
+        part.fit(1200);
+        assertThat(part.getDock().getMaximizedId()).as("beside each other").isNull();
+        part.fit(393);
+        assertThat(part.getDock().getMaximizedId()).as("the chat stays").isEqualTo(chat);
+        part.getDock().close(chat);
+        assertThat(part.getDock().getMaximizedId()).isEqualTo("browse");
+        assertThat(part.getDock().getLayout()).as("the layout is that of a wide window").isEqualTo(layout);
+    }
+
     private GroupChatView openGroup(PersonasPart part, GroupChat chat) {
         part.openGroupChat(chat);
         part.getGroupChats().stream().filter(view -> !view.isAttached()).forEach(ui::add);

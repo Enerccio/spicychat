@@ -12,6 +12,13 @@
     "name": {
       "type": "string",
       "description": "Its name."
+    },
+    "image": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "Whether it is a picture to show in the message, such as a photo a persona sent of herself."
     }
   },
   "required": [

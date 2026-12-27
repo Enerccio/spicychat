@@ -23,6 +23,7 @@ import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
 import com.github.enerccio.spicychat.domain.service.PrivateChatService;
 import com.github.enerccio.spicychat.domain.service.UserProfileService;
 import com.github.enerccio.spicychat.loc.S_L;
+import com.github.enerccio.spicychat.ui.SpicyCssStyles;
 import com.github.enerccio.spicychat.ui.MessageNotices;
 import com.github.enerccio.spicychat.ui.chat.ChatView;
 import com.github.enerccio.spicychat.ui.chat.GroupChatView;
@@ -50,6 +51,8 @@ public class PersonasPart implements WorkspacePart {
     public static final String KEY = "personas";
 
     private static final String BROWSE = "browse";
+    /** A window narrower than this shows one thing at a time; the stylesheets have the same number. */
+    private static final int NARROW = 768;
     private static final String CHAT = "chat:";
     private static final String GROUP_CHAT = "group:";
     /** Where the page keeps that it is told of new messages. */
@@ -85,6 +88,7 @@ public class PersonasPart implements WorkspacePart {
     private User currentUser;
 
     private TabDock dock;
+    private boolean narrow;
     private BrowseView browse;
     private final Map<String, ChatView> chats = new LinkedHashMap<>();
     private final Map<String, GroupChatView> groupChats = new LinkedHashMap<>();
@@ -99,7 +103,49 @@ public class PersonasPart implements WorkspacePart {
         dock.setOnClose(this::closed);
         dock.setOnStateChange(this::autosave);
         watchMessages(UI.getCurrent());
+        dock.addAttachListener(e -> watchWidth(e.getUI()));
         return dock;
+    }
+
+    /** Shows the tab; in a narrow window alone, as the stored layout stays that of a wide one. */
+    private void show(String id) {
+        if (narrow) {
+            dock.maximize(id);
+        } else {
+            dock.select(id);
+        }
+    }
+
+    private void back() {
+        show(BROWSE);
+        browse.refreshQuietly();
+    }
+
+    private void watchWidth(UI ui) {
+        dock.getElement().executeJs("return window.innerWidth").then(Integer.class, this::fit);
+        var resized = ui.getPage().addBrowserWindowResizeListener(e -> fit(e.getWidth()));
+        dock.addDetachListener(e -> {
+            e.unregisterListener();
+            resized.remove();
+        });
+    }
+
+    /** In a window as narrow as a phone the grid or one chat has the whole page, in a wider one they stand beside each other. */
+    public void fit(int width) {
+        boolean now = width > 0 && width < NARROW;
+        if (now == narrow) {
+            return;
+        }
+        narrow = now;
+        dock.setClassName(SpicyCssStyles.DOCK_NARROW, now);
+        chats.values().forEach(view -> view.setOnBack(now ? this::back : null));
+        groupChats.values().forEach(view -> view.setOnBack(now ? this::back : null));
+        if (now) {
+            String current = dock.getCurrentId();
+            show(chats.containsKey(current) || groupChats.containsKey(current) ? current : BROWSE);
+        } else {
+            dock.unmaximize();
+        }
     }
 
     /** As long as the page is open, also while another part of the workspace is shown. */
@@ -205,10 +251,11 @@ public class PersonasPart implements WorkspacePart {
             place(id);
             chats.put(id, view);
             dock.setClosable(id, true);
+            view.setOnBack(narrow ? this::back : null);
             dock.add(id, userProfileService.findProfiles().size() > 1 ? name + " · " + chat.getProfile().getHandle() : name, view);
         }
         if (select) {
-            dock.select(id);
+            show(id);
         }
     }
 
@@ -235,10 +282,11 @@ public class PersonasPart implements WorkspacePart {
             place(id);
             groupChats.put(id, view);
             dock.setClosable(id, true);
+            view.setOnBack(narrow ? this::back : null);
             dock.add(id, chat.getName(), view);
         }
         if (select) {
-            dock.select(id);
+            show(id);
         }
     }
 
@@ -247,6 +295,9 @@ public class PersonasPart implements WorkspacePart {
         GroupChatView view = groupChats.remove(id);
         if (view != null) {
             dock.remove(view);
+            if (narrow) {
+                show(BROWSE);
+            }
             autosave();
         }
     }
@@ -261,6 +312,9 @@ public class PersonasPart implements WorkspacePart {
     }
 
     private void closed(String id) {
+        if (narrow) {
+            show(BROWSE);
+        }
         GroupChatView group = groupChats.remove(id);
         if (group != null) {
             autosave();

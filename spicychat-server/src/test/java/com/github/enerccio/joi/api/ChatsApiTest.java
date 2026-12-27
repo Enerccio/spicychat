@@ -324,8 +324,9 @@ class ChatsApiTest extends PlatformTestBase {
         assertThat(entries(chat).get(1).getAsJsonObject().getAsJsonArray("reactions")).isEmpty();
         assertThat(call("POST", "chats/" + chat + "/react", "{\"exchange\": \"" + exchange + "\", \"emoji\": \"x\"}").status).isEqualTo(400);
 
-        ok("Ok", "POST", "chats/" + chat + "/say", "{\"text\": \"A joke\"}");
+        ok("Ok", "POST", "chats/" + chat + "/say", "{\"text\": \"A joke 😂 ❤️ 👨\u200D👩\u200D👧 👍🏽 🇨🇿\"}");
         until(() -> entries(chat).size() == 4);
+        assertThat(llm.getCompletionRequests().getLast().getPromptText()).contains("A joke 😂 ❤️ 👨\u200D👩\u200D👧 👍🏽 🇨🇿");
         assertThat(entries(chat).get(3).getAsJsonObject().get("kind").getAsString()).isEqualTo("note");
         assertThat(entries(chat).get(3).getAsJsonObject().get("text").getAsString()).isEqualTo("Mira reacts with 😂");
     }

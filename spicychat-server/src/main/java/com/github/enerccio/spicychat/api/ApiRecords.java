@@ -49,7 +49,7 @@ public final class ApiRecords {
     public record React(String exchange, String emoji) {
     }
 
-    public record TalkFile(String id, String name) {
+    public record TalkFile(String id, String name, Boolean image) {
     }
 
     /** {@code POST uploads}. */

@@ -23,7 +23,9 @@ import com.github.enerccio.spicychat.domain.templates.ReactionTemplateData;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.util.ArrayList;
+import java.text.BreakIterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -219,6 +221,17 @@ public class Reactions implements InitializingBean {
         return chat != null ? chat.getProfile().getName() : groupChatService.of(conversation).getChat().getProfile().getName();
     }
 
+    /** The beginning of a message, cut between two characters as they are seen: half an emoji would reach the model as rubbish. */
+    static String shortened(String words) {
+        if (words == null || words.length() <= WORDS) {
+            return words;
+        }
+        BreakIterator characters = BreakIterator.getCharacterInstance(Locale.ROOT);
+        characters.setText(words);
+        int end = characters.isBoundary(WORDS) ? WORDS : characters.preceding(WORDS);
+        return words.substring(0, Math.max(end, 0)).strip() + "…";
+    }
+
     /**
      * @param self whether the one who reads it reacted
      * @param to   whose message it was, null for one of the reader
@@ -229,7 +242,7 @@ public class Reactions implements InitializingBean {
         data.setSelf(self ? "yes" : null);
         data.setEmoji(emoji);
         data.setTo(to);
-        data.setWords(StringUtils.trimToNull(StringUtils.abbreviate(StringUtils.normalizeSpace(words), WORDS)));
+        data.setWords(StringUtils.trimToNull(shortened(StringUtils.normalizeSpace(words))));
         return personaService.render(joi, SpicyPromptField.REACTION_NOTE, data).strip();
     }
 

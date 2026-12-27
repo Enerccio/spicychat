@@ -124,7 +124,16 @@ public struct SpicyServer: SpicyAPI {
     }
 
     public func image(_ id: String) async throws -> Data {
-        try await kept(id, Self.api + "/images/" + client.escaped(id))
+        if let file = Self.pictureFile(id) { return try await kept(file.id, path(file.chat, "/files/" + client.escaped(file.id))) }
+        return try await kept(id, Self.api + "/images/" + client.escaped(id))
+    }
+
+    /// The id a picture among the files of a chat is shown by, beside those the user sent.
+    static func pictureID(_ chat: String, _ file: TalkFile) -> String { "file:" + chat + "/" + file.id }
+
+    static func pictureFile(_ id: String) -> (chat: String, id: String)? {
+        guard id.hasPrefix("file:"), let slash = id.firstIndex(of: "/") else { return nil }
+        return (String(id[id.index(id.startIndex, offsetBy: 5)..<slash]), String(id[id.index(after: slash)...]))
     }
 
     /// A picture never changes under its id: it is downloaded once.

@@ -9,6 +9,8 @@ give the data folder to that user.
   the administrator stopped stays stopped.
 - **Blender** with the VRM add-on, and ffmpeg, are installed before the WAR, so these layers stay cached. `--build-arg WITH_BLENDER=false` and `WITH_FFMPEG=false` leave them out. The version of Blender is the one the core's
   scripts were tried with. There is none on ARM.
+- **The camera** for the photos of the personas: the stage `camera` builds the page of the core and loads Playwright's build of a Chromium without a window (`PLAYWRIGHT_VERSION`), for both architectures. The runtime stage adds its
+  libraries, checks that none is missing and that it draws with WebGL on the processor. `--build-arg WITH_CAMERA=false` leaves it out. See [personas](personas.md).
 - `.git` is part of the build, for the commit that Administration → Update shows. It does not get into the image.
 
 A new module of the reactor needs its folder in the stages `poms` and `builder`.

@@ -1,6 +1,6 @@
 # Stages: poms (the POMs alone, for the cache of the libraries), builder (the platform and the core from their submodules and the server, built into
-# the WAR with the production frontend bundle), extensions (the extensions that come with SpicyChat, as JARs) and runtime (the image, the default
-# target, so it must stay the last stage). Build from the repository root, with the submodules checked out (git clone --recurse-submodules, or
+# the WAR with the production frontend bundle), extensions (the extensions that come with SpicyChat, as JARs), camera (what draws the photos of the
+# personas) and runtime (the image, the default target, so it must stay the last stage). Build from the repository root, with the submodules checked out (git clone --recurse-submodules, or
 # git submodule update --init).
 
 # Only the POMs of the reactor, in their folders: the builder downloads the libraries before it copies any source, so that layer is rebuilt only when a
@@ -55,6 +55,23 @@ RUN mkdir /jars \
     && mvn package -B -Dmaven.test.skip=true -f /build/pom.xml -pl llm-vaadin-commons-extensions/anthropic,llm-vaadin-commons-extensions/google-genai,llm-vaadin-commons-extensions/grok,llm-vaadin-commons-extensions/prompt-history \
     && for name in anthropic google-genai grok prompt-history; do mkdir "/jars/$name" && cp llm-vaadin-commons-extensions/$name/target/*.jar "/jars/$name/"; done
 
+# What draws the photos a persona sends of herself: the page of the core (joi-core/renderer, photo.html) and a Chromium without a window to open it in.
+# The browser is Playwright's build of it, which there is for x86_64 and arm64 (Ubuntu's package is a snap, which a container can't run).
+FROM node:24-bookworm-slim AS camera
+
+ARG PLAYWRIGHT_VERSION=1.66.1
+WORKDIR /build/renderer
+RUN PLAYWRIGHT_BROWSERS_PATH=/browsers npx --yes playwright@${PLAYWRIGHT_VERSION} install --only-shell chromium \
+    && shell="$(find /browsers -type f \( -name chrome-headless-shell -o -name headless_shell \) | head -n1)" \
+    && test -n "$shell" \
+    && mv "$(dirname "$shell")" /opt/chromium \
+    && ln -s "$(basename "$shell")" /opt/chromium/browser
+COPY joi-core/renderer/package.json joi-core/renderer/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY joi-core/renderer ./
+COPY joi-core/src/main/resources/META-INF/frontend /build/src/main/resources/META-INF/frontend
+RUN npm run build:photo && mv dist-photo /opt/photo-page
+
 FROM jetty:12-jdk25-eclipse-temurin AS runtime
 
 # first, before anything that changes with the source (the WAR): this layer stays cached over normal deploys
@@ -102,6 +119,27 @@ RUN if [ "$WITH_BLENDER" != "true" ]; then \
         blender --online-mode -b --factory-startup --command extension install --sync --enable vrm; \
         chown -R jetty:jetty "$BLENDER_USER_RESOURCES"; \
         setpriv --reuid=jetty --regid=jetty --init-groups blender -b --factory-startup --python-expr "import os, bpy, addon_utils; bpy.ops.wm.read_factory_settings(use_empty=True); m = addon_utils.enable('bl_ext.blender_org.vrm', default_set=True); assert os.path.realpath(bpy.utils.resource_path('USER')).startswith(os.path.realpath(os.environ['BLENDER_USER_RESOURCES'])), bpy.utils.resource_path('USER'); assert m is not None and hasattr(bpy.types.Armature, 'vrm_addon_extension'); print('VRM add-on ok')" | grep "VRM add-on ok"; \
+    fi
+
+# The Chromium of the camera stage with the libraries it needs. It runs for a photo only, about 4 seconds and some 500 MB of memory, and opens nothing but the
+# server's own page; its own sandbox needs rights a container does not have (--no-sandbox). The check draws with WebGL on the processor, as a photo does,
+# and runs as jetty. Build without it (about 250 MB smaller, personas send no photos) with --build-arg WITH_CAMERA=false
+ARG WITH_CAMERA=true
+ENV JOI_BROWSER=/opt/chromium/browser JOI_BROWSER_ARGS=--no-sandbox JOI_PHOTO_PAGE=/opt/photo-page
+COPY --from=camera /opt/chromium /opt/chromium
+COPY --from=camera /opt/photo-page /opt/photo-page
+RUN if [ "$WITH_CAMERA" != "true" ]; then \
+        rm -rf /opt/chromium /opt/photo-page; echo "The camera is left out (WITH_CAMERA=$WITH_CAMERA)"; \
+    else \
+        set -e; \
+        apt-get update && apt-get install -y --no-install-recommends libnss3 libnspr4 libdbus-1-3 libatk1.0-0t64 libatk-bridge2.0-0t64 libatspi2.0-0t64 \
+            libglib2.0-0t64 libexpat1 libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxrandr2 libgbm1 libxkbcommon0 libasound2t64 \
+        && rm -rf /var/lib/apt/lists/*; \
+        if ldd /opt/chromium/browser | grep "not found"; then echo "Chromium misses libraries"; exit 1; fi; \
+        setpriv --reuid=jetty --regid=jetty --init-groups timeout 60 /opt/chromium/browser --headless --no-sandbox --disable-dev-shm-usage --user-data-dir=/tmp/camera-check \
+            --use-angle=swiftshader --enable-unsafe-swiftshader --dump-dom \
+            "data:text/html,<p id=p></p><script>p.textContent='webgl:'+!!document.createElement('canvas').getContext('webgl2')</script>" | grep "webgl:true"; \
+        rm -rf /tmp/camera-check; \
     fi
 
 USER jetty

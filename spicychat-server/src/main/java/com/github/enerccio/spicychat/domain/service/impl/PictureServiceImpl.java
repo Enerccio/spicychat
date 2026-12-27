@@ -2,8 +2,10 @@ package com.github.enerccio.spicychat.domain.service.impl;
 
 import com.github.enerccio.joi.domain.model.impl.Body;
 import com.github.enerccio.joi.domain.model.impl.Joi;
+import com.github.enerccio.joi.domain.model.impl.Model;
 import com.github.enerccio.joi.domain.service.BodyService;
 import com.github.enerccio.joi.domain.service.ChatImageService;
+import com.github.enerccio.joi.domain.service.ModelService;
 import com.github.enerccio.llm.commons.domain.model.ExtendableEntity;
 import com.github.enerccio.llm.commons.domain.model.impl.Resource;
 import com.github.enerccio.llm.commons.domain.service.ResourceService;
@@ -28,6 +30,8 @@ public class PictureServiceImpl implements PictureService {
     private ResourceService resourceService;
     @Autowired
     private BodyService bodyService;
+    @Autowired
+    private ModelService modelService;
 
     @Override
     public File newUploadFile() throws Exception {
@@ -42,8 +46,12 @@ public class PictureServiceImpl implements PictureService {
     @Override
     public String fromBody(Joi joi) throws Exception {
         Body body = bodyService.active(joi);
-        String shot = body == null || body.getModel() == null ? null : body.getModel().getSnapshots().get(FRONT);
-        File file = file(shot);
+        // the body has only a reference to its model
+        Model model = body == null || body.getModel() == null ? null : modelService.find(body.getModel().getId());
+        String shot = model == null ? null : model.getSnapshots().get(FRONT);
+        // a snapshot is named by the number of its resource, not by the uuid as a picture is
+        Resource resource = shot == null ? null : resourceService.find(Long.valueOf(shot));
+        File file = resource == null ? null : resourceService.getResourceFile(resource);
         if (file == null || !file.isFile()) {
             return null;
         }

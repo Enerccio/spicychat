@@ -71,6 +71,7 @@
     <bean class="com.github.enerccio.spicychat.chat.PrivateTools" />
     <bean class="com.github.enerccio.spicychat.chat.ProfilePhotoTools" />
     <bean class="com.github.enerccio.spicychat.chat.ReactionTools" />
+    <bean class="com.github.enerccio.spicychat.chat.PhotoTools" />
     <bean class="com.github.enerccio.spicychat.chat.Reactions" />
     <bean class="com.github.enerccio.spicychat.chat.NewMessages" />
     <bean class="com.github.enerccio.spicychat.ui.MessageNotices" />
