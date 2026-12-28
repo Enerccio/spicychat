@@ -60,6 +60,7 @@ targets:
         # a server at home often has no certificate: the app warns before it pairs with one over plain http
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
+        NSCameraUsageDescription: SpicyChat takes the photos you send in a chat.
         NSLocalNetworkUsageDescription: SpicyChat connects to your server on the local network.
     settings:
       base:

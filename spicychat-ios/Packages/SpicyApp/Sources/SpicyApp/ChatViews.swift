@@ -331,6 +331,7 @@ struct Composer: View {
     @State private var photos: [PhotosPickerItem] = []
     @State private var choosing = false
     @State private var importing = false
+    @State private var taking = false
 
     var body: some View {
         VStack(spacing: 8) {
@@ -350,7 +351,10 @@ struct Composer: View {
             }
             HStack(alignment: .bottom, spacing: 10) {
                 Menu("Add", systemImage: "plus.circle.fill") {
-                    if model.chat?.images == true { Button("Photo", systemImage: "photo") { choosing = true } }
+                    if model.chat?.images == true {
+                        if CameraView.available { Button("Take Photo", systemImage: "camera") { Task { await takePhoto() } } }
+                        Button("Photo", systemImage: "photo") { choosing = true }
+                    }
                     Button("File", systemImage: "doc") { importing = true }
                     Button("Paste", systemImage: "doc.on.clipboard") { paste() }
                 }
@@ -408,9 +412,32 @@ struct Composer: View {
             }
             .disabled(model.entered.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
         }
+        .fullScreenCover(isPresented: $taking) {
+            CameraView { photo in
+                taking = false
+                guard let photo else { return }
+                Task {
+                    do {
+                        model.attach(try await CameraView.save(photo), name: "Photo", image: true)
+                    } catch {
+                        model.error = error.localizedDescription
+                    }
+                }
+            }
+            .ignoresSafeArea()
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             guard let files = try? result.get() else { return }
             for file in files { take(file) }
+        }
+    }
+
+    /// Opens the camera, once the user allows it.
+    private func takePhoto() async {
+        if await CameraView.allowed() {
+            taking = true
+        } else {
+            model.error = "SpicyChat may not use the camera. You can allow it in the Settings of the iPhone, under Apps, SpicyChat."
         }
     }
 

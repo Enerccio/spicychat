@@ -16,7 +16,7 @@ The app warns when the connection is not encrypted. Pair over plain `http` only 
 ## Chat
 
 - Tap a group to open it, a persona or a group chat to talk. When you have several profiles, hold a persona to choose the one to chat as.
-- **+** sends a photo or a file. *Paste* in it takes the photos and files you copied in another app. Photos need a model that sees images.
+- **+** sends a photo or a file. *Take Photo* opens the camera, *Photo* takes some of your library. *Paste* in it takes the photos and files you copied in another app. Photos need a model that sees images.
 - The lightning has the [actions](chat.md#actions) of the chat. It is only there when there are some.
 - A [request](chat.md#requests) of a persona has its buttons under her words. When you have to write the answer, the message field says what.
 - While she writes, the send button is *Stop*. It keeps what is there. Write something and it sends: she drops her reply and answers all of it.
