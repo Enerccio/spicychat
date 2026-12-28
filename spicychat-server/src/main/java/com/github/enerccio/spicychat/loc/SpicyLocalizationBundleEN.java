@@ -32,6 +32,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_PROMPT_GROUP_DIRECTOR, "Group chat: who speaks next");
         setValue(S_L.LABEL_PROMPT_WAKE, "Writing on their own");
         setValue(S_L.LABEL_PROMPT_REACTION, "Emoji reactions");
+        setValue(S_L.LABEL_PROMPT_PHOTO, "With a photo she took of herself");
         setValue(S_L.LABEL_PROMPT_REQUEST, "Answers to requests of personas");
         setValue(S_L.LABEL_PROMPT_LORE, "New lore");
         setValue(S_L.LABEL_PROMPT_OTHER_CHAT, "What is known from another chat");
@@ -172,6 +173,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.HELP_NAME_LISTS, "What the wizards, and the personas who may, take names and places from.");
         setValue(S_L.HINT_NO_NAME_LISTS, "Nothing is installed. The administrator can load the extensions name-provider, name-generator and place-provider.");
         setValue(S_L.LABEL_PROMPT_CATEGORIES, "How categories stand");
+        setValue(S_L.DESC_PHOTO_SEVERAL, "Set when she took more than one photo.");
         setValue(S_L.DESC_CATEGORY_VALUES, "The categories with how they stand, a line each.");
         setValue(S_L.DESC_TEMPLATE_NAMES, "How to look up names and places, from the installed extensions.");
         setValue(S_L.DESC_TEMPLATE_CATEGORIES, "The categories of the groups the persona fills in herself, a line each.");

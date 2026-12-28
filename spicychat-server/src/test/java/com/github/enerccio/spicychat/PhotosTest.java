@@ -142,6 +142,18 @@ class PhotosTest extends PlatformTestBase {
     }
 
     @Test
+    void sheIsToldThatThePhotoIsOfHerself() throws Exception {
+        ai.setMultimodal(true);
+        aiService.save(ai);
+        embody();
+        say("Show me!", MockLLMResponse.toolCall("send_photo", "{\"description\":\"Me\",\"shows\":\"face\"}"), MockLLMResponse.text("That's me."));
+        assertThat(body()).contains("This is not from " + chat.getProfile().getName() + ". This is the photo you, Mira, just took of yourself", "image_url").doesNotContain("you asked to look at");
+        say("More!", MockLLMResponse.toolCall("send_photo", "{\"description\":\"Me\",\"shows\":\"face\"}").andToolCall("send_photo", "{\"description\":\"Me\",\"shows\":\"full\"}"),
+                MockLLMResponse.text("There."));
+        assertThat(body()).contains("These are the photos you, Mira, just took of yourself", "They are sent already and stand under");
+    }
+
+    @Test
     void withoutACameraNothingIsPretended() throws Exception {
         embody();
         browser("echo broken; exit 1\n");

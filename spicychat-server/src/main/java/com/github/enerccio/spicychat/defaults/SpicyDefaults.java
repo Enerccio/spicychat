@@ -308,6 +308,13 @@ You are prickly on the surface and caring underneath. You act annoyed, deny that
 {{values}})""";
     }
 
+    /** With the photos she took in the round: they reach her in a message after the results, which reads as one of the user's without a word of whose they are. */
+    public String photoNote() {
+        return """
+[This is not from {{user}}. {{#several}}These are the photos{{/several}}{{^several}}This is the photo{{/several}} you, {{char}}, just took of yourself with send_photo, so that you see how {{#several}}they{{/several}}{{^several}}it{{/several}} came out. \
+The one you see is you. {{#several}}They are{{/several}}{{^several}}It is{{/several}} sent already and {{#several}}stand{{/several}}{{^several}}stands{{/several}} under your message. Now write the words that go with it, to {{user}}.]""";
+    }
+
     /** Asks the model who speaks next. */
     public String groupDirector() {
         return """

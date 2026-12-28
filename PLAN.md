@@ -320,7 +320,7 @@ A photo of 768x1024 takes 4 to 5 seconds on an Apple M4, starting the browser in
 
 - `BodyCamera` of the core runs one browser at a time, started for the photo and ended after it. Without the browser or the page it has no camera, and no function is offered.
 - She chooses how much of her is on it, from where, a pose (one of her animations), an expression, and says what is on it. She wears what she wears.
-- The photo is a file of hers in `/photos`: it stands under her message and goes with it. A model that sees images is shown it; in a group chat the others are told what she said is on it.
+- The photo is a file of hers in `/photos`: it stands under her message and goes with it. A model that sees images is shown it and told that it is she on it, and that the user did not send it; in a group chat the others are told what she said is on it.
 - The image has the browser (about 250 MB, for x86-64 and ARM); `WITH_CAMERA=false` leaves it out.
 - Open: a background that fits the scene, and the time of day in the light.
 

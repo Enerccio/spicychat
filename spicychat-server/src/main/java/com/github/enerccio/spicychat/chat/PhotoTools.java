@@ -16,6 +16,7 @@ import com.github.enerccio.joi.domain.model.impl.Joi;
 import com.github.enerccio.joi.domain.service.BodyCamera;
 import com.github.enerccio.joi.domain.service.BodyService;
 import com.github.enerccio.joi.domain.service.JoiWorkspaceService;
+import com.github.enerccio.joi.domain.service.PersonaService;
 import com.github.enerccio.llm.commons.domain.service.agent.ShownImages;
 import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileException;
 import com.github.enerccio.llm.commons.domain.service.agent.VirtualFileSystem;
@@ -23,12 +24,15 @@ import com.github.enerccio.llm.commons.domain.service.agent.VirtualPath;
 import com.github.enerccio.llm.commons.domain.service.function.FunctionDefinition;
 import com.github.enerccio.llm.commons.domain.service.function.FunctionSet;
 import com.github.enerccio.llm.commons.domain.service.inference.LLMChatMessage;
+import com.github.enerccio.spicychat.defaults.SpicyPromptField;
 import com.github.enerccio.spicychat.domain.model.ChatFeature;
 import com.github.enerccio.spicychat.domain.model.GroupMember;
 import com.github.enerccio.spicychat.domain.model.PrivateChat;
+import com.github.enerccio.spicychat.domain.model.UserProfile;
 import com.github.enerccio.spicychat.domain.service.ChatMediumService;
 import com.github.enerccio.spicychat.domain.service.GroupChatService;
 import com.github.enerccio.spicychat.domain.service.PrivateChatService;
+import com.github.enerccio.spicychat.domain.templates.PhotoNoteTemplateData;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.File;
@@ -68,11 +72,13 @@ public class PhotoTools implements TurnToolProvider {
     /** The property of the turn with the photos she is shown after the round ({@link Album}); there when her model sees images. */
     private static final String ALBUM = "com.github.enerccio.spicychat.photos";
 
-    private record Album(VirtualFileSystem files, ShownImages shown) {
+    private record Album(VirtualFileSystem files, ShownImages shown, String user) {
     }
 
     @Autowired
     private BodyCamera camera;
+    @Autowired
+    private PersonaService personaService;
     @Autowired
     private BodyService bodyService;
     @Autowired
@@ -100,14 +106,14 @@ public class PhotoTools implements TurnToolProvider {
         if (conversation == null || !camera.ready() || !chatMediumService.has(conversation, ChatFeature.PHOTOS)) {
             return;
         }
-        String scope = scope(conversation);
+        UserProfile profile = profile(conversation);
         Body body = bodyService.active(event.getJoi());
-        if (scope == null || !camera.shows(body)) {
+        if (profile == null || !camera.shows(body)) {
             return;
         }
         Joi joi = event.getJoi();
-        VirtualFileSystem files = workspaceService.open(joi, scope, JoiWorkspaceService.Access.ALL);
-        Album album = event.getAi() != null && event.getAi().isMultimodal() ? new Album(files, new ShownImages()) : null;
+        VirtualFileSystem files = workspaceService.open(joi, PrivateChatService.memoryScope(profile), JoiWorkspaceService.Access.ALL);
+        Album album = event.getAi() != null && event.getAi().isMultimodal() ? new Album(files, new ShownImages(), profile.getName()) : null;
         if (album != null) {
             event.getProperties().put(ALBUM, album);
         }
@@ -117,10 +123,10 @@ public class PhotoTools implements TurnToolProvider {
         TurnProperties.keep(event.getProperties(), Set.of(SEND_PHOTO));
     }
 
-    private String scope(Conversation conversation) throws Exception {
+    private UserProfile profile(Conversation conversation) throws Exception {
         PrivateChat chat = privateChatService.of(conversation);
         GroupMember member = chat == null ? groupChatService.of(conversation) : null;
-        return chat != null ? PrivateChatService.memoryScope(chat.getProfile()) : member == null ? null : PrivateChatService.memoryScope(member.getChat().getProfile());
+        return chat != null ? chat.getProfile() : member == null ? null : member.getChat().getProfile();
     }
 
     /** Words said beside it need no round after it. */
@@ -226,10 +232,18 @@ public class PhotoTools implements TurnToolProvider {
         return value == null ? null : value.toString();
     }
 
-    /** She sees what she sent, when her model sees images. */
+    /** She sees what she sent, when her model sees images. The message has the role of the user, so it says that the photo is hers and shows her. */
     @Override
     public LLMChatMessage afterRound(TurnController controller) throws Exception {
-        return controller.getProperties().get(ALBUM) instanceof Album album ? workspaceService.shownImages(album.files(), album.shown()) : null;
+        LLMChatMessage message = controller.getProperties().get(ALBUM) instanceof Album album ? workspaceService.shownImages(album.files(), album.shown()) : null;
+        if (message == null || message.getAttachments() == null || message.getAttachments().isEmpty()) {
+            return null;
+        }
+        PhotoNoteTemplateData data = new PhotoNoteTemplateData();
+        data.talkingTo(((Album) controller.getProperties().get(ALBUM)).user());
+        data.setSeveral(message.getAttachments().size() > 1 ? "true" : null);
+        message.setContent(personaService.render(controller.getJoi(), SpicyPromptField.PHOTO_NOTE, data));
+        return message;
     }
 
     /** What is on the photos she sent with the message, as she described them. */

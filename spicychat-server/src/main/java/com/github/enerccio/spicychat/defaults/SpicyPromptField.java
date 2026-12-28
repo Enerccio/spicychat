@@ -8,6 +8,7 @@ import com.github.enerccio.spicychat.domain.templates.GroupDirectorTemplateData;
 import com.github.enerccio.spicychat.domain.templates.GroupNoteTemplateData;
 import com.github.enerccio.spicychat.domain.templates.GroupTurnTemplateData;
 import com.github.enerccio.spicychat.domain.templates.OtherChatTemplateData;
+import com.github.enerccio.spicychat.domain.templates.PhotoNoteTemplateData;
 import com.github.enerccio.spicychat.domain.templates.LoreNoteTemplateData;
 import com.github.enerccio.spicychat.domain.templates.ReactionTemplateData;
 import com.github.enerccio.spicychat.domain.templates.RequestTemplateData;
@@ -30,6 +31,7 @@ public enum SpicyPromptField implements PromptField {
     LORE_NOTE(5070, "loreNote", LoreNoteTemplateData.class, S_L.LABEL_PROMPT_LORE, SpicyDefaults::loreNote),
     CATEGORY_NOTE(5080, "categoryNote", CategoryNoteTemplateData.class, S_L.LABEL_PROMPT_CATEGORIES, SpicyDefaults::categoryNote),
     REQUEST_NOTE(5090, "requestNote", RequestTemplateData.class, S_L.LABEL_PROMPT_REQUEST, SpicyDefaults::requestNote),
+    PHOTO_NOTE(5095, "photoNote", PhotoNoteTemplateData.class, S_L.LABEL_PROMPT_PHOTO, SpicyDefaults::photoNote),
     WIZARD_SYSTEM(5100, "wizardChatSystem", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_SYSTEM, SpicyDefaults::wizardSystem),
     WIZARD_GROUP_SYSTEM(5110, "wizardGroupSystem", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_GROUP_SYSTEM, SpicyDefaults::wizardGroupSystem),
     WIZARD_TURN(5200, "wizardTurn", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_TURN, SpicyDefaults::wizardTurn),

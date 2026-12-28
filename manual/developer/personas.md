@@ -59,7 +59,7 @@ functions, the pages and the API. For a new feature add a constant, its text in 
 - What she is told of a tag is the template `reactionNote`. It goes after the user's words and quotes the beginning of her message, cut between two characters as they are seen, never through an emoji.
 
 `PhotoTools` is the second (`PHOTOS`): `send_photo`, offered when the server has a camera and her body a VRM model. `BodyCamera` of the core takes the photo, which becomes a file in her folder `/photos` and one of the files she made in the
-turn (`MadeFiles`). A model that sees images gets it after the round. `PhotoTools.descriptions` reads what she said is on it from the calls of a message, for the others in a group chat. Files that are pictures by their name are shown in the
+turn (`MadeFiles`). A model that sees images gets it after the round, in a message with the role of the user, so `SpicyPromptField.PHOTO_NOTE` says in it that the photo is hers and shows her. `PhotoTools.descriptions` reads what she said is on it from the calls of a message, for the others in a group chat. Files that are pictures by their name are shown in the
 message, on the pages and the phone (`TalkFile.image`).
 
 The camera is `BodyCameraImpl`: it opens `joi-core/renderer/photo.html` in a Chromium without a window, started for each photo, with a server on the loopback address that gives the page her model and the clips and takes the picture.
