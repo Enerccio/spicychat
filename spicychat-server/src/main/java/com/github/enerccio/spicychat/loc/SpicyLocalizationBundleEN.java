@@ -32,6 +32,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_PROMPT_GROUP_DIRECTOR, "Group chat: who speaks next");
         setValue(S_L.LABEL_PROMPT_WAKE, "Writing on their own");
         setValue(S_L.LABEL_PROMPT_REACTION, "Emoji reactions");
+        setValue(S_L.LABEL_PROMPT_LORE, "New lore");
         setValue(S_L.LABEL_PROMPT_OTHER_CHAT, "What is known from another chat");
         setValue(S_L.LABEL_ABOUT, "About");
         setValue(S_L.LABEL_ADD_PROPERTY, "Add a property");
@@ -92,6 +93,17 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.HELP_GROUP_WIZARD, "Say what place or world you want, as much or as little as you know. The model asks, and writes the draft on the right while you talk.");
         setValue(S_L.PLACEHOLDER_WIZARD, "Your message");
         setValue(S_L.LABEL_PICTURE_FROM_MODEL, "From the 3D model");
+        setValue(S_L.LABEL_TAKE_PICTURE, "Take the picture");
+        setValue(S_L.LABEL_PHOTO_DRAG_MOVES, "Moves");
+        setValue(S_L.LABEL_PHOTO_DRAG_TURNS, "Turns");
+        setValue(S_L.LABEL_PHOTO_DRAG, "Dragging");
+        setValue(S_L.LABEL_PHOTO_PLAY, "Play on");
+        setValue(S_L.LABEL_PHOTO_PAUSE, "Pause");
+        setValue(S_L.LABEL_PHOTO_STANDS, "Stands still");
+        setValue(S_L.LABEL_PHOTO_ANIMATION, "Animation");
+        setValue(S_L.LABEL_PHOTO_AS_NOW, "As she is now");
+        setValue(S_L.LABEL_PHOTO_OUTFIT, "Outfit");
+        setValue(S_L.LABEL_MODEL_PHOTO, "Picture from the 3D model");
         setValue(S_L.LABEL_PREFERRED_PROFILE, "Used for new chats");
         setValue(S_L.LABEL_PREFER_PROFILE, "Use for new chats");
         setValue(S_L.LABEL_PROFILE, "Profile");
@@ -139,6 +151,8 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_ABILITY_SORT_FILES, "Organize files");
         setValue(S_L.LABEL_ABILITY_MOOD, "Change the mood");
         setValue(S_L.LABEL_ABILITY_CLOTHES, "Change clothes");
+        setValue(S_L.LABEL_ABILITY_LORE, "Make up lore");
+        setValue(S_L.LABEL_LORE_MADE_UP, "Lore she made up");
         setValue(S_L.LABEL_ABILITY_BODIES, "Switch bodies");
         setValue(S_L.LABEL_ACTIONS, "Actions");
         setValue(S_L.LABEL_REACT_OTHER, "Another emoji");
@@ -223,6 +237,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.DESC_REACTION_EMOJI, "The emoji.");
         setValue(S_L.DESC_REACTION_TO, "Whose message it was; empty for a message of the persona who reads it.");
         setValue(S_L.DESC_REACTION_WORDS, "How the message begins.");
+        setValue(S_L.DESC_LORE_FACTS, "The facts, a line each.");
         setValue(S_L.DESC_OTHER_GROUP, "The name of the group chat it is from; empty for the private chat.");
         setValue(S_L.DESC_OTHER_MESSAGES, "The newest messages of the other chat, word for word.");
         setValue(S_L.DESC_OTHER_SUMMARIES, "The summaries of the other chat.");
@@ -236,6 +251,8 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.DESC_TEMPLATE_MEDIUM, "What the chat is in the story, such as messages on the phone.");
         setValue(S_L.DESC_TEMPLATE_VIDEO_CHAT, "Whether the video chat is open, so that you see the persona.");
         setValue(S_L.DESC_TEMPLATE_FILES, "Whether the persona may read and write files.");
+        setValue(S_L.DESC_TEMPLATE_MAKES_UP, "Whether the persona may make up lore.");
+        setValue(S_L.DESC_TEMPLATE_MADE_UP, "What the persona made up about herself and wrote down, a line each.");
         setValue(S_L.DESC_TEMPLATE_WORLD, "The properties of the group and the groups above it, a line each.");
         setValue(S_L.DESC_TEMPLATE_YEARS, "The age of the persona, empty when it is not given.");
         setValue(S_L.DESC_WIZARD_KIND, "The template the user chose: what kind of persona to make.");
@@ -267,6 +284,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.HELP_PROFILE_DESCRIPTION, "What the personas know about you.");
         setValue(S_L.HELP_PROFILE_PHOTOS, "Personas you chat with as this profile can look at them on their own, when their model is multimodal. They choose by your descriptions. Click here and press Ctrl+V to paste some.");
         setValue(S_L.HELP_PASTE_PICTURE, "Or paste one with Ctrl+V");
+        setValue(S_L.HELP_MODEL_PHOTO, "What is in the frame will be on the picture. Zoom with the wheel or two fingers.");
         setValue(S_L.HELP_MEDIUM, "What the chat is in the story: messages on the phone, a terminal, a talk in person.");
         setValue(S_L.HELP_ACTION_TOLD, "Sent word for word, for example: System message: User {{user}} sent you {{arg}} credits.");
         setValue(S_L.HELP_ACTION_SHOWN, "For example: You sent {{arg}} credits. Empty for the name.");
@@ -276,6 +294,10 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.HELP_ABILITY_SORT_FILES, "She moves, joins, edits, searches and deletes her files. Needs reading and writing.");
         setValue(S_L.HELP_ABILITY_MOOD, "She changes today's mood when a conversation moves her.");
         setValue(S_L.HELP_ABILITY_CLOTHES, "She changes the outfit and the parts of her 3D body.");
+        setValue(S_L.ERROR_LORE_EMPTY, "Write something, or take it out.");
+        setValue(S_L.HINT_NO_LORE, "Nothing yet.");
+        setValue(S_L.HELP_LORE_MADE_UP, "What she made up in her chats, true in all of them. Change what does not fit, or take it out.");
+        setValue(S_L.HELP_ABILITY_LORE, "She makes up what nobody wrote about her, such as the name of a parent, and keeps to it.");
         setValue(S_L.HELP_ABILITY_BODIES, "She moves into another of her 3D bodies.");
         setValue(S_L.HELP_ACTIONS, "What you can do in a chat instead of writing, such as sending a tip. The button with the lightning beside the message field has them.");
         setValue(S_L.HELP_MEDIA, "What a chat can be in the story; the text goes into the persona's prompt. Duplicate a built-in one to change it.");
@@ -318,7 +340,8 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.MSG_NOTHING_FOUND, "Nothing found.");
         setValue(S_L.MSG_NOTHING_HERE, "Nothing here yet. Make a persona with the wizard, or start with a group for a world they share.");
         setValue(S_L.MSG_NOTHING_TO_UNDO, "There is nothing to undo.");
-        setValue(S_L.MSG_NO_MODEL_PICTURE, "There is no picture of a 3D model.");
+        setValue(S_L.MSG_NO_MODEL_PICTURE, "There is no 3D model to take a picture of.");
+        setValue(S_L.MSG_ANIMATION_FAILED, "The animation could not be played: %s");
         setValue(S_L.MSG_PICTURE_FAILED, "The picture could not be used: %s");
         setValue(S_L.MSG_STAYS_SILENT, "%s says nothing");
         setValue(S_L.MSG_REACTS, "%s reacts with %s");

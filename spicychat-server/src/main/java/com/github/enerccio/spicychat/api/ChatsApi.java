@@ -20,6 +20,7 @@ import com.github.enerccio.joi.domain.service.JoiaService;
 import com.github.enerccio.joi.domain.service.JoiWorkspaceService;
 import com.github.enerccio.joi.domain.service.ModelService;
 import com.github.enerccio.joi.tts.audio.AudioKind;
+import com.github.enerccio.llm.commons.domain.model.ExtendableEntity;
 import com.github.enerccio.llm.commons.domain.model.impl.Resource;
 import com.github.enerccio.llm.commons.domain.security.model.ApiKey;
 import com.github.enerccio.llm.commons.domain.security.service.ApiKeyService;
@@ -55,6 +56,8 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -74,6 +77,8 @@ public class ChatsApi implements JoiApiRoute {
     static final int MAX_FILES = 10;
     private static final int BIO = 180;
 
+    @Autowired
+    private PictureService pictureService;
     @Autowired
     @Lazy
     private JoiApi joiApi;
@@ -584,6 +589,20 @@ public class ChatsApi implements JoiApiRoute {
         return reactions.watch(chat, exchange -> line.later("reactions", () -> reactions(chat, exchange)));
     }
 
+    /** Someone in the chat has another picture: the phone reads the chat anew. */
+    private Registration pictured(LiveStream.Line line, Predicate<ExtendableEntity> isIn, Consumer<ExtendableEntity> before) {
+        return pictureService.watch(owner -> {
+            if (isIn.test(owner)) {
+                before.accept(owner);
+                line.send("reload", new Nothing());
+            }
+        });
+    }
+
+    private static boolean same(ExtendableEntity a, ExtendableEntity b) {
+        return a.getUuid().equals(b.getUuid());
+    }
+
     private void speak(ApiCall call, WakesUp chat) throws Exception {
         groupTalk.letSpeak(member(group(chat), read(call, NextSpeaker.class).member()));
     }
@@ -676,8 +695,17 @@ public class ChatsApi implements JoiApiRoute {
         });
         Registration failed = failures.add(chat.getUuid(), line);
         Registration reacted = reacting(chat, line);
+        Registration pictured = pictured(line, owner -> same(owner, card) || same(owner, chat.getProfile()), owner -> {
+            // the entries of the stream are made from these
+            if (owner instanceof PersonaCard now) {
+                card.setPicture(now.getPicture());
+            } else if (owner instanceof UserProfile now) {
+                chat.getProfile().setPicture(now.getPicture());
+            }
+        });
         line.send("busy", new Busy(chatService.busy(joi, chat.getConversation())));
         return () -> {
+            pictured.unregister();
             reacted.unregister();
             feed.unregister();
             failed.unregister();
@@ -729,7 +757,10 @@ public class ChatsApi implements JoiApiRoute {
             line.later("typing", () -> typing(now));
         }
         Registration reacted = reacting(chat, line);
+        Registration pictured = pictured(line, owner -> owner instanceof PersonaCard || same(owner, chat) || same(owner, chat.getProfile()), _ -> {
+        });
         return () -> {
+            pictured.unregister();
             reacted.unregister();
             feed.unregister();
         };

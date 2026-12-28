@@ -237,7 +237,7 @@ A button of a private chat with a persona that has a 3D body: the core's viewer 
 
 - **Web, browsing:** a grid of tiles, one level of the group tree at a time, with a path above it to go back up, search and unread marks.
   - A **group** is a tile: its name, its uploaded icon, and buttons to edit, move and delete. A click opens it.
-  - A **persona** or a **group chat** is a card as on a dating or social site: a large picture (uploaded, or taken from the 3D model), the name, the start of the bio, and the controls under it.
+  - A **persona** or a **group chat** is a card as on a dating or social site: a large picture (uploaded, or taken from the 3D model in a window where the user chooses outfit, animation and frame), the name, the start of the bio, and the controls under it.
 - **Web, chatting:** opening a card opens its chat as a tab of the platform's `TabDock`, so several chats can stand side by side. A side panel, as wide as the user drags it, has the persona, memories, summaries and files. The core's
   dialogs are used for body, voice, animations and AIs. `JoiChatsPart` is a tab of a dialog, so the chat view is ours.
 - **iOS:** SwiftUI: the same groups and cards, without tabs side by side. A chat looks as in an ordinary chat app: the icon, then the bubble. Streaming, images and files, video chat, push. Personas are
@@ -250,6 +250,9 @@ A button of a private chat with a persona that has a 3D body: the core's viewer 
   it says how many messages go, and they are deleted softly. The memories, summaries and stage events made from what is taken back go with it, so she does not remember it.
 - **API:** the core's calls plus groups, personas, profiles, conversations, group chats, wake-ups, device tokens, and one server-sent event stream per user for new lines,
   typing and unread counts, one per open chat and one per open video chat; stop, undo and roll back of a conversation.
+
+- **A changed picture** shows in the open chats at once, on the web and the iPhone.
+- **Sounds on the iPhone:** the standard sounds for a sent and a received message in the open chat, a switch in the app's settings, on at first.
 
 ### 4.11 One model
 
@@ -336,19 +339,21 @@ An idea of the user: something to do in a chat instead of writing, such as *Tip*
 
 An idea of the user: functions that fit an assistant, such as switching bodies, do not fit every persona. Built.
 
-- **Five abilities,** each a few functions: read and write files, organize files, change the mood, change clothes, switch bodies. Organizing files and switching bodies are off until someone allows them.
+- **Six abilities,** each a few functions: read and write files, organize files, make up lore (4.17), change the mood, change clothes, switch bodies. Organizing files and switching bodies are off until someone allows them.
 - **Where:** a choice on the persona goes before those of the groups around her, the nearest first, then the user's default in User Settings. Kept as extended attributes, so there is no migration.
 - What she may not do is neither offered nor named in her prompt. The choice changes seldom, so the prompt cache holds.
 
 ### 4.17 Lore she makes up
 
-An idea of the user, not built. Asked for the name of a parent, she makes one up; it should hold from then on, and memories are not sure to be there when they are needed.
+An idea of the user. Asked for the name of a parent, she makes one up; it holds from then on, and memories are not sure to be there when they are needed. Built.
 
-- **She writes it down** with a function of its own, one fact at a time. It goes into a list of its own beside the card. The user's own texts are never rewritten.
-- **Fresh lore** is told with the new messages, late in the prompt, so the cache holds.
-- **Settled lore** stands in her system prompt. Fresh lore becomes settled when a summary is made, as the cache is built anew then.
-- **The user** sees the list at the persona and can change it or take out what does not fit. It is one more ability (4.16), chosen on the persona, the groups or in the settings.
-- **To decide:** whether undo, roll back and *Write it anew* take back the lore of what they take back (proposed: yes, as with memories), and whether it holds for all chats of the persona or only the one it was made up in (proposed: all, as it is about her).
+- **She writes it down** with a function of its own, `add_lore`, one fact at a time. It goes into a list of its own beside the card. The user's own texts are never rewritten.
+- **It holds in all her chats,** private and in groups, as it is about her.
+- **Settled lore** stands in her system prompt. **Fresh lore** from another chat is told once with the new message, late in the prompt, so the cache holds. It becomes settled for a chat when the chat makes a summary or renews what
+  she knows from elsewhere, as the cache is built anew then.
+- **Undo, roll back and *Write it anew*** take back the lore of what they take back. A fact the user has changed is the user's and stays.
+- **The user** sees the list at the persona and can change it or take out what does not fit. It is one more ability (4.16). Without it she writes nothing new, and what is there still holds.
+- A table of its own (`V2__persona_lore.sql`), as it is looked up by persona and message. At most 100 facts of 400 characters.
 
 ## 5. Phases
 

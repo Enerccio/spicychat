@@ -1,37 +1,32 @@
 package com.github.enerccio.spicychat.domain.service.impl;
 
-import com.github.enerccio.joi.domain.model.impl.Body;
-import com.github.enerccio.joi.domain.model.impl.Joi;
-import com.github.enerccio.joi.domain.model.impl.Model;
-import com.github.enerccio.joi.domain.service.BodyService;
+import com.github.enerccio.joi.domain.chat.turn.TurnControllerEvent.Registration;
 import com.github.enerccio.joi.domain.service.ChatImageService;
-import com.github.enerccio.joi.domain.service.ModelService;
 import com.github.enerccio.llm.commons.domain.model.ExtendableEntity;
 import com.github.enerccio.llm.commons.domain.model.impl.Resource;
 import com.github.enerccio.llm.commons.domain.service.ResourceService;
 import com.github.enerccio.llm.commons.domain.traits.CommonTx;
 import com.github.enerccio.spicychat.domain.service.PictureService;
 import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 public class PictureServiceImpl implements PictureService {
 
-    /** The shot of a model that shows all of it. */
-    private static final String FRONT = "full-front";
+    private static final Logger log = LoggerFactory.getLogger(PictureServiceImpl.class);
 
     @Autowired
     private ChatImageService chatImageService;
     @Autowired
     private ResourceService resourceService;
-    @Autowired
-    private BodyService bodyService;
-    @Autowired
-    private ModelService modelService;
+
+    private final List<Consumer<ExtendableEntity>> watchers = new CopyOnWriteArrayList<>();
 
     @Override
     public File newUploadFile() throws Exception {
@@ -41,23 +36,6 @@ public class PictureServiceImpl implements PictureService {
     @Override
     public String store(File upload) throws Exception {
         return chatImageService.store(upload).id();
-    }
-
-    @Override
-    public String fromBody(Joi joi) throws Exception {
-        Body body = bodyService.active(joi);
-        // the body has only a reference to its model
-        Model model = body == null || body.getModel() == null ? null : modelService.find(body.getModel().getId());
-        String shot = model == null ? null : model.getSnapshots().get(FRONT);
-        // a snapshot is named by the number of its resource, not by the uuid as a picture is
-        Resource resource = shot == null ? null : resourceService.find(Long.valueOf(shot));
-        File file = resource == null ? null : resourceService.getResourceFile(resource);
-        if (file == null || !file.isFile()) {
-            return null;
-        }
-        File copy = newUploadFile();
-        Files.copy(file.toPath(), copy.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        return store(copy);
     }
 
     @Override
@@ -79,6 +57,19 @@ public class PictureServiceImpl implements PictureService {
         if (StringUtils.isNotBlank(before)) {
             resourceService.softDelete(List.of(before));
         }
+        for (Consumer<ExtendableEntity> watcher : watchers) {
+            try {
+                watcher.accept(owner);
+            } catch (Exception e) {
+                log.debug("A page could not be told of a picture", e);
+            }
+        }
+    }
+
+    @Override
+    public Registration watch(Consumer<ExtendableEntity> watcher) {
+        watchers.add(watcher);
+        return () -> watchers.remove(watcher);
     }
 
     @Override

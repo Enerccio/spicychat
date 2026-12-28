@@ -561,6 +561,37 @@
     gap: var(--lumo-space-m);
 }
 
+.spicy-photo {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-s);
+    height: 100%;
+}
+
+.spicy-photo-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--lumo-space-xs) var(--lumo-space-m);
+}
+
+.spicy-photo-view {
+    flex: 1 1 0;
+    min-height: 16rem;
+    touch-action: none;
+}
+
+.spicy-lore-row {
+    display: flex;
+    align-items: baseline;
+    gap: var(--lumo-space-s);
+}
+
+.spicy-lore-row vaadin-text-area {
+    flex: 1;
+    min-width: 0;
+}
+
 .spicy-action-row {
     width: 100%;
     box-sizing: border-box;

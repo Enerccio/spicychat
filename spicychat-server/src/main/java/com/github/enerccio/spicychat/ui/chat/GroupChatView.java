@@ -42,6 +42,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -61,8 +62,6 @@ public class GroupChatView extends TalkView {
     private GroupTalk groupTalk;
     @Autowired
     private GroupChatService groupChatService;
-    @Autowired
-    private PersonaCardService personaCardService;
     @Autowired
     private JoiService joiService;
     @Autowired
@@ -94,6 +93,19 @@ public class GroupChatView extends TalkView {
         this.chat = chat;
         this.onChange = onChange;
         build(chat.getName());
+    }
+
+    @Override
+    protected void updatePictures() throws Exception {
+        for (PersonaCard card : List.copyOf(cards.values())) {
+            updatePicture(card);
+        }
+        updatePicture(chat.getProfile());
+        GroupChat stored = groupChatService.findForUser(chat.getUuid());
+        if (stored != null && !Objects.equals(stored.getPicture(), chat.getPicture())) {
+            Picture.replace(this, chat.getName(), chat.getPicture(), stored.getPicture());
+            chat.setPicture(stored.getPicture());
+        }
     }
 
     @Override

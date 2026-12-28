@@ -24,7 +24,7 @@ The beans are in `META-INF/spring/services-config.xml` and `container-config.xml
   of her card, her world and the profile ([personas.md](personas.md)).
 - `SpicyDefaultsProvider` and `SpicyDefaults`: the built-in master template, personalities and moods. What they do not override is the core's. `SpicyPromptFields` adds the application's own prompts to the ones the user can change.
 - `SpicyLocalizationOverride`: the texts of the platform and the core as this application words them. Its own texts are the keys of `S_L`, in `SpicyLocalizationBundleEN`.
-- `persistence.xml` lists every entity, of the platform and the core too. The tables are in `migration/V1__spicychat.sql`, and Hibernate checks them at the start.
+- `persistence.xml` lists every entity, of the platform and the core too. The tables are in `migration/`: `V1__spicychat.sql` is frozen, a change is a new file after the last. Flyway runs them, and Hibernate checks them at the start.
 - `ChatsApi` (`JoiApiRoute`): the calls of the application in the HTTP API ([api.md](api.md)). `PushFields` (`SettingsFieldsContributor`): the key for pushes in the administration.
 
 ## Conversations

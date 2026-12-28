@@ -37,6 +37,10 @@ public final class AppModel {
     /// The chat in front.
     public private(set) var opened: String?
     public private(set) var push: PushState?
+    /// Whether a chat in front has sounds.
+    public var sounds: Bool {
+        didSet { defaults.set(sounds, forKey: Sounds.key) }
+    }
 
     public private(set) var api: (any SpicyAPI)?
     private let defaults: UserDefaults
@@ -58,6 +62,7 @@ public final class AppModel {
         self.keys = keys
         self.transport = transport
         serverText = defaults.string(forKey: Keys.server) ?? ""
+        sounds = defaults.object(forKey: Sounds.key) as? Bool ?? true
     }
 
     private enum Keys {
@@ -297,6 +302,7 @@ public final class AppModel {
         if let model = chats[id] { return model }
         guard let api else { return nil }
         let model = ChatModel(id: id, chat: chat, api: api)
+        model.onSound = { [weak self] in if self?.sounds == true { Sounds.play($0) } }
         model.onSeen = { [weak self] in Task { await self?.refresh() } }
         chats[id] = model
         return model

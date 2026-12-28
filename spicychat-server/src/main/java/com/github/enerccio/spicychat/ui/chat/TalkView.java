@@ -78,6 +78,12 @@ import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
+import com.github.enerccio.spicychat.domain.service.UserProfileService;
+import com.github.enerccio.spicychat.domain.service.PictureService;
+import com.github.enerccio.spicychat.domain.service.PersonaCardService;
+import com.github.enerccio.spicychat.domain.model.PersonaCard;
+import com.github.enerccio.joi.domain.chat.turn.TurnControllerEvent.Registration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -117,6 +123,12 @@ abstract class TalkView extends VerticalLayout {
     protected Reactions reactions;
     @Autowired
     private ChatMediumService chatMediumService;
+    @Autowired
+    private PictureService pictureService;
+    @Autowired
+    protected PersonaCardService personaCardService;
+    @Autowired
+    protected UserProfileService userProfileService;
 
     protected final MessagePromptViewer promptViewer = new MessagePromptViewer();
     protected final DateFormat format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
@@ -138,6 +150,7 @@ abstract class TalkView extends VerticalLayout {
     /** Whether the personas write on their own, and where that is set up. */
     protected Button wakeButton;
 
+    private Registration watchingPictures;
     protected final List<ChatImageService.Image> pending = new ArrayList<>();
     protected final List<PendingFile> pendingFiles = new ArrayList<>();
     protected boolean canSee;
@@ -207,9 +220,16 @@ abstract class TalkView extends VerticalLayout {
             // the pieces of a turn that ran while the view was away are gone: its rows are drawn anew from what comes
             load();
             watch(e.getUI());
+            UI ui = e.getUI();
+            watchingPictures = pictureService.watch(_ -> OnPage.run(ui, this::checkPictures));
+            checkPictures();
         });
         addDetachListener(e -> {
             unwatch();
+            if (watchingPictures != null) {
+                watchingPictures.unregister();
+                watchingPictures = null;
+            }
             if (e.getUI().isClosing()) {
                 pendingFiles.forEach(TalkView::discard);
                 pendingFiles.clear();
@@ -226,6 +246,34 @@ abstract class TalkView extends VerticalLayout {
     }
 
     protected abstract Component head() throws Exception;
+
+    /** Shows the pictures of those in the chat that are others now. */
+    protected abstract void updatePictures() throws Exception;
+
+    private void checkPictures() {
+        try {
+            updatePictures();
+        } catch (Exception e) {
+            LoggerFactory.getLogger(getClass()).warn("The pictures of a chat could not be read anew", e);
+        }
+    }
+
+    /** The picture of the user, which another page may have changed. */
+    protected void updatePicture(UserProfile held) throws Exception {
+        UserProfile stored = userProfileService.findForUser(held.getUuid());
+        if (stored != null && !Objects.equals(stored.getPicture(), held.getPicture())) {
+            Picture.replace(this, held.getHandle(), held.getPicture(), stored.getPicture());
+            held.setPicture(stored.getPicture());
+        }
+    }
+
+    protected void updatePicture(PersonaCard held) throws Exception {
+        PersonaCard stored = personaCardService.findForUser(held.getUuid());
+        if (stored != null && !Objects.equals(stored.getPicture(), held.getPicture())) {
+            Picture.replace(this, personaCardService.name(held), held.getPicture(), stored.getPicture());
+            held.setPicture(stored.getPicture());
+        }
+    }
 
     /** The chat, as what wakes its personas. */
     protected abstract WakesUp wakesUp();

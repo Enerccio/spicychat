@@ -48,6 +48,10 @@ public final class ChatModel: Identifiable {
     @ObservationIgnored let api: any SpicyAPI
     /// Told when the messages were seen: the numbers of the first page are other ones.
     @ObservationIgnored var onSeen: () -> Void = {}
+    /// Told when something was sent, and when a persona wrote while the page is in front.
+    @ObservationIgnored var onSound: (Sounds.Effect) -> Void = { _ in }
+    /// She speaks in a video chat: no sounds beside that.
+    @ObservationIgnored var speaks = false
     @ObservationIgnored private var seeing: Task<Void, Never>?
     /// The page is in front: what comes is read by that.
     @ObservationIgnored var visible = false
@@ -121,6 +125,8 @@ public final class ChatModel: Identifiable {
                 let new = try event.decode(TalkEntries.self)
                 if let turn = new.turn { turns.removeAll { $0.id == turn } }
                 let ids = Set(new.entries.map(\.id))
+                let known = Set(entries.map(\.id))
+                if new.entries.contains(where: { $0.kind == "persona" && !known.contains($0.id) }) { sound(.received) }
                 entries.removeAll { ids.contains($0.id) }
                 entries += new.entries
                 if !isGroup, turns.isEmpty { busy = false }
@@ -209,6 +215,7 @@ public final class ChatModel: Identifiable {
             attachments = []
             do {
                 try await api.say(id, Say(text: words, images: going.filter(\.image).compactMap(\.uploaded), files: going.filter { !$0.image }.compactMap(\.uploaded)))
+                sound(.sent)
                 going.forEach { try? FileManager.default.removeItem(at: $0.file) }
             } catch {
                 text = text.isEmpty ? words : words + "\n" + text
@@ -264,7 +271,10 @@ public final class ChatModel: Identifiable {
     public func perform(_ deed: ChatDeed, _ entered: [String] = []) {
         let values = entered.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         guard values.count == deed.asked.count, !values.contains("") else { return }
-        run { api, id in try await api.perform(id, Act(action: deed.id, argument: values.count == 1 ? values[0] : nil, arguments: values)) }
+        run { api, id in
+            try await api.perform(id, Act(action: deed.id, argument: values.count == 1 ? values[0] : nil, arguments: values))
+            self.sound(.sent)
+        }
     }
 
     /// The emojis that are offered.
@@ -308,6 +318,10 @@ public final class ChatModel: Identifiable {
         guard let asked else { return }
         self.asked = nil
         run { api, id in _ = try await api.rollBack(id, to: asked.exchange) }
+    }
+
+    private func sound(_ effect: Sounds.Effect) {
+        if visible, !speaks { onSound(effect) }
     }
 
     private func show(_ error: any Error) {

@@ -29,6 +29,8 @@ When the video stream opens and the package of her body (`.joia`) is missing or 
 
 **Actions:** `actions` of a chat lists what can be done in it, `POST chats/*/act` does one, with `arguments`, one value for each name in the action's `arguments`. `argument` does the same for an action that asks for one thing. The entry has the kind `action` and in `text` what the chat shows; what the model is told is not sent.
 
+**A changed picture** of somebody in the chat sends `reload`: the app loads the chat anew.
+
 **More than one message in a turn:** when the user writes before the reply is there, the turn ends with `entries` without any, and a new one begins. Its `typing` has the first message in `said` and the others in `more`. In the
 transcript they are entries with one `exchange`.
 

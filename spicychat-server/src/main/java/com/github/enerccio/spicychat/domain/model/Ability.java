@@ -3,11 +3,12 @@ package com.github.enerccio.spicychat.domain.model;
 import com.github.enerccio.joi.domain.chat.BodyTools;
 import com.github.enerccio.joi.domain.chat.MoodTools;
 import com.github.enerccio.joi.domain.chat.WorkspaceTools;
+import com.github.enerccio.spicychat.chat.Lore;
 import com.github.enerccio.spicychat.loc.S_L;
 import java.util.Set;
 
 /**
- * What a persona may do by herself, beside talking and remembering: each one is a few of the functions of the core. A persona or a group
+ * What a persona may do by herself, beside talking and remembering: each one is a few functions. A persona or a group
  * allows it or not, else what is inherited counts ({@code AbilityService}). The order is that of the pages.
  */
 public enum Ability {
@@ -16,6 +17,7 @@ public enum Ability {
     /** Of no use without {@link #FILES}. */
     SORT_FILES("sort-files", false, S_L.LABEL_ABILITY_SORT_FILES, S_L.HELP_ABILITY_SORT_FILES, "copy_file", "delete_file", "grep_files", "merge_files", "move_file",
             "regex_replace_in_file", "replace_in_file", "unzip_file", WorkspaceTools.LIST_IMAGES, WorkspaceTools.SAVE_IMAGE),
+    LORE("lore", true, S_L.LABEL_ABILITY_LORE, S_L.HELP_ABILITY_LORE, Lore.ADD_LORE),
     MOOD("mood", true, S_L.LABEL_ABILITY_MOOD, S_L.HELP_ABILITY_MOOD, MoodTools.SET_MOOD),
     CLOTHES("clothes", true, S_L.LABEL_ABILITY_CLOTHES, S_L.HELP_ABILITY_CLOTHES, BodyTools.CHANGE_BODY_PART, BodyTools.LIST_OUTFITS, BodyTools.SET_OUTFIT),
     BODIES("bodies", false, S_L.LABEL_ABILITY_BODIES, S_L.HELP_ABILITY_BODIES, BodyTools.LIST_BODIES, BodyTools.SWITCH_BODY);

@@ -30,6 +30,7 @@ struct ChatView: View {
                 await model.follow()
             }
             .task(id: video.map(ObjectIdentifier.init)) { await video?.follow() }
+            .onChange(of: video == nil) { model.speaks = video != nil }
             .onAppear {
                 model.visible = true
                 model.seen()

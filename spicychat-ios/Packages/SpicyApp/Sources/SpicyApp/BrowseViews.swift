@@ -198,7 +198,7 @@ struct Tile: View {
 }
 
 struct SettingsView: View {
-    let app: AppModel
+    @Bindable var app: AppModel
     @Environment(\.scenePhase) private var scene
     @Environment(\.dismiss) private var dismiss
     @State private var leaving = false
@@ -216,6 +216,11 @@ struct SettingsView: View {
                     } else {
                         Text("The administrator of the server has not set up notifications for phones.").foregroundStyle(.secondary)
                     }
+                }
+                Section {
+                    Toggle("Sounds", isOn: $app.sounds)
+                } footer: {
+                    Text("When you send a message, and when one comes in the open chat. Silent when the phone is, and in a video chat.")
                 }
                 Section("Server") {
                     Text(app.serverText).textSelection(.enabled)

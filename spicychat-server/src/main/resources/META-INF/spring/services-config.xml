@@ -65,6 +65,14 @@
     <!-- what a persona knows in one chat from her others -->
     <bean class="com.github.enerccio.spicychat.chat.Elsewhere" />
     <bean class="com.github.enerccio.spicychat.chat.ElsewhereStore" />
+    <!-- what a persona made up about herself -->
+    <bean id="personaLoreRepository" class="com.github.enerccio.spicychat.domain.repository.impl.JpaPersonaLoreRepository">
+        <property name="entityManager" ref="em" />
+    </bean>
+    <bean class="com.github.enerccio.spicychat.domain.service.impl.PersonaLoreServiceImpl">
+        <property name="repository" ref="personaLoreRepository" />
+    </bean>
+    <bean class="com.github.enerccio.spicychat.chat.Lore" />
     <!-- personas who write on their own, and the pages that are told what anyone writes -->
     <bean class="com.github.enerccio.spicychat.chat.WakeStore" />
     <bean class="com.github.enerccio.spicychat.chat.Wakes" />

@@ -23,9 +23,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -38,8 +35,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** The open video chats as the stage of the core, with a speech server of the test. */
 class VideoChatsTest extends PlatformTestBase {
 
-    @Autowired
-    private PictureService pictures;
     @Autowired
     private VideoChats videoChats;
     @Autowired
@@ -132,20 +127,6 @@ class VideoChatsTest extends PlatformTestBase {
 
     private void giveBody() throws Exception {
         TestCharacter.embody(joi(), modelService, bodyService, packService);
-    }
-
-    @Test
-    void herPictureIsTakenFromHerModel() throws Exception {
-        assertThat(pictures.fromBody(joi())).as("no body").isNull();
-        giveBody();
-        assertThat(pictures.fromBody(joi())).as("no snapshots yet").isNull();
-        ByteArrayOutputStream jpg = new ByteArrayOutputStream();
-        ImageIO.write(new BufferedImage(6, 8, BufferedImage.TYPE_INT_RGB), "jpg", jpg);
-        modelService.storeSnapshots(modelService.findAllByName().getFirst(), Map.of("full-front", jpg.toByteArray()));
-
-        String picture = pictures.fromBody(cards.findForUser(mira.getUuid()).getJoi());
-        assertThat(picture).isNotNull();
-        assertThat(ImageIO.read(pictures.file(picture)).getHeight()).isEqualTo(8);
     }
 
     private void giveVoice() throws Exception {

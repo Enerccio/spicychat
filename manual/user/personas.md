@@ -26,7 +26,7 @@ reworking her with the wizard, and changing the order.
 
 | Field | What it is for |
 |---|---|
-| Picture | uploaded, pasted with Ctrl+V, or taken from her 3D model |
+| Picture | uploaded, pasted with Ctrl+V, or taken from her 3D model ([Picture from the 3D model](#picture-from-the-3d-model)) |
 | Age | 18 or more; may be empty |
 | Talkativeness | how often she speaks up in a [group chat](group-chats.md) |
 | Medium | what your private chat with her is in the story ([Chat media](#chat-media)) |
@@ -35,10 +35,31 @@ reworking her with the wizard, and changing the order.
 | Appearance | how she looks; the description of her 3D model is used instead when it has one |
 | Example lines | a few lines as she would say them |
 | First message | what a new chat begins with; empty when you begin |
+| Lore she made up | what she made up about herself in her chats ([Lore she makes up](#lore-she-makes-up)) |
 | What personas may do | what she can do by herself ([What personas may do](#what-personas-may-do)) |
 | Actions | what you can do in her chats instead of writing ([Actions](#actions)) |
 
 Write `{{char}}` for her and `{{user}}` for yourself, and the names are put in. *Model and voice* has her name, model, voice and personality; the other tabs her 3D body, animations and prompts. Changes are saved as you make them.
+
+### Picture from the 3D model
+
+*From the 3D model* opens a window with her active body. What is in the bright frame will be on the picture.
+
+- *Outfit* dresses her for the picture. What she wears in her chats stays as it is.
+- *Animation* moves her, *Pause* holds her in the moment you like.
+- Drag to turn her, or choose *Moves* and drag to move her in the frame. The wheel or two fingers zoom.
+
+*Take the picture* makes it her picture. A new picture shows in the open chats at once.
+
+## Lore she makes up
+
+Ask a persona something nobody has written down, such as the name of her mother, and she makes it up and keeps it. From then on it is true in all her chats, also in groups.
+
+What she made up is listed in her dialog under *Lore she made up*. Change what does not fit, or take it out. Your own texts about her are never changed.
+
+*Undo*, *Roll back to here* and *Write it anew* also take back what she made up in the messages they take back. What you have changed yourself stays.
+
+When you do not want it, set *Make up lore* to *No* under [What personas may do](#what-personas-may-do). What is in the list still holds until you take it out.
 
 ## The wizards
 
@@ -83,6 +104,7 @@ Beside talking and remembering, a persona can do some things by herself. Each is
 |---|---|---|
 | Read and write files | give you texts as files, read what you send. Without it she cannot open your [files](chat.md#files) | yes |
 | Organize files | move, join, edit, search and delete her files. Needs the one above | no |
+| Make up lore | write down what she makes up about herself ([Lore she makes up](#lore-she-makes-up)) | yes |
 | Change the mood | change today's mood when a conversation moves her | yes |
 | Change clothes | change the outfit and the parts of her 3D body | yes |
 | Switch bodies | move into another of her 3D bodies | no |

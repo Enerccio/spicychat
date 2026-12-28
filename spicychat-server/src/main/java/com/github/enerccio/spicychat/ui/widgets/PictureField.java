@@ -3,6 +3,8 @@ package com.github.enerccio.spicychat.ui.widgets;
 import com.flowingcode.vaadin.addons.fontawesome.FontAwesome.Solid;
 import com.github.enerccio.joi.domain.chat.ChatImages;
 import com.github.enerccio.joi.domain.model.impl.Joi;
+import com.github.enerccio.joi.domain.service.BodyService;
+import com.github.enerccio.joi.domain.service.ModelService;
 import com.github.enerccio.llm.commons.CssStyles;
 import com.github.enerccio.llm.commons.loc.L;
 import com.github.enerccio.llm.commons.loc.Localization;
@@ -12,6 +14,7 @@ import com.github.enerccio.spicychat.domain.service.PictureService;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
 import com.github.enerccio.spicychat.ui.SpicyJavascriptLibrary;
+import com.github.enerccio.spicychat.ui.dialogs.ModelPhotoDialog;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
@@ -24,7 +27,7 @@ import java.util.function.Consumer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Configurable;
 
-/** Chooses a picture: uploads one, takes the one of the 3D model where there is one, or removes it. The owner is told of every change. */
+/** Chooses a picture: uploads one, takes one of the 3D model where there is one, or removes it. The owner is told of every change. */
 @Configurable(preConstruction = true)
 public class PictureField extends Div {
 
@@ -32,6 +35,10 @@ public class PictureField extends Div {
     private Localization loc;
     @Autowired
     private PictureService pictureService;
+    @Autowired
+    private BodyService bodyService;
+    @Autowired
+    private ModelService modelService;
 
     private final Div shown = new Div();
     private final Consumer<String> onChange;
@@ -105,12 +112,11 @@ public class PictureField extends Div {
 
     private void fromBody(Joi joi) {
         try {
-            String uuid = pictureService.fromBody(joi);
-            if (uuid == null) {
+            if (ModelPhotoDialog.shows(joi, bodyService, modelService)) {
+                new ModelPhotoDialog(joi, this::uploaded).open();
+            } else {
                 Notification.warning(loc.getValue(S_L.MSG_NO_MODEL_PICTURE));
-                return;
             }
-            change(uuid);
         } catch (Exception e) {
             UIUtils.internalServerError(loc, e);
         }

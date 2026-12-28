@@ -60,6 +60,9 @@ public class SpicyConversations implements ConversationContext {
     @Autowired
     private Elsewhere elsewhere;
     @Autowired
+    @Lazy
+    private Lore lore;
+    @Autowired
     private ChatMediumService chatMediumService;
     @Autowired
     private AbilityService abilityService;
@@ -189,6 +192,9 @@ public class SpicyConversations implements ConversationContext {
         data.setGroupChat(member == null ? null : member.getChat().getName());
         data.setCompany(member == null ? null : groupPrompts.company(member));
         data.setElsewhere(elsewhere.of(joi, conversation));
+        // after the snapshot: what is settled goes by when that was made
+        data.setMadeUp(lore.settled(joi, conversation));
+        data.setMakesUp(abilityService.allowed(card, Ability.LORE));
         return data;
     }
 

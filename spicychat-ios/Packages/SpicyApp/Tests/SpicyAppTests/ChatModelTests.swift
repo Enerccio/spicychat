@@ -40,6 +40,40 @@ private func page(_ entries: [TalkEntry], more: Bool = false) -> TalkPage {
         #expect(!model.busy)
     }
 
+    @Test func whatIsSentAndWhatComesIsHeard() async throws {
+        let api = FakeAPI(page([entry("a")]))
+        let (model, task) = try await following(api)
+        defer { task.cancel() }
+        var heard: [Sounds.Effect] = []
+        model.onSound = { heard.append($0) }
+        api.send(path, "entries", TalkEntries(turn: nil, entries: [entry("b")]))
+        try await until { model.entries.count == 2 }
+        #expect(heard.isEmpty, "nobody looks at the chat")
+        model.visible = true
+        model.text = "Hello"
+        await model.send()
+        #expect(heard == [.sent])
+        api.send(path, "entries", TalkEntries(turn: nil, entries: [entry("c.user", "user", "Hello", exchange: "c"), entry("c")]))
+        try await until { model.entries.count == 4 }
+        #expect(heard == [.sent, .received])
+        api.send(path, "entries", TalkEntries(turn: nil, entries: [entry("c")]))
+        api.send(path, "entries", TalkEntries(turn: nil, entries: [entry("d.user", "user", "Bye", exchange: "d")]))
+        try await until { model.entries.count == 5 }
+        #expect(heard == [.sent, .received], "not for what was there, nor for the user's own")
+        model.speaks = true
+        api.send(path, "entries", TalkEntries(turn: nil, entries: [entry("e")]))
+        try await until { model.entries.count == 6 }
+        #expect(heard == [.sent, .received])
+    }
+
+    @Test func theSoundsAreAChoice() {
+        let defaults = UserDefaults(suiteName: "spicychat-test-" + UUID().uuidString)!
+        let app = AppModel(defaults: defaults, store: MemoryCredentialStore())
+        #expect(app.sounds)
+        app.sounds = false
+        #expect(!AppModel(defaults: defaults, store: MemoryCredentialStore()).sounds)
+    }
+
     @Test func aTurnThatWasStoppedLeavesNothing() async throws {
         let api = FakeAPI(page([]))
         let (model, task) = try await following(api)

@@ -25,6 +25,10 @@ The app warns when the connection is not encrypted. Pair over plain `http` only 
 
 The camera above a private chat opens the [video chat](video-chat.md), when she has a 3D body.
 
+## Sounds
+
+The app plays a sound when you send a message, and when one comes in the open chat. It is silent when the phone is, and in a video chat. Turn it off with *Sounds* in the settings of the app.
+
 ## Notifications
 
 The app tells you when a persona writes while nobody has the chat open. A tap opens the chat. In the settings of the app choose *When a persona writes on their own*, *Replies*, or both.

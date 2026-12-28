@@ -58,6 +58,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ChatsApiTest extends PlatformTestBase {
 
     @Autowired
+    private com.github.enerccio.spicychat.domain.service.PictureService pictureService;
+    @Autowired
     private JoiApi api;
     @Autowired
     private ApiKeyService apiKeyService;
@@ -306,6 +308,24 @@ class ChatsApiTest extends PlatformTestBase {
         until(() -> live.names().contains("reload"));
         assertThat(entries(chat)).hasSize(2);
         assertThat(ok("TakenBack", "POST", "chats/" + chat + "/rollback", "{\"exchange\": \"" + first + "\"}").get("count").getAsInt()).isZero();
+    }
+
+    @Test
+    void anotherPictureHasTheChatReadAnew() throws Exception {
+        String chat = chat();
+        live = new Live("chats/" + chat + "/events");
+        until(() -> live.names().contains("busy"));
+        PersonaCard card = cards.findForUser(ok("Chat", "GET", "chats/" + chat, null).get("persona").getAsString());
+        pictureService.link(cards.create("Bram", null), null, "x");
+        java.io.File file = pictureService.newUploadFile();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(6, 8, java.awt.image.BufferedImage.TYPE_INT_RGB), "jpg", file);
+        String picture = pictureService.store(file);
+        assertThat(live.names()).as("someone else").doesNotContain("reload");
+        card.setPicture(picture);
+        card = cards.save(card);
+        pictureService.link(card, null, picture);
+        until(() -> live.names().contains("reload"));
+        assertThat(ok("Chat", "GET", "chats/" + chat, null).get("picture").getAsString()).isEqualTo(picture);
     }
 
     @Test

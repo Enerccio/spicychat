@@ -82,10 +82,6 @@ public class ChatView extends TalkView {
     @Autowired
     private PrivateChatService privateChatService;
     @Autowired
-    private PersonaCardService personaCardService;
-    @Autowired
-    private UserProfileService userProfileService;
-    @Autowired
     private JoiService joiService;
     @Autowired
     private BodyService bodyService;
@@ -138,6 +134,12 @@ public class ChatView extends TalkView {
         this.name = personaCardService.name(card);
         build(name);
         getElement().appendChild(audio);
+    }
+
+    @Override
+    protected void updatePictures() throws Exception {
+        updatePicture(card);
+        updatePicture(chat.getProfile());
     }
 
     @Override

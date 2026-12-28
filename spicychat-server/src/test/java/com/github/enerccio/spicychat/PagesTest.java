@@ -1,5 +1,16 @@
 package com.github.enerccio.spicychat;
 
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.github.enerccio.joi.domain.bodies.TestCharacter;
+import com.vaadin.flow.component.html.Image;
+import com.github.enerccio.spicychat.ui.widgets.LoreField;
+import com.github.enerccio.spicychat.ui.dialogs.ModelPhotoDialog;
+import com.github.enerccio.joi.domain.service.AnimationPackService;
+import com.github.enerccio.joi.domain.service.ModelService;
+import com.github.enerccio.joi.domain.service.BodyService;
+import com.github.enerccio.joi.domain.model.impl.Joi;
+import com.github.enerccio.joi.domain.bodies.Outfit;
 import com.github.enerccio.spicychat.ui.dialogs.WizardDialog;
 import com.github.enerccio.spicychat.ui.dialogs.GroupWizardDialog;
 import com.github.enerccio.spicychat.ui.dialogs.PersonaWizardDialog;
@@ -113,6 +124,13 @@ class PagesTest extends PlatformTestBase {
 
     @Autowired
     private com.github.enerccio.spicychat.chat.Reactions reactions;
+
+    @Autowired
+    private BodyService bodyService;
+    @Autowired
+    private ModelService modelService;
+    @Autowired
+    private AnimationPackService packService;
 
     private UI ui;
     /** What the pages show as an unexpected failure, which they log: a test with one fails. */
@@ -335,6 +353,90 @@ class PagesTest extends PlatformTestBase {
         File file = pictures.newUploadFile();
         ImageIO.write(new BufferedImage(40, 30, BufferedImage.TYPE_INT_RGB), "png", file);
         return pictures.store(file);
+    }
+
+    @Test
+    void aPictureIsTakenOfHerModel() throws Exception {
+        Joi joi = persona("Mira", null).getJoi();
+        assertThat(ModelPhotoDialog.shows(joi, bodyService, modelService)).as("no body").isFalse();
+        TestCharacter.embody(joiService.find(joi.getId()), modelService, bodyService, packService);
+        joi = joiService.find(joi.getId());
+        assertThat(ModelPhotoDialog.shows(joi, bodyService, modelService)).isTrue();
+        var body = bodyService.active(joi);
+        var worn = bodyService.partStates(body, null);
+        ModelPhotoDialog dialog = new ModelPhotoDialog(joi, (_, _) -> {
+        });
+        assertThat(dialog.getOutfit().getListDataView().getItems()).extracting(Outfit::name)
+                .containsExactlyElementsOf(bodyService.outfits(body).stream().map(Outfit::name).toList()).isNotEmpty();
+        dialog.getOutfit().setValue(bodyService.outfits(body).getFirst());
+        assertThat(bodyService.partStates(bodyService.active(joi), null)).as("only for the picture").isEqualTo(worn);
+        assertThat(dialog.getPause().isEnabled()).isFalse();
+        dialog.getAnimation().setValue(bodyService.animations(body).getFirst());
+        assertThat(dialog.getPause().isEnabled()).as("the animations of the test have no clips").isFalse();
+    }
+
+    @Test
+    void anotherPictureShowsInTheOpenChats() throws Exception {
+        keepDownloads();
+        PersonaCard mira = persona("Mira", null);
+        UserProfile me = profiles.preferred();
+        PersonasPart part = part();
+        open(part, mira, null);
+        ChatView view = part.getChats().getFirst();
+        llm.enqueue(MockLLMResponse.text("Hello."));
+        view.sendForTest("Hi");
+        until(() -> view.getShown().size() == 1);
+        assertThat(count(view, Image.class)).as("only letters").isZero();
+
+        mira = cards.findForUser(mira.getUuid());
+        String first = picture();
+        mira.setPicture(first);
+        mira = cards.save(mira);
+        pictures.link(mira, null, first);
+        assertThat(count(view, Image.class)).as("in the head and beside her words").isEqualTo(2);
+        me.setPicture(picture());
+        me = profiles.save(me);
+        pictures.link(me, null, me.getPicture());
+        assertThat(count(view, Image.class)).isEqualTo(3);
+
+        // changed while the chat was away
+        ui.remove(view);
+        mira.setPicture(null);
+        mira = cards.save(mira);
+        pictures.link(mira, first, null);
+        assertThat(count(view, Image.class)).isEqualTo(3);
+        ui.add(view);
+        assertThat(count(view, Image.class)).as("the user's").isEqualTo(1);
+    }
+
+    private static long count(Component in, Class<? extends Component> type) {
+        return find(in, type).size();
+    }
+
+    private static <T extends Component> List<T> find(Component in, Class<T> type) {
+        List<T> found = new java.util.ArrayList<>();
+        find(in.getElement(), type, found);
+        return found;
+    }
+
+    private static <T extends Component> void find(com.vaadin.flow.dom.Element in, Class<T> type, List<T> found) {
+        in.getComponent().filter(type::isInstance).map(type::cast).ifPresent(found::add);
+        in.getChildren().forEach(child -> find(child, type, found));
+    }
+
+    @Test
+    void whatShePutIntoHerLoreIsChangedAtThePersona() throws Exception {
+        PersonaCard mira = persona("Mira", null);
+        PrivateChat chat = chats.open(mira, profiles.preferred());
+        llm.enqueue(MockLLMResponse.text("Ilse.").andToolCall("add_lore", "{\"fact\":\"My mother is called Ilse.\"}"));
+        chatService.chat(joiService.find(mira.getJoi().getId()), new TurnInput("Your mother?", null, false, false).in(chat.getConversation()), null).get(30, TimeUnit.SECONDS);
+        LoreField field = new LoreField(mira.getJoi());
+        TextArea fact = find(field, TextArea.class).getFirst();
+        assertThat(fact.getValue()).isEqualTo("My mother is called Ilse.");
+        assertThat(find(new LoreField(persona("Bram", null).getJoi()), TextArea.class)).isEmpty();
+        find(field, Button.class).getFirst().click();
+        assertThat(find(field, TextArea.class)).isEmpty();
+        assertThat(find(new LoreField(mira.getJoi()), TextArea.class)).isEmpty();
     }
 
     @Test

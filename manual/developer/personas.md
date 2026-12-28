@@ -2,7 +2,7 @@
 
 ## Entities
 
-They are in `domain/model`, their tables in `V1__spicychat.sql`. They point to the core's entities, never the other way.
+They are in `domain/model`, their tables in the migrations (`V1__spicychat.sql` and those after it). They point to the core's entities, never the other way.
 
 | Entity | What it is |
 |---|---|
@@ -10,6 +10,7 @@ They are in `domain/model`, their tables in `V1__spicychat.sql`. They point to t
 | `PersonaCard` | one to one with a core `Joi`: who she is, her place, and her epoch (when her story began) |
 | `UserProfile` | who the user is in a chat; one is preferred. `handle` (the column `name`) is for the pages and the API, `getName()` for everything a model reads |
 | `PrivateChat` | one for each persona and profile, one to one with a core `Conversation`; `readAt` is what the unread count goes by |
+| `PersonaLore` | one fact a persona made up about herself, with the message of the turn it was made in (none once the user changed it) and `since`, when it was written or changed |
 | `PersonaTemplate`, `PersonaDraft` | the user's templates of the persona wizard, and the unfinished drafts of both wizards |
 
 The core's name of a persona is her name; deleting her deletes the `Joi`, and the card returns with it from the trash. A group that is deleted while a card still names it counts as none.
@@ -26,6 +27,14 @@ world and the profile into `SpicyChatTemplateData`; `SpicyDefaults` has the mast
 `AbilityService` says what a persona may do by herself. An `Ability` is a few functions of the core with a default; a new one is a constant and its texts. The choice is kept by its key on the card and the group (`abilities`, true or
 false, missing for inherited), the user's defaults in the settings (`spicychat.abilities`). `SpicyConversations.withheld` gives the core the names of the functions she does not have. With them are those her body has nothing for: no outfits, no parts to switch, no second body. The core leaves them out, and her prompt then names no
 outfits, parts or bodies to switch; `{{files}}` of the master prompt says whether she has files. In a group chat her own abilities count, as in private.
+
+`Lore` keeps what she makes up. It offers `add_lore`, unless the ability `LORE` is withheld: the core leaves out only its own functions, so a tool provider of ours asks `SpicyConversations.withheld` itself. The fact is stored with
+the message of her turn, after it is stored.
+
+- **Settled** for a chat is what is older than the chat's snapshot of her other chats (`elsewhereAt`, renewed with a summary). It is `{{madeUp}}` in the master prompt, so it changes only when the cache is built anew anyway.
+- **Fresh** is what came later from another chat or was changed by the user. It is told once behind the user's words (`SpicyPromptField.LORE_NOTE`, kept in `ChatMessage.addition`). In the chat it was made in, her own call is in the history.
+- `PersonaLoreService.takeBack` deletes the facts of messages that are taken back, in private and group chats.
+- `{{makesUp}}` says whether she has the function. Without it the facts stay in the prompt.
 
 A medium has a list of `ChatFeature`s: what can be done in its chats. The built-in ones have theirs in `SpicyDefaults`, the user's own keep the keys with their text. `ChatMediumService.has(conversation, feature)` answers for the
 functions, the pages and the API. For a new feature add a constant, its text in `S_L`, and a tool provider that asks `has`. The functions of the features follow from the medium alone, never from the turn, for the prompt cache.
@@ -95,6 +104,9 @@ message than the last, so a second click changes nothing. The button is under ev
 - `TextsPanel`: a settings tab with built-in and own texts, for the wizard's templates and the chat media.
 - `SpicyJavascriptLibrary.pastePictures`: pasted pictures go to the `PictureField` or `PhotosField` of the dialog that has the focus, else the one under the pointer, else the first.
 - `Picture`, `PictureField`, `PhotosField`: pictures are resources of the user (`PictureService`). An upload has no owner until the entity is saved and is swept after an hour without one.
+  `PictureService.link` tells the watchers (`watch`) whose picture changed: the open chats put it in place (`Picture.replace`), and the streams of the phones get `reload`.
+- `ModelPhotoDialog`: takes her picture from the core's `ModelViewer`, with a frame (`setCutout`), dragging that turns or moves (`setDragMoves`) and `shoot`, which uploads what is in the frame. Outfit and animation are only set in the viewer.
+- `LoreField`: the list of her made up facts in her dialog.
 
 A class that uses an injected service in its constructor needs `@Configurable(preConstruction = true)`.
 

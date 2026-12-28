@@ -25,6 +25,7 @@ import com.github.enerccio.spicychat.domain.model.UserProfile;
 import com.github.enerccio.spicychat.domain.repository.PrivateChatRepository;
 import com.github.enerccio.spicychat.domain.service.PrivateChatService;
 import com.github.enerccio.spicychat.domain.templates.FirstMessageTemplateData;
+import com.github.enerccio.spicychat.domain.service.PersonaLoreService;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +51,8 @@ public class PrivateChatServiceImpl extends ExtendableServiceImpl<PrivateChat, P
     @Autowired
     @Lazy
     private Elsewhere elsewhere;
+    @Autowired
+    private PersonaLoreService personaLoreService;
     @Autowired
     @Lazy
     private Wakes wakes;
@@ -139,6 +142,7 @@ public class PrivateChatServiceImpl extends ExtendableServiceImpl<PrivateChat, P
 
     private List<ChatMessage> takeBack(Joi joi, ChatMessage first) throws Exception {
         List<ChatMessage> gone = summarizerService.takeBack(joi, first);
+        personaLoreService.takeBack(joi, gone);
         elsewhere.forget(joi);
         PrivateChat chat = getRepository().findOf(first.getConversation());
         if (chat != null) {
