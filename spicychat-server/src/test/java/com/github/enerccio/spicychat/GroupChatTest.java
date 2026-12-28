@@ -447,7 +447,7 @@ class GroupChatTest extends PlatformTestBase {
         assertThatThrownBy(() -> chat(SpeakerChoice.RULES, 1)).isInstanceOf(IllegalArgumentException.class);
         GroupChat hidden = chat;
         login();
-        assertThatThrownBy(() -> groupChats.say(hidden, "Hello", List.of(), List.of())).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> groupChats.say(hidden, null, "Hello", List.of(), List.of())).isInstanceOf(IllegalArgumentException.class);
         assertThat(groupChats.findChats()).isEmpty();
     }
 }

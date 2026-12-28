@@ -374,6 +374,17 @@ An idea of the user. A group defines categories, a name and what it is about, su
 - **A night opens them again:** once the day is summarized as a whole and nobody wrote for 45 minutes. A summary during a talk, or after a pause on the same day, takes nothing.
 - **Undo, roll back and *Write it anew*** bring back the value before. The user sees and changes the values in the panel beside the chat on the web.
 
+### 4.20 Requests: what a persona asks of the user
+
+An idea of the user, the reverse of the actions (4.15): "Send me 250$ in cash". Built.
+
+- **Set up beside the actions,** on a persona or a group, with the same kind of texts; the values are written by the model as arguments of a function call. Inherited as actions are.
+- **Three answers:** yes or no; something the user writes, where the field says what and the next message has to be it; an action of the chat, with her values filled in.
+- **With words or without:** the call ends her turn. The request stands under her words, or alone.
+- **Ignoring it** is possible except for an answer to write. The user writes or does something else, and the model is told that the action was refused, or the question not answered.
+- **In a group chat** a request ends the round, the one who asked answers first, and all know what was asked and answered.
+- The request is kept in her function call, so undo, roll back and *Write it anew* need nothing of their own, and there is no migration.
+
 ## 5. Phases
 
 Each ends with tests, its manual page and something to try.

@@ -10,12 +10,10 @@ import com.github.enerccio.llm.commons.utils.UIUtils;
 import com.github.enerccio.spicychat.chat.Actions;
 import com.github.enerccio.spicychat.domain.model.ChatAction;
 import com.github.enerccio.spicychat.domain.model.PersonaGroup;
-import com.github.enerccio.spicychat.domain.templates.ActionArgumentsTemplateData;
 import com.github.enerccio.spicychat.domain.templates.ActionTemplateData;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
@@ -32,8 +30,6 @@ import org.springframework.beans.factory.annotation.Configurable;
 @Configurable(preConstruction = true)
 public class ActionsField extends Div {
 
-    private static final int MAX_ARGUMENT_NAME = 100;
-
     @Autowired
     private Localization loc;
     @Autowired
@@ -43,32 +39,12 @@ public class ActionsField extends Div {
     private final List<Row> rows = new ArrayList<>();
     private final Runnable onChange;
 
-    /** Something an action asks for. The table draws its field, which may not be there yet. */
-    private static final class Argument {
-        private String name;
-        private boolean invalid;
-        private TextField field;
-
-        Argument(String name) {
-            this.name = name;
-        }
-
-        private void setInvalid(boolean invalid) {
-            this.invalid = invalid;
-            if (field != null) {
-                field.setInvalid(invalid);
-            }
-        }
-    }
-
     /** An action on the page. {@code stored} is how it was last, null for a new one. */
     private final class Row extends Div {
         private ChatAction stored;
         private final String key;
         private final TextField name = new TextField(loc.getValue(L.LABEL_NAME));
-        private final List<Argument> arguments = new ArrayList<>();
-        private final Grid<Argument> table = new Grid<>();
-        private final Button addArgument = new Button(loc.getValue(S_L.LABEL_ADD_ARGUMENT), Solid.PLUS.create(), e -> addArgument());
+        private final ArgumentsField arguments = new ArgumentsField(S_L.LABEL_ARGUMENT, S_L.LABEL_ADD_ARGUMENT, onChange);
         private final TextAreaPopoverComponent shown = template(S_L.LABEL_ACTION_SHOWN, S_L.HELP_ACTION_SHOWN);
         private final TextAreaPopoverComponent told = template(S_L.LABEL_ACTION_TOLD, S_L.HELP_ACTION_TOLD);
 
@@ -77,7 +53,7 @@ public class ActionsField extends Div {
             key = action == null ? UUID.randomUUID().toString() : action.getKey();
             if (action != null) {
                 name.setValue(StringUtils.defaultString(action.getName()));
-                action.getArguments().forEach(one -> arguments.add(new Argument(one)));
+                arguments.setNames(action.getArguments());
                 shown.setValue(StringUtils.defaultString(action.getShown()));
                 told.setValue(StringUtils.defaultString(action.getTold()));
             }
@@ -91,67 +67,11 @@ public class ActionsField extends Div {
             remove.setAriaLabel(loc.getValue(L.LABEL_REMOVE));
             Div head = new Div(name, remove);
             head.addClassName(SpicyCssStyles.ACTION_HEAD);
-            table.addComponentColumn(one -> new Span("{{" + inTemplates(one) + "}}")).setHeader(loc.getValue(S_L.LABEL_ARGUMENT_TEMPLATE)).setAutoWidth(true).setFlexGrow(0);
-            table.addComponentColumn(this::field).setHeader(loc.getValue(S_L.LABEL_ARGUMENT)).setFlexGrow(1);
-            table.addComponentColumn(this::removeButton).setAutoWidth(true).setFlexGrow(0);
-            table.setSelectionMode(Grid.SelectionMode.NONE);
-            table.setAllRowsVisible(true);
-            table.addThemeName("compact");
-            table.setItems(arguments);
-            addArgument.setThemeName("tertiary small");
-            showArguments();
-            add(head, table, addArgument, shown, told);
+            add(head, arguments, shown, told);
             addClassName(SpicyCssStyles.ACTION_ROW);
             name.addValueChangeListener(e -> changed(e.isFromClient()));
             shown.addValueChangeListener(e -> changed(e.isFromClient()));
             told.addValueChangeListener(e -> changed(e.isFromClient()));
-        }
-
-        /** Its name in the templates: one alone has no number. */
-        private String inTemplates(Argument one) {
-            return arguments.size() == 1 ? "arg" : ActionArgumentsTemplateData.name(arguments.indexOf(one));
-        }
-
-        private TextField field(Argument one) {
-            TextField field = new TextField();
-            field.setWidthFull();
-            field.setMaxLength(MAX_ARGUMENT_NAME);
-            field.setPlaceholder(loc.getValue(S_L.LABEL_ACTION_ARG));
-            field.setAriaLabel(loc.getValue(S_L.LABEL_ARGUMENT));
-            field.setValue(one.name);
-            field.setErrorMessage(loc.getValue(S_L.ERROR_NAME_MISSING));
-            field.setInvalid(one.invalid);
-            field.addValueChangeListener(e -> {
-                one.name = e.getValue();
-                changed(e.isFromClient());
-            });
-            one.field = field;
-            return field;
-        }
-
-        private Button removeButton(Argument one) {
-            Button remove = new Button(Solid.TRASH.create(), e -> {
-                arguments.remove(one);
-                showArguments();
-                onChange.run();
-            });
-            remove.setThemeName("error tertiary small");
-            remove.setTooltipText(loc.getValue(L.LABEL_REMOVE));
-            remove.setAriaLabel(loc.getValue(L.LABEL_REMOVE));
-            return remove;
-        }
-
-        private void addArgument() {
-            arguments.add(new Argument(""));
-            showArguments();
-            onChange.run();
-        }
-
-        /** All rows anew: with the number of arguments their names in the templates change. */
-        private void showArguments() {
-            table.getDataProvider().refreshAll();
-            table.setVisible(!arguments.isEmpty());
-            addArgument.setEnabled(arguments.size() < Actions.MAX_ARGUMENTS);
         }
 
         private void changed(boolean fromClient) {
@@ -170,14 +90,7 @@ public class ActionsField extends Div {
             boolean named = StringUtils.isNotBlank(name.getValue());
             name.setErrorMessage(loc.getValue(S_L.ERROR_NAME_MISSING));
             name.setInvalid(missing && !named);
-            boolean allNamed = true;
-            for (Argument one : arguments) {
-                // one alone needs no name
-                boolean nameless = arguments.size() > 1 && StringUtils.isBlank(one.name);
-                one.setInvalid(missing && nameless);
-                allNamed &= !nameless;
-            }
-            boolean right = allNamed & check(shown, null) & check(told, missing ? loc.getValue(S_L.ERROR_ACTION_TOLD_MISSING) : null);
+            boolean right = arguments.check(missing) & check(shown, null) & check(told, missing ? loc.getValue(S_L.ERROR_ACTION_TOLD_MISSING) : null);
             return named && StringUtils.isNotBlank(told.getValue()) && right;
         }
 
@@ -194,7 +107,7 @@ public class ActionsField extends Div {
         }
 
         private ChatAction action() {
-            return new ChatAction(key, name.getValue().strip(), arguments.stream().map(one -> one.name.strip()).toList(), StringUtils.trimToNull(shown.getValue()), told.getValue().strip());
+            return new ChatAction(key, name.getValue().strip(), arguments.getNames(), StringUtils.trimToNull(shown.getValue()), told.getValue().strip());
         }
     }
 
@@ -273,8 +186,7 @@ public class ActionsField extends Div {
     public void addForTest(String name, List<String> arguments, String shown, String told) {
         Row row = addRow(null);
         row.name.setValue(name);
-        arguments.forEach(one -> row.arguments.add(new Argument(one)));
-        row.showArguments();
+        row.arguments.setNames(arguments);
         row.shown.setValue(shown);
         row.told.setValue(told);
         onChange.run();

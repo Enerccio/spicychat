@@ -361,6 +361,29 @@ class ChatsApiTest extends PlatformTestBase {
     }
 
     @Test
+    void aRequestIsAnswered() throws Exception {
+        String chat = chat();
+        PersonaCard card = cards.findForUser(ok("Chat", "GET", "chats/" + chat, null).get("persona").getAsString());
+        card.setRequests(List.of(new PersonaRequest("dance", "Dance", PersonaRequest.Answer.YES_NO, List.of("Where"), "Dance with me {{arg}}?")));
+        cards.save(card);
+        live = new Live("chats/" + chat + "/events");
+        until(() -> live.names().contains("busy"));
+        llm.enqueue(MockLLMResponse.toolCall("ask_user_dance", "{\"where\": \"in the rain\"}"), MockLLMResponse.text("Come."));
+        ok("Ok", "POST", "chats/" + chat + "/say", "{\"text\": \"Hello\"}");
+        until(() -> entries(chat).size() == 2 && !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+        JsonObject asks = entries(chat).get(1).getAsJsonObject();
+        assertThat(asks.get("kind").getAsString()).isEqualTo("persona");
+        assertThat(asks.getAsJsonObject("request").get("text").getAsString()).isEqualTo("Dance with me in the rain?");
+        assertThat(asks.getAsJsonObject("request").get("answer").getAsString()).isEqualTo("yes_no");
+        String answer = "{\"exchange\": \"" + asks.get("exchange").getAsString() + "\", \"accepted\": true}";
+        ok("Ok", "POST", "chats/" + chat + "/answer", answer);
+        until(() -> entries(chat).size() == 4 && !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+        assertThat(entries(chat).get(2).getAsJsonObject().get("kind").getAsString()).isEqualTo("action");
+        assertThat(entries(chat).get(2).getAsJsonObject().get("text").getAsString()).isEqualTo("Yes");
+        assertThat(call("POST", "chats/" + chat + "/answer", answer).status).as("answered already").isEqualTo(400);
+    }
+
+    @Test
     void messagesAreTagged() throws Exception {
         String chat = chat();
         live = new Live("chats/" + chat + "/events");

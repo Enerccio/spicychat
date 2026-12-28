@@ -18,6 +18,7 @@ import com.github.enerccio.llm.commons.ui.widgets.Notification;
 import com.github.enerccio.llm.commons.utils.UIUtils;
 import com.github.enerccio.spicychat.chat.GroupTalk;
 import com.github.enerccio.spicychat.chat.Reactions;
+import com.github.enerccio.spicychat.chat.Requests;
 import com.github.enerccio.spicychat.domain.model.*;
 import com.github.enerccio.spicychat.domain.service.GroupChatService;
 import com.github.enerccio.spicychat.domain.service.GroupChatService.SentFile;
@@ -242,6 +243,10 @@ public class GroupChatView extends TalkView {
         }
         if (line.getMessage() != null && !line.getMessage().madeFilePaths().isEmpty()) {
             bubble.add(files(line.getMember().getConversation().getJoi(), PrivateChatService.memoryScope(chat.getProfile()), line.getMessage().madeFilePaths()));
+        }
+        Requests.Asked asked = Requests.of(line.getMessage());
+        if (asked != null) {
+            bubble.add(request(asked, line.getUuid()));
         }
         Component tagged = reactions(Reactions.on(line), react(line));
         if (tagged != null) {
@@ -471,6 +476,7 @@ public class GroupChatView extends TalkView {
         boolean busy = groupTalk.busy(chat);
         stopButton.setVisible(busy);
         undoButton.setEnabled(!busy);
+        showForced(Requests.forced(Requests.openAt(shown)));
     }
 
     // --- what the user does ---
@@ -521,6 +527,12 @@ public class GroupChatView extends TalkView {
     @Override
     protected void act(String id, List<String> entered) throws Exception {
         groupTalk.act(chat, actions.perform(chat, id, entered));
+        busyChanged();
+    }
+
+    @Override
+    protected void answer(String exchange, boolean yes) throws Exception {
+        groupTalk.answer(chat, exchange, yes);
         busyChanged();
     }
 

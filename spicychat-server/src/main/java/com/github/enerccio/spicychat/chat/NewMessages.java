@@ -55,10 +55,10 @@ public class NewMessages implements InitializingBean {
     public void afterPropertiesSet() {
         chatService.addEventListener(TurnEvents.AFTER_STORE, (event, chain) -> {
             Conversation conversation = event.getInput().conversation();
-            if (conversation != null && PrivateChatService.KIND.equals(conversation.getKind()) && StringUtils.isNotBlank(event.getMessage().getResponse())) {
+            if (conversation != null && PrivateChatService.KIND.equals(conversation.getKind()) && StringUtils.isNotBlank(Requests.words(event.getMessage()))) {
                 PrivateChat chat = privateChatService.of(conversation);
                 if (chat != null) {
-                    tell(chat.getOwner().getId(), new NewMessage(chat.getUuid(), joiService.name(event.getJoi()), null, event.getMessage().getResponse(),
+                    tell(chat.getOwner().getId(), new NewMessage(chat.getUuid(), joiService.name(event.getJoi()), null, Requests.words(event.getMessage()),
                             Wakes.KIND.equals(event.getInput().eventKind()), event.getMessage().getSentAt().getTime()));
                 }
             }
@@ -68,8 +68,9 @@ public class NewMessages implements InitializingBean {
 
     /** The persona said a line in a group chat. */
     void said(GroupChat chat, GroupLine line) {
-        if (StringUtils.isNotBlank(line.getText())) {
-            tell(chat.getOwner().getId(), new NewMessage(chat.getUuid(), line.getName(), chat.getName(), line.getText(), Boolean.TRUE.equals(line.getWoke()), line.getSentAt().getTime()));
+        String words = line.getMessage() == null ? line.getText() : Requests.words(line.getMessage());
+        if (StringUtils.isNotBlank(words)) {
+            tell(chat.getOwner().getId(), new NewMessage(chat.getUuid(), line.getName(), chat.getName(), words, Boolean.TRUE.equals(line.getWoke()), line.getSentAt().getTime()));
         }
     }
 

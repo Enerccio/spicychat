@@ -13,6 +13,7 @@ import com.github.enerccio.spicychat.domain.model.Ability;
 import com.github.enerccio.spicychat.domain.model.ChatAction;
 import com.github.enerccio.spicychat.domain.model.NamedText;
 import com.github.enerccio.spicychat.domain.model.PersonaGroup;
+import com.github.enerccio.spicychat.domain.model.PersonaRequest;
 import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
 import com.github.enerccio.spicychat.domain.service.PictureService;
 import com.github.enerccio.spicychat.domain.world.GroupField;
@@ -23,6 +24,7 @@ import com.github.enerccio.spicychat.ui.widgets.AbilitiesField;
 import com.github.enerccio.spicychat.ui.widgets.ActionsField;
 import com.github.enerccio.spicychat.ui.widgets.MediumSelect;
 import com.github.enerccio.spicychat.ui.widgets.PictureField;
+import com.github.enerccio.spicychat.ui.widgets.RequestsField;
 import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.dialog.Dialog;
@@ -65,6 +67,7 @@ public class GroupDialog extends Dialog {
     private Button saveButton;
     private MediumSelect medium;
     private ActionsField actions;
+    private RequestsField requests;
     private AbilitiesField abilities;
 
     /** The name and the text of a property the user made up. */
@@ -124,11 +127,12 @@ public class GroupDialog extends Dialog {
         group.getCustom().forEach(property -> addRow(property, own, rows, S_L.LABEL_PROPERTY_TEXT));
         Button addButton = new Button(loc.getValue(S_L.LABEL_ADD_PROPERTY), Solid.PLUS.create(), e -> addRow(new NamedText(), own, rows, S_L.LABEL_PROPERTY_TEXT));
         Div filledIn = categories(inherited);
-        actions = new ActionsField(group.getActions(), group.getParent(), () -> {
+        actions = new ActionsField(group.getActions(), group.getParent(), () -> requests.actionsChanged());
+        requests = new RequestsField(group.getRequests(), group.getParent(), () -> actions.usable(), () -> {
         });
         abilities = new AbilitiesField(group::ability, group.getParent(), (_, _) -> {
         });
-        content.add(own, addButton, filledIn, abilities, actions);
+        content.add(own, addButton, filledIn, abilities, actions, requests);
         add(content);
 
         Button cancelButton = new Button(loc.getValue(L.LABEL_CANCEL), e -> close());
@@ -186,7 +190,8 @@ public class GroupDialog extends Dialog {
             return;
         }
         List<ChatAction> does = actions.allOrNull();
-        if (does == null) {
+        List<PersonaRequest> asks = requests.allOrNull();
+        if (does == null || asks == null) {
             return;
         }
         try {
@@ -201,6 +206,7 @@ public class GroupDialog extends Dialog {
             stored.setPicture(picture);
             stored.setMedium(medium.getKey());
             stored.setActions(does);
+            stored.setRequests(asks);
             for (Ability ability : Ability.values()) {
                 stored.setAbility(ability, abilities.get(ability));
             }
@@ -240,6 +246,10 @@ public class GroupDialog extends Dialog {
 
     public AbilitiesField getAbilities() {
         return abilities;
+    }
+
+    public RequestsField getRequests() {
+        return requests;
     }
 
     public ActionsField getActions() {

@@ -32,6 +32,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_PROMPT_GROUP_DIRECTOR, "Group chat: who speaks next");
         setValue(S_L.LABEL_PROMPT_WAKE, "Writing on their own");
         setValue(S_L.LABEL_PROMPT_REACTION, "Emoji reactions");
+        setValue(S_L.LABEL_PROMPT_REQUEST, "Answers to requests of personas");
         setValue(S_L.LABEL_PROMPT_LORE, "New lore");
         setValue(S_L.LABEL_PROMPT_OTHER_CHAT, "What is known from another chat");
         setValue(S_L.LABEL_ABOUT, "About");
@@ -144,6 +145,18 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_ARGUMENT_TEMPLATE, "In the templates");
         setValue(S_L.LABEL_ACTION_ARG, "What goes into it");
         setValue(S_L.LABEL_ADD_ACTION, "Add an action");
+        setValue(S_L.LABEL_NO, "No");
+        setValue(S_L.LABEL_YES, "Yes");
+        setValue(S_L.LABEL_REQUEST_WHICH_ACTION, "Action");
+        setValue(S_L.LABEL_REQUEST_FIELD, "What you are asked to write");
+        setValue(S_L.LABEL_REQUEST_ACTION, "You do an action");
+        setValue(S_L.LABEL_REQUEST_TEXT, "You write something");
+        setValue(S_L.LABEL_REQUEST_YES_NO, "Yes or no");
+        setValue(S_L.LABEL_REQUEST_ANSWER, "Your answer");
+        setValue(S_L.LABEL_ADD_REQUEST_ARGUMENT, "Let the persona write a value");
+        setValue(S_L.LABEL_REQUEST_ARGUMENT, "What the persona writes");
+        setValue(S_L.LABEL_REQUEST_USE, "When to use it");
+        setValue(S_L.LABEL_ADD_REQUEST, "Add a request");
         setValue(S_L.LABEL_ABILITIES, "What personas may do");
         setValue(S_L.LABEL_ALLOWED, "Yes");
         setValue(S_L.LABEL_NOT_ALLOWED, "No");
@@ -170,6 +183,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_LORE_MADE_UP, "Lore she made up");
         setValue(S_L.LABEL_ABILITY_BODIES, "Switch bodies");
         setValue(S_L.LABEL_ACTIONS, "Actions");
+        setValue(S_L.LABEL_REQUESTS, "Requests");
         setValue(S_L.LABEL_REACT_OTHER, "Another emoji");
         setValue(S_L.LABEL_REACT_REMOVE, "Take the emoji back");
         setValue(S_L.LABEL_LET_THEM_TALK, "Let them talk");
@@ -256,6 +270,14 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.DESC_REACTION_EMOJI, "The emoji.");
         setValue(S_L.DESC_REACTION_TO, "Whose message it was; empty for a message of the persona who reads it.");
         setValue(S_L.DESC_REACTION_WORDS, "How the message begins.");
+        setValue(S_L.DESC_REQUEST_IGNORED, "Set when the user said neither yes nor no.");
+        setValue(S_L.DESC_REQUEST_REFUSED, "Set when the user did not do the action.");
+        setValue(S_L.DESC_REQUEST_DONE, "Set when the user did the action that was asked for; what the action tells follows.");
+        setValue(S_L.DESC_REQUEST_TYPED, "Set when the answer of the user follows as text.");
+        setValue(S_L.DESC_REQUEST_NO, "Set when the user said no.");
+        setValue(S_L.DESC_REQUEST_YES, "Set when the user said yes.");
+        setValue(S_L.DESC_REQUEST_WHO, "The name of who asked, in a group chat; empty when it was the persona who reads it.");
+        setValue(S_L.DESC_REQUEST_REQUEST, "What was asked, as the chat shows it.");
         setValue(S_L.DESC_LORE_FACTS, "The facts, a line each.");
         setValue(S_L.DESC_OTHER_GROUP, "The name of the group chat it is from; empty for the private chat.");
         setValue(S_L.DESC_OTHER_MESSAGES, "The newest messages of the other chat, word for word.");
@@ -271,6 +293,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.DESC_TEMPLATE_VIDEO_CHAT, "Whether the video chat is open, so that you see the persona.");
         setValue(S_L.DESC_TEMPLATE_FILES, "Whether the persona may read and write files.");
         setValue(S_L.DESC_TEMPLATE_MAKES_UP, "Whether the persona may make up lore.");
+        setValue(S_L.DESC_TEMPLATE_REQUESTS, "Whether the persona has requests she can put before the user.");
         setValue(S_L.DESC_TEMPLATE_MADE_UP, "What the persona made up about herself and wrote down, a line each.");
         setValue(S_L.DESC_TEMPLATE_WORLD, "The properties of the group and the groups above it, a line each.");
         setValue(S_L.DESC_TEMPLATE_YEARS, "The age of the persona, empty when it is not given.");
@@ -282,6 +305,8 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.ERROR_GROUP_GONE, "The group is not there any more.");
         setValue(S_L.ERROR_NAME_MISSING, "Give a name.");
         setValue(S_L.ERROR_ACTION_TOLD_MISSING, "Write what the model is told.");
+        setValue(S_L.ERROR_REQUEST_ACTION_MISSING, "Choose an action.");
+        setValue(S_L.ERROR_REQUEST_FIELD_MISSING, "Write what you are asked to write.");
         setValue(S_L.ERROR_NOBODY_CHOSEN, "Choose at least one persona");
         setValue(S_L.ERROR_TALKATIVENESS, "A number from 1 to 5.");
         setValue(S_L.ERROR_WAKES_EMPTY, "Fill in all fields.");
@@ -319,6 +344,10 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.HELP_ABILITY_LORE, "She makes up what nobody wrote about her, such as the name of a parent, and keeps to it.");
         setValue(S_L.HELP_ABILITY_BODIES, "She moves into another of her 3D bodies.");
         setValue(S_L.HELP_ACTIONS, "What you can do in a chat instead of writing, such as sending a tip. The button with the lightning beside the message field has them.");
+        setValue(S_L.HELP_REQUEST_FIELD, "Stands in the empty message field, for example: Your real name. Your next message is the answer.");
+        setValue(S_L.HELP_REQUEST_SHOWN, "For example: Send me {{arg}}$ in cash. Empty for the name.");
+        setValue(S_L.HELP_REQUEST_USE, "For the persona, for example: When you are short of money. Empty to leave it to the persona.");
+        setValue(S_L.HELP_REQUESTS, "What a persona can ask you to do, such as sending money. It stands under the message with the buttons for your answer. The values in the text are written by the persona.");
         setValue(S_L.HELP_MEDIA, "What a chat can be in the story; the text goes into the persona's prompt. Duplicate a built-in one to change it.");
         setValue(S_L.HELP_DEFAULT_MEDIUM, "Used unless the persona, the group chat or a group around them has another.");
         setValue(S_L.HELP_PHOTO_DESCRIPTION, "What is on it, for example: me at the beach last summer");
@@ -366,6 +395,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.MSG_REACTS, "%s reacts with %s");
         setValue(S_L.MSG_NO_EMOJI, "This is no emoji.");
         setValue(S_L.MSG_NO_ACTIONS, "There are no actions yet. Add some to the persona or to a group.");
+        setValue(S_L.MSG_REQUEST_ACTION_GONE, "This chat no longer has the action.");
         setValue(S_L.MSG_ACTIONS_INHERITED, "Also there, from the groups above: %s");
         setValue(S_L.MSG_STILL_ANSWERING, "Wait for the reply, or stop it first.");
         setValue(S_L.MSG_BODY_LOADS, "Loading the body…");

@@ -88,6 +88,11 @@ public class PersonaGroup extends ExtendableEntity {
     @Transient
     private List<ChatAction> actions = new ArrayList<>();
 
+    /** What the personas in it can ask the user to do in a chat. */
+    @ExtendedAttribute(inject = true, injectPrefix = "requests")
+    @Transient
+    private List<PersonaRequest> requests = new ArrayList<>();
+
     /** The user's own properties. */
     @ExtendedAttribute(inject = true, injectPrefix = "custom")
     @Transient
@@ -251,5 +256,16 @@ public class PersonaGroup extends ExtendableEntity {
 
     public void setActions(List<ChatAction> actions) {
         this.actions = actions == null ? new ArrayList<>() : new ArrayList<>(actions);
+    }
+
+    public List<PersonaRequest> getRequests() {
+        if (requests == null) {
+            requests = new ArrayList<>();
+        }
+        return requests;
+    }
+
+    public void setRequests(List<PersonaRequest> requests) {
+        this.requests = requests == null ? new ArrayList<>() : new ArrayList<>(requests);
     }
 }

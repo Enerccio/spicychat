@@ -66,6 +66,9 @@ public class SpicyConversations implements ConversationContext {
     @Lazy
     private NameTools nameTools;
     @Autowired
+    @Lazy
+    private Requests requests;
+    @Autowired
     private ChatMediumService chatMediumService;
     @Autowired
     private AbilityService abilityService;
@@ -200,6 +203,7 @@ public class SpicyConversations implements ConversationContext {
         data.setCategories(cardTexts.render(Categories.names(world), joi, user));
         data.setNames(nameTools.hint(card));
         data.setMakesUp(abilityService.allowed(card, Ability.LORE));
+        data.setRequests(requests.has(card, member));
         return data;
     }
 

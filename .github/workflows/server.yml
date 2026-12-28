@@ -145,7 +145,7 @@ jobs:
             if [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:18080/health")" = "200" ]; then
               echo "SpicyChat is up after ${i}s"
               docker logs smoke 2>&1 | grep -iE 'Failed to (install|start) extension|does not fit this version' && exit 1
-              test "$(sudo ls "$RUNNER_TEMP/data/extensions" | grep -c '\.jar$')" = 4
+              test "$(sudo ls "$RUNNER_TEMP/data/extensions" | grep -c '\.jar$')" = 7
               exit 0
             fi
             sleep 1

@@ -166,6 +166,32 @@ private func page(_ entries: [TalkEntry], more: Bool = false) -> TalkPage {
         #expect(model.turns.count == 1 && model.entries.isEmpty && model.busy)
     }
 
+    @Test func aRequestWaitsUntilSomethingIsSaid() throws {
+        func asks(_ id: String, _ request: TalkRequest) -> TalkEntry {
+            var asking = entry(id, "persona", "", exchange: id)
+            asking.request = request
+            return asking
+        }
+        let model = ChatModel(id: "c", api: FakeAPI())
+        let cash = asks("e2", TalkRequest(text: "Send me 250$", answer: "action", action: "tip", actionName: "Tip", values: ["250"]))
+        let truth = asks("e3", TalkRequest(text: "The truth", answer: "text", field: "Your answer"))
+        func come(_ entries: [TalkEntry]) throws {
+            model.take(ServerEvent(name: "entries", data: try JSONEncoder().encode(TalkEntries(turn: nil, entries: entries))))
+        }
+        try come([entry("e1", "user", "Hello"), cash])
+        #expect(model.isOpen(cash))
+        #expect(model.forced == nil)
+        model.begin(ChatDeed(id: "tip", name: "Tip", argument: true, arguments: ["Amount", "Message"]), cash.request?.values ?? [])
+        #expect(model.entered == ["250", ""])
+        #expect(model.asking?.id == "tip")
+        try come([truth])
+        #expect(model.isOpen(cash) && model.isOpen(truth))
+        #expect(model.forced?.field == "Your answer")
+        try come([entry("e4", "user", "At home")])
+        #expect(!model.isOpen(cash) && !model.isOpen(truth))
+        #expect(model.forced == nil)
+    }
+
     @Test func undoAndRollBack() async throws {
         let api = FakeAPI(page([entry("a")]))
         let (model, task) = try await following(api)

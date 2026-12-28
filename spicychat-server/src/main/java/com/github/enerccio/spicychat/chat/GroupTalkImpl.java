@@ -57,6 +57,9 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
     private static final int LOOK_BACK = 50;
 
     @Autowired
+    @Lazy
+    private Requests requests;
+    @Autowired
     private GroupChatService groupChatService;
     @Autowired
     private GroupPrompts groupPrompts;
@@ -179,17 +182,28 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
         if (StringUtils.isBlank(text) && images.isEmpty() && files.isEmpty()) {
             throw new IllegalArgumentException("There is nothing to say");
         }
-        return said(chat, groupChatService.say(chat, text, images, files));
+        Requests.Reply reply = requests.written(chat, text);
+        return said(chat, groupChatService.say(chat, reply.note(), text, images, files), reply);
     }
 
     @Override
     public GroupLine act(GroupChat chat, Actions.Done done) throws Exception {
-        return said(chat, groupChatService.act(chat, done.told(), done.shown()));
+        Requests.Reply reply = requests.done(chat, done.id());
+        return said(chat, groupChatService.act(chat, reply.note(), done.told(), done.shown()), reply);
     }
 
-    private GroupLine said(GroupChat chat, GroupLine line) throws Exception {
+    @Override
+    public GroupLine answer(GroupChat chat, String line, boolean yes) throws Exception {
+        Requests.Clicked clicked = requests.clicked(chat, line, yes);
+        return said(chat, groupChatService.act(chat, clicked.reply().note(), "", clicked.shown()), clicked.reply());
+    }
+
+    private GroupLine said(GroupChat chat, GroupLine line, Requests.Reply reply) throws Exception {
         tell(chat, feed -> feed.line(line));
-        run(chat, null, false, true, false);
+        // whoever asked has the word first, when she is still there
+        GroupMember asker = reply.asker() == null ? null
+                : groupChatService.present(chat).stream().filter(member -> member.getId().equals(reply.asker().getId())).findFirst().orElse(null);
+        run(chat, asker, false, true, false);
         wakes.roll(chat);
         return line;
     }
@@ -416,17 +430,17 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
                     tell(chat, feed -> feed.done(member));
                 }
                 said++;
-                if (once || woke && message != null && StringUtils.isBlank(message.getResponse())) {
+                if (once || woke && message != null && Requests.silent(message)) {
                     // said anew, or she has nothing to say after all: the chat stays at rest
                     said = chat.linesInARow();
                 }
                 if (message != null) {
                     Passed passed = passed(member, message);
-                    if (passed != null && passed.to() == null) {
+                    if (passed != null && passed.to() == null || Requests.of(message) != null) {
                         // the word is the user's
                         said = chat.linesInARow();
                     }
-                    next = passed == null ? null : passed.to();
+                    next = passed == null || Requests.of(message) != null ? null : passed.to();
                 }
             }
         } catch (Throwable e) {

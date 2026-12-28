@@ -159,11 +159,11 @@ public struct GroupTile: Codable, Hashable, Sendable {
     }
 }
 
-/// POST chats/{id}/answer: lets the persona somebody asked for into the group chat, or not.
+/// POST chats/{id}/answer: lets the persona somebody asked for into the group chat, or not; or yes or no to what a persona asks (TalkEntry.request).
 public struct InvitationAnswer: Codable, Hashable, Sendable {
-    /// The exchange of the invitation.
+    /// The exchange of the invitation or the request.
     public var exchange: String
-    /// Whether she may come.
+    /// Whether she may come, or yes.
     public var accepted: Bool
 
     public init(exchange: String, accepted: Bool) {
@@ -440,8 +440,10 @@ public struct TalkEntry: Codable, Hashable, Sendable {
     public var accepted: Bool?
     /// The emojis it is tagged with.
     public var reactions: [TalkReaction]?
+    /// What a persona asks the user to do, under the words of the entry, which may be empty. It is open until the user says or does something: an entry of the kind user or action after it, or what is said in a turn that runs.
+    public var request: TalkRequest?
 
-    public init(id: String, exchange: String? = nil, kind: String, name: String? = nil, picture: String? = nil, text: String, images: [String], files: [TalkFile], sentAt: Date? = nil, accepted: Bool? = nil, reactions: [TalkReaction]? = nil) {
+    public init(id: String, exchange: String? = nil, kind: String, name: String? = nil, picture: String? = nil, text: String, images: [String], files: [TalkFile], sentAt: Date? = nil, accepted: Bool? = nil, reactions: [TalkReaction]? = nil, request: TalkRequest? = nil) {
         self.id = id
         self.exchange = exchange
         self.kind = kind
@@ -453,6 +455,7 @@ public struct TalkEntry: Codable, Hashable, Sendable {
         self.sentAt = sentAt
         self.accepted = accepted
         self.reactions = reactions
+        self.request = request
     }
 }
 
@@ -527,6 +530,31 @@ public struct TalkReactions: Codable, Hashable, Sendable {
     public init(entry: String, reactions: [TalkReaction]) {
         self.entry = entry
         self.reactions = reactions
+    }
+}
+
+/// Something a persona asks the user to do.
+public struct TalkRequest: Codable, Hashable, Sendable {
+    /// What is asked.
+    public var text: String
+    /// yes_no: answer takes it. text: the next message is the answer, and nothing else can be done before it. action: act takes the action; anything else said or done refuses it.
+    public var answer: String
+    /// For text: what the empty field says that the user writes into.
+    public var field: String?
+    /// For action: its id (Chat.actions). The chat may not have it any more.
+    public var action: String?
+    /// For action: its name, for the button.
+    public var actionName: String?
+    /// For action: what the fields for its arguments begin with, in their order; an empty one for nothing.
+    public var values: [String]?
+
+    public init(text: String, answer: String, field: String? = nil, action: String? = nil, actionName: String? = nil, values: [String]? = nil) {
+        self.text = text
+        self.answer = answer
+        self.field = field
+        self.action = action
+        self.actionName = actionName
+        self.values = values
     }
 }
 

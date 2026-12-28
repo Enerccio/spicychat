@@ -1,5 +1,6 @@
 package com.github.enerccio.spicychat.domain.service.impl;
 
+import com.github.enerccio.spicychat.chat.Requests;
 import com.github.enerccio.joi.domain.chat.ChatService;
 import com.github.enerccio.joi.domain.model.impl.ChatMessage;
 import com.github.enerccio.joi.domain.model.impl.Conversation;
@@ -263,8 +264,9 @@ public class GroupChatServiceImpl extends ExtendableServiceImpl<GroupChat, Group
 
     @Override
     @CommonTx
-    public GroupLine act(GroupChat chat, String told, String shown) throws Exception {
+    public GroupLine act(GroupChat chat, String note, String told, String shown) throws Exception {
         GroupLine line = line(mine(chat), GroupLineKind.USER, null);
+        line.setNote(note);
         line.setText(StringUtils.strip(told));
         line.setShown(shown);
         return groupLineRepository.save(line);
@@ -272,10 +274,11 @@ public class GroupChatServiceImpl extends ExtendableServiceImpl<GroupChat, Group
 
     @Override
     @CommonTx
-    public GroupLine say(GroupChat chat, String text, List<String> images, List<SentFile> files) throws Exception {
+    public GroupLine say(GroupChat chat, String note, String text, List<String> images, List<SentFile> files) throws Exception {
         GroupChat stored = mine(chat);
         List<String> checked = images.isEmpty() ? List.of() : chatImageService.check(images);
         GroupLine line = line(stored, GroupLineKind.USER, null);
+        line.setNote(note);
         line.setText(StringUtils.strip(text));
         line.setImages(checked);
         line = groupLineRepository.save(line);
@@ -297,7 +300,7 @@ public class GroupChatServiceImpl extends ExtendableServiceImpl<GroupChat, Group
     @CommonTx
     public GroupLine said(GroupMember member, ChatMessage message, long heard, boolean woke) throws Exception {
         GroupMember stored = mine(member);
-        boolean silent = StringUtils.isBlank(message.getResponse()) && message.madeFilePaths().isEmpty();
+        boolean silent = Requests.silent(message);
         GroupLine line = line(stored.getChat(), silent ? GroupLineKind.SILENT : GroupLineKind.PERSONA, stored);
         line.setMessage(message);
         line.setText(StringUtils.strip(message.getResponse()));

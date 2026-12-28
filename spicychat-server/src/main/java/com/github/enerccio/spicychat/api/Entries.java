@@ -10,8 +10,10 @@ import com.github.enerccio.llm.commons.domain.service.ResourceService;
 import com.github.enerccio.spicychat.api.ApiRecords.TalkEntry;
 import com.github.enerccio.spicychat.api.ApiRecords.TalkFile;
 import com.github.enerccio.spicychat.api.ApiRecords.TalkReaction;
+import com.github.enerccio.spicychat.api.ApiRecords.TalkRequest;
 import com.github.enerccio.spicychat.chat.PhotoTools;
 import com.github.enerccio.spicychat.chat.Reactions;
+import com.github.enerccio.spicychat.chat.Requests;
 import com.github.enerccio.spicychat.chat.Wakes;
 import com.github.enerccio.spicychat.domain.model.GroupLine;
 import com.github.enerccio.spicychat.domain.model.GroupLineKind;
@@ -52,20 +54,20 @@ public class Entries {
         if (message.getType() == ChatMessageType.LOG) {
             return List.of(new TalkEntry(id, id, "note", null, null, StringUtils.defaultString(message.getInput()), List.of(), List.of(), iso(message.getSentAt()), null, List.of()));
         }
-        if (Wakes.KIND.equals(message.getEventKind()) && StringUtils.isBlank(message.getResponse()) && message.madeFilePaths().isEmpty()) {
+        if (Wakes.KIND.equals(message.getEventKind()) && Requests.silent(message)) {
             return entries;
         }
         if (message.getType() == ChatMessageType.USER && (StringUtils.isNotBlank(message.getInput()) || !message.imageUuids().isEmpty() || !message.sentFilePaths().isEmpty())) {
             entries.addAll(user(chat, id + ".user", id, message.shownParts(), message.getSentAt(), list(Reactions.onUsers(message, personaCardService.name(card(message))))));
         }
         PersonaCard card = card(message);
-        String only = StringUtils.isBlank(message.getResponse()) && message.madeFilePaths().isEmpty() ? Reactions.ofPersona(message) : null;
+        String only = Requests.silent(message) ? Reactions.ofPersona(message) : null;
         if (only != null) {
             entries.add(reacts(id, personaCardService.name(card), only, message.getSentAt()));
             return entries;
         }
         entries.add(new TalkEntry(id, id, "persona", personaCardService.name(card), card.getPicture(), StringUtils.defaultString(message.getResponse()), List.of(),
-                workspace(message.madeFilePaths()), iso(message.getSentAt()), null, list(Reactions.onHers(message, chat.getProfile()))));
+                workspace(message.madeFilePaths()), iso(message.getSentAt()), null, list(Reactions.onHers(message, chat.getProfile())), request(message)));
         return entries;
     }
 
@@ -130,7 +132,12 @@ public class Entries {
             }
         }
         return new TalkEntry(id, id, kind, name, picture, StringUtils.defaultString(text), line.getImages(), files,
-                iso(line.getSentAt()), line.getAccepted(), list(Reactions.on(line)));
+                iso(line.getSentAt()), line.getAccepted(), list(Reactions.on(line)), request(line.getMessage()));
+    }
+
+    private static TalkRequest request(ChatMessage message) {
+        Requests.Asked asked = Requests.of(message);
+        return asked == null ? null : new TalkRequest(asked.shown(), asked.answer().name().toLowerCase(Locale.ROOT), asked.field(), asked.action(), asked.actionName(), asked.values());
     }
 
     PersonaCard card(GroupMember member) throws Exception {

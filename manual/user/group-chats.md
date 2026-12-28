@@ -5,6 +5,7 @@ group you made it in, and a click opens it in a tab.
 
 - **You can write at any time**, also while they talk. What is being written is dropped, then they react to all you said. [Actions](chat.md#actions) work here too: those of the
   group the chat is in, and of the personas who are there.
+- **When someone asks you for something** ([requests](chat.md#requests)), the others wait for you. Whoever asked answers first, and everyone knows what you said to it.
 - **Speak to someone by name** ("Mira, what do you think?") and she answers first. Name several and they answer in turn.
 - **Let them talk** (above the chat) has them go on without you. **Stop** ends it; what was written stays.
 - **Write it anew** (under the last thing a persona said) has the same persona say it again. Nobody else speaks after it.

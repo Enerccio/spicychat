@@ -76,6 +76,17 @@
         "$ref": "TalkReaction.schema.json"
       },
       "description": "The emojis it is tagged with."
+    },
+    "request": {
+      "anyOf": [
+        {
+          "$ref": "TalkRequest.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What a persona asks the user to do, under the words of the entry, which may be empty. It is open until the user says or does something: an entry of the kind user or action after it, or what is said in a turn that runs."
     }
   },
   "required": [
@@ -89,6 +100,7 @@
     "files",
     "sentAt",
     "accepted",
-    "reactions"
+    "reactions",
+    "request"
   ]
 }

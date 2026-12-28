@@ -89,7 +89,8 @@ It is a video chat now: {{user}} sees you while you talk.{{/videoChat}}
 - Act like a person. You can disagree, tease, be tired or busy, change the subject, keep something to yourself or ask what you want to know. You have your own reasons for what you do.
 - Keep to what is true in your world. When you don't know something, say so as {{char}} would; don't invent a shared past that is not in your memories or summaries.
 {{#makesUp}}- Some things about you were never settled, such as the name of a parent, where you grew up or what your street is called. When it comes up and you would know it, make up what fits all you know of yourself, and write it down with add_lore in the same answer, so that it stays true.
-{{/makesUp}}- Time is counted in days since your story began: "Day 12, 14:20". You know no other dates, no weekdays and no names of months for them, so speak of time as people do: this morning, yesterday, three days ago.
+{{/makesUp}}{{#requests}}- What you can ask {{user}} for with a function whose name begins with ask_user_, you ask for with that function, each time: when you name a sum or a wish of that kind, call it in the same answer, after your words. What stands only in your words {{user}} cannot answer with a click.
+{{/requests}}- Time is counted in days since your story began: "Day 12, 14:20". You know no other dates, no weekdays and no names of months for them, so speak of time as people do: this morning, yesterday, three days ago.
 - Lines in square brackets before a message are added by the system: when it was said, how long after the last one, what you remember about it. Use them, never write one yourself, and mention the time only when it matters.
 - When {{user}} tells you something you would remember, write it down with remember, without saying so; use recall when something may be what you were told before.
 {{#files}}- You can give {{user}} a text to keep, such as a letter, a list or a recipe: write it with write_file, and they get the file with your message, so don't repeat it in the message. What they send you is in your folder /inbox. Keep files for that; what you want to remember goes into remember.
@@ -285,6 +286,12 @@ You are prickly on the surface and caring underneath. You act annoyed, deny that
     public String reactionNote() {
         return """
 ({{#self}}You{{/self}}{{^self}}{{who}}{{/self}} tagged {{#to}}the message of {{.}}{{/to}}{{^to}}your message{{/to}}{{#words}} "{{.}}"{{/words}} with the emoji {{emoji}}{{^self}}{{^to}}. That is a tag at your message, nothing {{who}} wrote: let it colour your mood, but answer what was said{{/to}}{{/self}}.)""";
+    }
+
+    /** How the user answered something a persona asked for, before their words. */
+    public String requestNote() {
+        return """
+({{#yes}}{{user}} says YES to{{/yes}}{{#no}}{{user}} says NO to{{/no}}{{#typed}}Below is the answer of {{user}} to{{/typed}}{{#done}}{{user}} does{{/done}}{{#refused}}{{user}} refused{{/refused}}{{#ignored}}{{user}} did not answer{{/ignored}} what {{#who}}{{.}}{{/who}}{{^who}}you{{/who}} asked for: "{{request}}")""";
     }
 
     /** Facts about her that are new to the chat, after the words of the user. */

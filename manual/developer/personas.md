@@ -93,6 +93,19 @@ the one for the model as the input, the other as a `SaidPart` with `action`, in 
 `ChatAction.getArguments` has the names of what the user is asked for. With one the templates know `{{arg}}`; with several the data is `ActionArgumentsTemplateData`, which has `{{arg1}}` and so on instead. `Actions.wrong` checks a template for the number of arguments.
 An action stored with only `argument` asks for one thing without a name.
 
+## Requests
+
+A `PersonaRequest` is an extended attribute of `PersonaCard` and `PersonaGroup`, edited in `RequestsField`. `Requests` does the rest:
+
+- **Her functions:** one for each request, `ask_user_` and its name in plain letters, with her values as arguments. A call ends the turn (`endsTurn`), with the words she wrote before it or without any. A second one in a turn fails. `{{requests}}` in the system prompt says whether she has any, for the line that tells her to use them.
+- **Where it is kept:** the result of the call is `Requests.Asked` as JSON, the text as it is shown. So a request needs no storage, stays as it was when its setup changes, and goes with its message. `Requests.of(message)` reads it. `Requests.silent` says whether a turn has nothing to read.
+- **Open** are the requests since the user last said or did something (`openIn`, `openAt`). Pages and the phone work that out from what they show; the server checks it again.
+- **The answer** goes through `PrivateTalk` and `GroupTalk`: `say`, `act`, or `answer` for yes and no. The template `requestNote` tells what it means for each open request. It stands before the text in `ChatMessage.input`, with the words alone as a `SaidPart`,
+  in a group chat in `GroupLine.note`.
+- Only the first message after a request answers it: what is said before the reply is there gets no second note.
+
+An action is found by its key, then by its name, so that a nearer action of the same name takes its place.
+
 ## Taking back
 
 `PrivateChatService.undo` and `rollBackTo` use the core's `SummarizerService.takeBack(joi, first)`: it deletes the message and all after it (softly), the summaries that reach into their time, and the

@@ -9,6 +9,7 @@ import com.github.enerccio.llm.commons.ui.widgets.ResizableTextArea;
 import com.github.enerccio.llm.commons.utils.UIUtils;
 import com.github.enerccio.spicychat.domain.model.ChatAction;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
+import com.github.enerccio.spicychat.domain.model.PersonaRequest;
 import com.github.enerccio.spicychat.domain.service.Ages;
 import com.github.enerccio.spicychat.domain.service.PersonaCardService;
 import com.github.enerccio.spicychat.domain.service.PictureService;
@@ -18,6 +19,7 @@ import com.github.enerccio.spicychat.ui.widgets.ActionsField;
 import com.github.enerccio.spicychat.ui.widgets.LoreField;
 import com.github.enerccio.spicychat.ui.widgets.MediumSelect;
 import com.github.enerccio.spicychat.ui.widgets.PictureField;
+import com.github.enerccio.spicychat.ui.widgets.RequestsField;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -52,6 +54,7 @@ public class PersonaCardPart implements JoiDialogPart {
     private final Map<S_L, TextArea> areas = new LinkedHashMap<>();
     private IntegerField ageField;
     private ActionsField actions;
+    private RequestsField requests;
 
     @Override
     public LocalizationKey caption() {
@@ -128,8 +131,13 @@ public class PersonaCardPart implements JoiDialogPart {
         actions = new ActionsField(card.getActions(), card.getGroup(), () -> {
             List<ChatAction> usable = actions.usable();
             store(stored -> stored.setActions(usable));
+            requests.actionsChanged();
         });
-        layout.add(actions);
+        requests = new RequestsField(card.getRequests(), card.getGroup(), () -> actions.usable(), () -> {
+            List<PersonaRequest> usable = requests.usable();
+            store(stored -> stored.setRequests(usable));
+        });
+        layout.add(actions, requests);
     }
 
     private void area(S_L label, S_L help, String value, BiConsumer<PersonaCard, String> set) {
@@ -178,6 +186,10 @@ public class PersonaCardPart implements JoiDialogPart {
     public void ageForTest(Integer age) {
         ageField.setValue(age);
         setAge(age);
+    }
+
+    public RequestsField getRequests() {
+        return requests;
     }
 
     public ActionsField getActions() {

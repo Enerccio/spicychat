@@ -14,6 +14,7 @@ What you write in a group is known to every persona in it and in the groups insi
 - **Categories the personas fill in** are what changes with a persona, such as where she is ([Categories](#categories)).
 - **What personas may do** counts for all personas in the group who have no choice of their own ([What personas may do](#what-personas-may-do)).
 - **Actions** are there for all personas and group chats in the group ([Actions](#actions)).
+- **Requests** can be made by all personas in the group ([Requests](#requests)).
 - **Moving** asks where to, and whether the days of the story are counted as in the new place.
 - **Deleting** a group that is not empty asks whether its content moves one level up or is deleted with it.
 - **The wizard** writes a group with you: [The wizards](#the-wizards).
@@ -39,6 +40,7 @@ reworking her with the wizard, and changing the order.
 | Lore she made up | what she made up about herself in her chats ([Lore she makes up](#lore-she-makes-up)) |
 | What personas may do | what she can do by herself ([What personas may do](#what-personas-may-do)) |
 | Actions | what you can do in her chats instead of writing ([Actions](#actions)) |
+| Requests | what she can ask you to do ([Requests](#requests)) |
 
 Write `{{char}}` for her and `{{user}}` for yourself, and the names are put in. *Model and voice* has her name, model, voice and personality; the other tabs her 3D body, animations and prompts. Changes are saved as you make them.
 
@@ -153,6 +155,25 @@ The table says what each value is called in the two texts. One alone is `{{arg}}
 `{{user}}` is your name and `{{char}}` hers. The (i) in the fields lists the others. A field with a mistake turns red and says what is wrong.
 
 A persona has her own actions and those of the groups she is in. When two have the same name, the nearer one counts.
+
+## Requests
+
+A [request](chat.md#requests) is the reverse of an action: something a persona asks you to do. *Add a request* in the dialog of a persona or a group:
+
+| Field | What it is for | Example |
+|---|---|---|
+| Name | what the persona knows it by; the chat shows it when there is no text | Ask for cash |
+| When to use it | a hint for the persona; empty to leave it to her | When you are short of money |
+| Let the persona write a value | a table of what the persona fills in, up to ten | Amount |
+| What the chat shows | the request as you read it | `Send me {{arg}}$ in cash` |
+| Your answer | yes or no, something you write, or an action you do | You do an action |
+| What you are asked to write | for an answer you write: stands in the empty message field | Your real name |
+| Action | for an action: which one, of the same dialog or of the groups above | Tip |
+
+The values are named in the texts as in an [action](#actions): `{{arg}}` for one, `{{arg1}}`, `{{arg2}}` for several. When a value has the same name as one the action asks for, or both have only one, it stands in the field when you do the action.
+
+A persona has her own requests and those of the groups she is in, in a group chat those of the group the chat is in. The nearer one of the same name counts. A request whose action is not there in the chat is not offered to her.
+What she is told of your answer is the prompt *Answers to requests of personas*.
 
 ## Chat media
 

@@ -29,6 +29,9 @@ When the video stream opens and the package of her body (`.joia`) is missing or 
 
 **Actions:** `actions` of a chat lists what can be done in it, `POST chats/*/act` does one, with `arguments`, one value for each name in the action's `arguments`. `argument` does the same for an action that asks for one thing. The entry has the kind `action` and in `text` what the chat shows; what the model is told is not sent.
 
+**Requests:** `request` of an entry of the kind `persona` is what she asks for; `text` of the entry may be empty. It is open until an entry of the kind `user` or `action` comes after it, or a turn runs that has such. `answer` in it says how it is answered: `yes_no` with
+`POST chats/*/answer`, `text` with the next `say` (`act` is refused before it), `action` with `act`. Anything else that is said or done refuses it.
+
 **A changed picture** of somebody in the chat sends `reload`: the app loads the chat anew.
 
 **More than one message in a turn:** when the user writes before the reply is there, the turn ends with `entries` without any, and a new one begins. Its `typing` has the first message in `said` and the others in `more`. In the

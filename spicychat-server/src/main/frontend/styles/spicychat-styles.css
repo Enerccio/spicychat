@@ -538,6 +538,39 @@
     overflow-wrap: anywhere;
 }
 
+/* what a persona asks the user to do */
+.spicy-talk-request {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-s);
+    box-sizing: border-box;
+    margin: var(--lumo-space-xs) 0;
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    border: 1px solid color-mix(in srgb, #d08700 45%, transparent);
+    border-radius: 1.1rem;
+    background: color-mix(in srgb, #d08700 16%, transparent);
+    white-space: pre-wrap;
+}
+
+.spicy-talk-request-answer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-s);
+}
+
+/* once the user has said or done something, that was the answer */
+.spicy-talk-row:has(~ .spicy-talk-row > .spicy-talk-mine, ~ .spicy-talk-row > .spicy-talk-action) .spicy-talk-request-answer {
+    display: none;
+}
+
+.spicy-compose-answer::part(input-field) {
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, #d08700 60%, transparent);
+}
+
+.spicy-arguments {
+    width: 100%;
+}
+
 .spicy-action-choice {
     display: flex;
     flex-direction: column;
@@ -600,7 +633,7 @@
     border-radius: var(--lumo-border-radius-m);
 }
 
-.spicy-action-row > vaadin-grid {
+.spicy-arguments > vaadin-grid {
     margin-top: var(--lumo-space-s);
 }
 

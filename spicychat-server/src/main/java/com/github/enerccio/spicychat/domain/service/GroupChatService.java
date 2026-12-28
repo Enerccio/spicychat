@@ -68,11 +68,11 @@ public interface GroupChatService extends ExtendableService<GroupChat, GroupChat
     /** What the user says to an invitation; the line of the one who came in, null for none. */
     GroupLine answer(GroupLine invitation, boolean accepted) throws Exception;
 
-    /** What the user says. The images are uploads that no message uses, the files are taken. */
-    GroupLine say(GroupChat chat, String text, List<String> images, List<SentFile> files) throws Exception;
+    /** What the user says. The images are uploads that no message uses, the files are taken. @param note what the personas are told before it, null for nothing */
+    GroupLine say(GroupChat chat, String note, String text, List<String> images, List<SentFile> files) throws Exception;
 
-    /** What the user does instead of writing. @param told what the personas are told @param shown what the chat shows */
-    GroupLine act(GroupChat chat, String told, String shown) throws Exception;
+    /** What the user does instead of writing. @param note what the personas are told before it, null for nothing @param told what they are told @param shown what the chat shows */
+    GroupLine act(GroupChat chat, String note, String told, String shown) throws Exception;
 
     /** What she said in the turn, or that she stayed silent.
      *

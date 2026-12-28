@@ -1,5 +1,6 @@
 package com.github.enerccio.spicychat.domain.repository.impl;
 
+import com.github.enerccio.spicychat.chat.Requests;
 import com.github.enerccio.joi.domain.model.impl.ChatMessage;
 import com.github.enerccio.joi.domain.model.impl.Conversation;
 import com.github.enerccio.joi.domain.model.impl.Joi;
@@ -59,7 +60,7 @@ public class JpaPrivateChatRepository extends JpaExtendableRepository<PrivateCha
                         + "AND m.deleted = false AND m.type <> :log AND m.sentAt > p.readAt AND p.owner.id = :user", ChatMessage.class)
                 .setParameter("log", ChatMessageType.LOG).setParameter("user", user.getId()).getResultList()) {
             // one who thought of writing and did not is nothing to read
-            if (StringUtils.isNotBlank(message.getResponse()) || !message.madeFilePaths().isEmpty()) {
+            if (!Requests.silent(message)) {
                 unread.merge(message.getJoi().getId(), 1L, Long::sum);
             }
         }

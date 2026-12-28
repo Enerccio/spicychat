@@ -559,9 +559,26 @@ public class ChatsApi implements JoiApiRoute {
 
     private void answer(ApiCall call, WakesUp chat) throws Exception {
         InvitationAnswer answer = read(call, InvitationAnswer.class);
-        GroupLine line = line(group(chat), answer.exchange());
-        if (line.getKind() != GroupLineKind.INVITATION || answer.accepted() == null) {
-            throw new IllegalArgumentException("This is no invitation, or it has no answer");
+        if (answer.accepted() == null) {
+            throw new IllegalArgumentException("There is no answer");
+        }
+        GroupLine line = chat instanceof GroupChat group ? line(group, answer.exchange()) : null;
+        if (line == null) {
+            PrivateChat single = (PrivateChat) chat;
+            privateTalk.answer(single, answer.exchange(), answer.accepted(), (stored, why) -> {
+                if (!stored || why != null) {
+                    failures.tell(single.getUuid(), new TalkFailed(why, null));
+                }
+            });
+            hush(single);
+            return;
+        }
+        if (line.getKind() == GroupLineKind.PERSONA) {
+            groupTalk.answer((GroupChat) chat, line.getUuid(), answer.accepted());
+            return;
+        }
+        if (line.getKind() != GroupLineKind.INVITATION) {
+            throw new IllegalArgumentException("Nothing was asked here");
         }
         if (line.getAccepted() != null) {
             throw new IllegalStateException("The invitation was answered already");

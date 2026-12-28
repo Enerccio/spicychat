@@ -56,6 +56,9 @@ public interface GroupTalk {
     /** The user does one of {@link Actions#offered}, and the personas answer. */
     GroupLine act(GroupChat chat, Actions.Done done) throws Exception;
 
+    /** The user answers yes or no to what a persona asked in the line with the id, and the personas answer. */
+    GroupLine answer(GroupChat chat, String line, boolean yes) throws Exception;
+
     /** The personas go on by themselves. */
     void letThemTalk(GroupChat chat) throws Exception;
 

@@ -112,7 +112,7 @@ public class Reactions implements InitializingBean {
     }
 
     private void react(WakesUp chat, Conversation conversation, ChatMessage message, String exchange, String text) throws Exception {
-        if (message == null || StringUtils.isBlank(message.getResponse()) && message.madeFilePaths().isEmpty()) {
+        if (message == null || Requests.silent(message)) {
             throw new IllegalArgumentException("Only what a persona said can be tagged");
         }
         if (text != null && !chatMediumService.has(conversation, ChatFeature.REACTIONS)) {
@@ -204,7 +204,7 @@ public class Reactions implements InitializingBean {
         List<String> notes = new ArrayList<>();
         for (ChatMessage message : latest) {
             if (message.getAttributes().get(ATTRIBUTE) instanceof JsonObject reaction && reaction.get(AT).getAsLong() > since) {
-                notes.add(note(event.getJoi(), userName(conversation), false, reaction.get(EMOJI).getAsString(), null, message.getResponse()));
+                notes.add(note(event.getJoi(), userName(conversation), false, reaction.get(EMOJI).getAsString(), null, Requests.words(message)));
             }
         }
         if (notes.isEmpty()) {

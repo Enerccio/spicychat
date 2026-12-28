@@ -84,6 +84,13 @@ public class GroupPrompts {
         for (GroupLine line : lines) {
             switch (line.getKind()) {
                 case USER, PERSONA -> {
+                    if (line.getNote() != null) {
+                        texts.add(line.getNote());
+                    }
+                    if (line.getKind() == GroupLineKind.USER && line.getShown() != null && StringUtils.isBlank(line.getText())) {
+                        // a click, which the note tells
+                        continue;
+                    }
                     // what the user did is told as its template has it, not as their words
                     StringBuilder text = new StringBuilder(line.getShown() == null ? line.getName() + ": " : "").append(StringUtils.defaultString(line.getText()));
                     // the files are named by the core, with where they are in her workspace
@@ -92,6 +99,10 @@ public class GroupPrompts {
                     photos.forEach(photo -> text.append(" [sent a photo of herself").append(photo.isEmpty() ? "" : ": " + photo).append(']'));
                     if (line.getMessage() != null && line.getMessage().madeFilePaths().size() > photos.size()) {
                         text.append(" [gave ").append(line.getChat().getProfile().getName()).append(" a file]");
+                    }
+                    Requests.Asked asked = Requests.of(line.getMessage());
+                    if (asked != null) {
+                        text.append(" [asks ").append(line.getChat().getProfile().getName()).append(": ").append(StringUtils.normalizeSpace(asked.shown())).append(']');
                     }
                     texts.add(text.toString().strip());
                     reaction(joi, member, line, texts);

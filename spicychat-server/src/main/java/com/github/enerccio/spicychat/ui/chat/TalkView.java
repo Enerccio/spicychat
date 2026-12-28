@@ -11,6 +11,7 @@ import com.github.enerccio.joi.domain.service.ChatImageService;
 import com.github.enerccio.joi.domain.service.JoiWorkspaceService;
 import com.github.enerccio.joi.loc.J_L;
 import com.github.enerccio.joi.ui.JoiCssStyles;
+import com.github.enerccio.llm.commons.CssStyles;
 import com.github.enerccio.joi.ui.JoiJavascriptLibrary;
 import com.github.enerccio.joi.ui.dialogs.joi.JoiDialogPart;
 import com.github.enerccio.joi.ui.dialogs.joi.JoiMemoriesPart;
@@ -35,6 +36,7 @@ import com.github.enerccio.spicychat.domain.model.UserProfile;
 import com.github.enerccio.spicychat.chat.ReactionTools;
 import com.github.enerccio.spicychat.chat.PhotoTools;
 import com.github.enerccio.spicychat.chat.Reactions;
+import com.github.enerccio.spicychat.chat.Requests;
 import com.github.enerccio.spicychat.chat.Wakes;
 import com.github.enerccio.spicychat.domain.model.ChatFeature;
 import com.github.enerccio.spicychat.domain.service.ChatMediumService;
@@ -155,6 +157,8 @@ abstract class TalkView extends VerticalLayout {
     protected final List<PendingFile> pendingFiles = new ArrayList<>();
     protected boolean canSee;
     protected boolean hasEarlier;
+    /** What the empty message field says when nothing has to be answered. */
+    private String placeholder;
 
     /** A file that goes with the next message, on the disk until she has answered. */
     protected record PendingFile(String name, String mimeType, File file) {
@@ -341,8 +345,9 @@ abstract class TalkView extends VerticalLayout {
     /** The row under the transcript where the user writes, with the images and files that go along (chosen, pasted or dropped). */
     protected Component compose(String name) {
         messageField = new TextArea();
-        messageField.setPlaceholder(String.format(loc.getValue(S_L.PLACEHOLDER_MESSAGE), name));
-        messageField.setAriaLabel(String.format(loc.getValue(S_L.PLACEHOLDER_MESSAGE), name));
+        placeholder = String.format(loc.getValue(S_L.PLACEHOLDER_MESSAGE), name);
+        messageField.setPlaceholder(placeholder);
+        messageField.setAriaLabel(placeholder);
         messageField.setWidthFull();
         messageField.setMinRows(1);
         messageField.setMaxRows(8);
@@ -666,7 +671,7 @@ abstract class TalkView extends VerticalLayout {
             Button button = new Button(one.persona() == null ? one.name() : one.name() + " (" + one.persona() + ")", e -> {
                 choice.close();
                 if (!one.arguments().isEmpty()) {
-                    askArguments(one);
+                    askArguments(one, List.of());
                 } else {
                     perform(one, List.of());
                 }
@@ -686,7 +691,68 @@ abstract class TalkView extends VerticalLayout {
         choice.open();
     }
 
-    private void askArguments(Actions.Offered action) {
+    /** Answers yes or no to what stands at the exchange. */
+    protected abstract void answer(String exchange, boolean yes) throws Exception;
+
+    /** What a persona asks for, with the buttons for the answer. The styles show them only until the user says or does something. */
+    protected Component request(Requests.Asked asked, String exchange) {
+        Div request = new Div(new Span(asked.shown()));
+        request.addClassName(SpicyCssStyles.TALK_REQUEST);
+        Div answer = new Div();
+        answer.addClassName(SpicyCssStyles.TALK_REQUEST_ANSWER);
+        switch (asked.answer()) {
+            case YES_NO -> answer.add(answerButton(loc.getValue(S_L.LABEL_YES), true, () -> answer(exchange, true)), answerButton(loc.getValue(S_L.LABEL_NO), false, () -> answer(exchange, false)));
+            case ACTION -> answer.add(answerButton(asked.actionName(), true, () -> doAsked(asked)));
+            case TEXT -> {
+                Span hint = new Span(asked.field());
+                hint.addClassName(CssStyles.HINT_TEXT);
+                answer.add(hint);
+            }
+        }
+        request.add(answer);
+        return request;
+    }
+
+    private interface Answers {
+        void run() throws Exception;
+    }
+
+    private Button answerButton(String text, boolean primary, Answers what) {
+        Button button = new Button(text, e -> {
+            try {
+                what.run();
+            } catch (IllegalArgumentException | ChatService.NoModelException ex) {
+                Notification.warning(ex.getMessage());
+            } catch (Exception ex) {
+                UIUtils.internalServerError(loc, ex);
+            }
+        });
+        button.setThemeName(primary ? "primary small" : "small");
+        return button;
+    }
+
+    private void doAsked(Requests.Asked asked) throws Exception {
+        Actions.Offered action = actions.offered(wakesUp()).stream().filter(one -> one.id().equals(asked.action())).findFirst().orElse(null);
+        if (action == null) {
+            Notification.warning(loc.getValue(S_L.MSG_REQUEST_ACTION_GONE));
+        } else if (action.arguments().isEmpty()) {
+            perform(action, List.of());
+        } else {
+            askArguments(action, asked.values() == null ? List.of() : asked.values());
+        }
+    }
+
+    /** The row where the user writes is for the answer when one has to be written. @param forced what waits for it, null for nothing */
+    protected void showForced(Requests.Open forced) {
+        String text = forced == null ? placeholder : forced.asked().field();
+        messageField.setPlaceholder(text);
+        messageField.setAriaLabel(text);
+        messageField.setClassName(SpicyCssStyles.COMPOSE_ANSWER, forced != null);
+        actionButton.setEnabled(forced == null);
+    }
+
+    /** @param proposed what stands in the fields at first */
+    private void askArguments(Actions.Offered action, List<String> proposed) {
         Dialog dialog = new Dialog(action.name());
         List<TextField> fields = new ArrayList<>();
         for (String name : action.arguments()) {
@@ -694,6 +760,7 @@ abstract class TalkView extends VerticalLayout {
             field.setWidthFull();
             field.setMaxLength(Actions.MAX_ARGUMENT);
             field.setValueChangeMode(ValueChangeMode.EAGER);
+            field.setValue(fields.size() < proposed.size() ? proposed.get(fields.size()) : "");
             fields.add(field);
             dialog.add(field);
         }
@@ -776,8 +843,8 @@ abstract class TalkView extends VerticalLayout {
             bubble.add(reasoning);
         }
         List<ToolUsage> tools = ToolUsage.fromJson(message.getToolCalls()).stream()
-                // an emoji stands at the message
-                .filter(tool -> tool.failed() || !ReactionTools.NAMES.contains(tool.name())).toList();
+                // an emoji stands at the message, and a request under it
+                .filter(tool -> tool.failed() || !ReactionTools.NAMES.contains(tool.name()) && !Requests.isRequest(tool.name())).toList();
         if (!tools.isEmpty()) {
             bubble.add(tools(tools));
         }
@@ -968,6 +1035,11 @@ abstract class TalkView extends VerticalLayout {
     /** A file as the user attaches it, for tests. */
     public void attachForTest(String fileName, String mimeType, File file) {
         uploaded(UI.getCurrent(), fileName, mimeType, file);
+    }
+
+    /** What the button of an action that was asked for opens, for tests. */
+    public void doAskedForTest(Requests.Asked asked) throws Exception {
+        doAsked(asked);
     }
 
     public int getAttached() {

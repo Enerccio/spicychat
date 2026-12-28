@@ -96,6 +96,9 @@ public class PrivateTalk {
     private ChatImageService chatImageService;
     @Autowired
     private PrivateChatService privateChatService;
+    @Autowired
+    @Lazy
+    private Requests requests;
 
     /** How many of the latest messages are looked through for the last exchange. */
     private static final int LOOK_BACK = 50;
@@ -137,15 +140,26 @@ public class PrivateTalk {
      * @throws com.github.enerccio.llm.commons.domain.service.agent.VirtualFileException when a file does not go into her workspace
      */
     public void say(PrivateChat chat, String text, List<String> images, List<SentFile> files, Outcome outcome) throws Exception {
-        say(chat, text, null, images, files, outcome);
+        say(chat, text, null, requests.written(chat, text), images, files, outcome);
     }
 
     /** The user does one of {@link Actions#offered}. */
     public void act(PrivateChat chat, Actions.Done done, Outcome outcome) throws Exception {
-        say(chat, done.told(), done.shown(), List.of(), List.of(), outcome);
+        say(chat, done.told(), done.shown(), requests.done(chat, done.id()), List.of(), List.of(), outcome);
     }
 
-    private void say(PrivateChat chat, String text, String shown, List<String> images, List<SentFile> files, Outcome outcome) throws Exception {
+    /**
+     * The user answers yes or no to what she asked.
+     *
+     * @throws IllegalArgumentException when nothing at the exchange waits for that
+     */
+    public void answer(PrivateChat chat, String exchange, boolean yes, Outcome outcome) throws Exception {
+        Requests.Clicked clicked = requests.clicked(chat, exchange, yes);
+        say(chat, "", clicked.shown(), clicked.reply(), List.of(), List.of(), outcome);
+    }
+
+    /** @param reply what she is told before the text, when it answers something she asked for */
+    private void say(PrivateChat chat, String text, String shown, Requests.Reply reply, List<String> images, List<SentFile> files, Outcome outcome) throws Exception {
         // as she is set up now
         Joi joi = joiService.find(chat.getConversation().getJoi().getId());
         User owner = userService.find(chat.getOwner().getId());
@@ -161,9 +175,15 @@ public class PrivateTalk {
             takeOut(joi, scope, paths);
             throw e;
         }
-        Said said = new Said(text, List.of(new SaidPart(shown == null ? text : shown, shown != null, images, paths)), files, outcome);
+        List<SaidPart> parts = List.of(new SaidPart(shown == null ? text : shown, shown != null, images, paths));
         Talk talk = talks.computeIfAbsent(conversation.getId(), _ -> new Talk());
         synchronized (talk) {
+            // what was said just before and is not answered yet is the answer to it already
+            boolean answers = talk.waiting.isEmpty() && talk.asked.isEmpty();
+            if (!answers && text.isEmpty() && images.isEmpty() && paths.isEmpty()) {
+                throw new IllegalArgumentException("This was answered already");
+            }
+            Said said = new Said(answers ? reply.before(text) : text, parts, files, outcome);
             talk.waiting.add(said);
             if (talk.running) {
                 interrupt(talk, joi, conversation);
@@ -195,7 +215,7 @@ public class PrivateTalk {
     /** The last exchange the user sees: notes, and that she thought of writing and did not, are none. */
     private ChatMessage last(Conversation conversation) throws Exception {
         for (ChatMessage message : chatMessageService.findLatest(conversation.getJoi(), conversation, LOOK_BACK).reversed()) {
-            boolean silent = Wakes.KIND.equals(message.getEventKind()) && StringUtils.isBlank(message.getResponse()) && message.madeFilePaths().isEmpty();
+            boolean silent = Wakes.KIND.equals(message.getEventKind()) && Requests.silent(message);
             if (message.getType() != ChatMessageType.LOG && !silent) {
                 return message;
             }
@@ -415,7 +435,7 @@ public class PrivateTalk {
         List<String> images = batch.stream().flatMap(said -> said.images().stream()).toList();
         List<String> files = batch.stream().flatMap(said -> said.paths().stream()).toList();
         List<SaidPart> parts = batch.stream().flatMap(said -> said.parts().stream()).toList();
-        boolean plain = parts.size() == 1 && !parts.getFirst().action();
+        boolean plain = parts.size() == 1 && !parts.getFirst().action() && text.equals(parts.getFirst().text());
         return new TurnInput(text, null, true, false, null, images).in(conversation).withFiles(files).shownAs(plain ? List.of() : parts);
     }
 

@@ -94,6 +94,11 @@ public class PersonaCard extends ExtendableEntity {
     @Transient
     private List<ChatAction> actions = new ArrayList<>();
 
+    /** What she can ask the user to do in a chat. */
+    @ExtendedAttribute(inject = true, injectPrefix = "requests")
+    @Transient
+    private List<PersonaRequest> requests = new ArrayList<>();
+
     /** When Day 1 of her story was; null is when she was made. */
     @ExtendedAttribute
     @Transient
@@ -238,5 +243,16 @@ public class PersonaCard extends ExtendableEntity {
 
     public void setActions(List<ChatAction> actions) {
         this.actions = actions == null ? new ArrayList<>() : new ArrayList<>(actions);
+    }
+
+    public List<PersonaRequest> getRequests() {
+        if (requests == null) {
+            requests = new ArrayList<>();
+        }
+        return requests;
+    }
+
+    public void setRequests(List<PersonaRequest> requests) {
+        this.requests = requests == null ? new ArrayList<>() : new ArrayList<>(requests);
     }
 }

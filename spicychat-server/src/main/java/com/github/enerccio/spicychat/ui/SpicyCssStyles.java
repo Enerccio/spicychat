@@ -78,6 +78,10 @@ public final class SpicyCssStyles {
     public static final String PHOTO_CONTROLS = "spicy-photo-controls";
     public static final String PHOTO_VIEW = "spicy-photo-view";
     public static final String LORE_ROW = "spicy-lore-row";
+    public static final String ARGUMENTS = "spicy-arguments";
+    public static final String TALK_REQUEST = "spicy-talk-request";
+    public static final String TALK_REQUEST_ANSWER = "spicy-talk-request-answer";
+    public static final String COMPOSE_ANSWER = "spicy-compose-answer";
     public static final String ACTION_ROW = "spicy-action-row";
     public static final String ACTION_HEAD = "spicy-action-head";
     public static final String TALK_TYPING = "spicy-talk-typing";

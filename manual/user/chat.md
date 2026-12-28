@@ -26,6 +26,18 @@ An action is something you do instead of writing, such as sending a tip. The but
 
 You set them up yourself, on a persona or on a group: [Actions](personas.md#actions).
 
+## Requests
+
+With a request a persona asks you to do something, such as sending her money. It stands under her words, or alone when she wrote none, and has what you need to answer:
+
+- **Yes or no:** two buttons.
+- **An action:** a button that does it. When it asks for values, the ones she named are filled in already, and you can change them.
+- **Something to write:** the message field says what it is, and your next message is the answer. Until then the [actions](#actions) are off.
+
+A request with buttons can be ignored: write a message or do something else. She is told that you refused the action, or that you did not answer. A request is open until you say or do something. *Undo* opens it again.
+
+You decide what a persona can ask for: [Requests](personas.md#requests).
+
 ## Reactions
 
 In a chat on the phone, messages can be tagged with an emoji. Another [medium](personas.md#chat-media) has it when it is ticked there.

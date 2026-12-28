@@ -25,6 +25,7 @@ import com.github.enerccio.llm.commons.utils.UIUtils;
 import com.github.enerccio.spicychat.chat.PrivateTalk;
 import com.github.enerccio.spicychat.chat.Actions;
 import com.github.enerccio.spicychat.chat.Reactions;
+import com.github.enerccio.spicychat.chat.Requests;
 import com.github.enerccio.spicychat.chat.Wakes;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.PrivateChat;
@@ -284,7 +285,7 @@ public class ChatView extends TalkView {
             row.add(note(StringUtils.defaultString(message.getInput())));
             return row;
         }
-        if (Wakes.KIND.equals(message.getEventKind()) && StringUtils.isBlank(message.getResponse()) && message.madeFilePaths().isEmpty()) {
+        if (Wakes.KIND.equals(message.getEventKind()) && Requests.silent(message)) {
             // she thought of writing and did not: the user has nothing to see
             row.setVisible(false);
             return row;
@@ -302,6 +303,10 @@ public class ChatView extends TalkView {
         if (!message.madeFilePaths().isEmpty()) {
             bubble.add(files(card.getJoi(), scope, message.madeFilePaths()));
         }
+        Requests.Asked asked = Requests.of(message);
+        if (asked != null) {
+            bubble.add(request(asked, message.getUuid()));
+        }
         Div foot = new Div();
         foot.addClassName(SpicyCssStyles.TALK_FOOT);
         if (message.getSentAt() != null) {
@@ -310,7 +315,7 @@ public class ChatView extends TalkView {
         if (message.getClipResourceId() != null) {
             foot.add(button(Solid.PLAY.create(), J_L.LABEL_PLAY, () -> play(message)));
         }
-        boolean said = StringUtils.isNotBlank(message.getResponse()) || !message.madeFilePaths().isEmpty();
+        boolean said = !Requests.silent(message);
         Consumer<String> react = reacting(emoji -> reactions.react(chat, message, emoji));
         if (said && canReact) {
             foot.add(reactButton(react));
@@ -523,6 +528,8 @@ public class ChatView extends TalkView {
     private void busyChanged() {
         stopButton.setVisible(!waiting.isEmpty() || video != null && video.isSpeaking());
         undoButton.setEnabled(waiting.isEmpty());
+        // what the user has said already is the answer
+        showForced(waiting.isEmpty() ? Requests.forced(Requests.openIn(shown)) : null);
     }
 
     // --- what the user does ---
@@ -577,6 +584,17 @@ public class ChatView extends TalkView {
                 onPage(ui, () -> Notification.warning(String.format(loc.getValue(J_L.MSG_CHAT_SEND_FAILED), why)));
             }
         });
+    }
+
+    @Override
+    protected void answer(String exchange, boolean yes) throws Exception {
+        UI ui = UI.getCurrent();
+        privateTalk.answer(chat, exchange, yes, (_, why) -> {
+            if (why != null) {
+                onPage(ui, () -> Notification.warning(String.format(loc.getValue(J_L.MSG_CHAT_SEND_FAILED), why)));
+            }
+        });
+        hush();
     }
 
     @Override

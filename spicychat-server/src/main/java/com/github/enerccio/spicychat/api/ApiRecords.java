@@ -50,7 +50,16 @@ public final class ApiRecords {
     }
 
     public record TalkEntry(String id, String exchange, String kind, String name, String picture, String text, List<String> images, List<TalkFile> files,
-                            String sentAt, Boolean accepted, List<TalkReaction> reactions) {
+                            String sentAt, Boolean accepted, List<TalkReaction> reactions, TalkRequest request) {
+
+        /** One without a request. */
+        public TalkEntry(String id, String exchange, String kind, String name, String picture, String text, List<String> images, List<TalkFile> files,
+                         String sentAt, Boolean accepted, List<TalkReaction> reactions) {
+            this(id, exchange, kind, name, picture, text, images, files, sentAt, accepted, reactions, null);
+        }
+    }
+
+    public record TalkRequest(String text, String answer, String field, String action, String actionName, List<String> values) {
     }
 
     public record TalkReaction(String name, String emoji, boolean mine) {

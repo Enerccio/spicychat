@@ -14,12 +14,24 @@ struct ChatView: View {
     @State private var members = false
     @State private var shownFile: URL?
     @State private var full: SentImage?
+    /// Whether the end of the chat stays in sight: until the user scrolls up, and again once they are back at the end.
+    @State private var follows = true
+    private static let end = "end"
+
+    /// What moves the end of the chat.
+    private struct End: Equatable {
+        let height: CGFloat
+        let last: String?
+        let said: [Int]
+        let text: [Int]
+    }
+
     @Environment(\.scenePhase) private var scene
 
     var body: some View {
         content
             .background { if let video { VideoBackground(video: video) } }
-            .safeAreaInset(edge: .bottom, spacing: 0) { Composer(model: model, onSend: { video?.hush() }, onStop: { video?.hush() }) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { Composer(model: model, onSend: { follows = true; video?.hush() }, onStop: { video?.hush() }) }
             .navigationTitle(model.title).navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             // she stands in a dark room
@@ -32,6 +44,7 @@ struct ChatView: View {
             .task(id: video.map(ObjectIdentifier.init)) { await video?.follow() }
             .onChange(of: video == nil) { model.speaks = video != nil }
             .onAppear {
+                follows = true
                 model.visible = true
                 model.seen()
             }
@@ -59,31 +72,45 @@ struct ChatView: View {
 
     /// In a video chat she is seen above the last words, in half of what the keyboard leaves.
     private var content: some View {
-        GeometryReader { space in talk.padding(.top, video == nil ? 0 : space.size.height / 2) }
+        GeometryReader { space in talk(space.size.height).padding(.top, video == nil ? 0 : space.size.height / 2) }
     }
 
-    private var talk: some View {
-        ScrollView {
-            LazyVStack(spacing: 10) {
-                if model.more {
-                    ProgressView().onAppear { Task { await model.loadEarlier() } }
-                }
-                ForEach(model.entries, id: \.id) { entry in
-                    EntryView(entry: entry, over: video != nil, model: model, openFile: open) { full = SentImage(id: $0) }
-                }
-                ForEach(model.turns) { turn in
-                    ForEach(turn.said, id: \.id) { said in EntryView(entry: said, over: video != nil, model: model, openFile: open) { full = SentImage(id: $0) } }
-                    Bubble(name: model.isGroup ? turn.name : nil, picture: turn.picture, mine: false, over: video != nil) {
-                        if turn.text.isEmpty { Text("Typing…").foregroundStyle(.secondary) } else { Text(Words.styled(turn.text)) }
+    /// - Parameter height: what the keyboard leaves; the end is shown again when it changes.
+    private func talk(_ height: CGFloat) -> some View {
+        ScrollViewReader { reader in
+            ScrollView {
+                LazyVStack(spacing: 10) {
+                    if model.more {
+                        ProgressView().onAppear { Task { await model.loadEarlier() } }
                     }
+                    ForEach(model.entries, id: \.id) { entry in
+                        EntryView(entry: entry, over: video != nil, model: model, openFile: open) { full = SentImage(id: $0) }
+                    }
+                    ForEach(model.turns) { turn in
+                        ForEach(turn.said, id: \.id) { said in EntryView(entry: said, over: video != nil, model: model, openFile: open) { full = SentImage(id: $0) } }
+                        Bubble(name: model.isGroup ? turn.name : nil, picture: turn.picture, mine: false, over: video != nil) {
+                            if turn.text.isEmpty { Text("Typing…").foregroundStyle(.secondary) } else { Text(Words.styled(turn.text)) }
+                        }
+                    }
+                    Color.clear.frame(height: 1).id(Self.end).onAppear { follows = true }
+                }
+                .padding(.horizontal, 12).padding(.vertical, 10)
+            }
+            .defaultScrollAnchor(.bottom)
+            .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { if $0.translation.height > 0 { follows = false } })
+            .onChange(of: End(height: height, last: model.entries.last?.id, said: model.turns.map(\.said.count), text: model.turns.map(\.text.count))) {
+                guard follows else { return }
+                Task {
+                    reader.scrollTo(Self.end, anchor: .bottom)
+                    // the heights of rows not drawn yet were guessed: again, now that they are
+                    try? await Task.sleep(for: .milliseconds(120))
+                    if follows { reader.scrollTo(Self.end, anchor: .bottom) }
                 }
             }
-            .padding(.horizontal, 12).padding(.vertical, 10)
-        }
-        .defaultScrollAnchor(.bottom)
-        .scrollDismissesKeyboard(.interactively)
-        .overlay(alignment: .top) {
-            if !model.online, model.chat != nil { Text("Connecting…").font(.caption).padding(6).background(.thinMaterial, in: .capsule).padding(.top, 6) }
+            .scrollDismissesKeyboard(.interactively)
+            .overlay(alignment: .top) {
+                if !model.online, model.chat != nil { Text("Connecting…").font(.caption).padding(6).background(.thinMaterial, in: .capsule).padding(.top, 6) }
+            }
         }
     }
 
@@ -169,6 +196,35 @@ struct ReactionsView: View {
     }
 }
 
+/// What a persona asks the user to do, with the answers while it is open.
+struct RequestView: View {
+    let entry: TalkEntry
+    let request: TalkRequest
+    let model: ChatModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(request.text).font(.callout.weight(.medium))
+            if model.isOpen(entry) {
+                switch request.answer {
+                case "yes_no":
+                    HStack {
+                        Button("Yes") { model.answer(entry, true) }.buttonStyle(.borderedProminent).foregroundStyle(.white)
+                        Button("No") { model.answer(entry, false) }.buttonStyle(.bordered)
+                    }
+                case "action":
+                    Button(request.actionName ?? "Do it") { model.grant(request) }.buttonStyle(.borderedProminent).foregroundStyle(.white)
+                default:
+                    if let field = request.field { Text(field).font(.caption).foregroundStyle(.secondary) }
+                }
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(Color.orange.opacity(0.2), in: .rect(cornerRadius: 14))
+        .overlay { RoundedRectangle(cornerRadius: 14).stroke(Color.orange.opacity(0.5)) }
+    }
+}
+
 struct EntryView: View {
     let entry: TalkEntry
     let over: Bool
@@ -200,6 +256,7 @@ struct EntryView: View {
                         Button { openFile(file) } label: { Label(file.name, systemImage: "doc").lineLimit(1) }
                     }
                 }
+                if let request = entry.request { RequestView(entry: entry, request: request, model: model) }
                 ReactionsView(reactions: entry.reactions ?? [])
             }
             .contextMenu {
@@ -274,9 +331,6 @@ struct Composer: View {
     @State private var photos: [PhotosPickerItem] = []
     @State private var choosing = false
     @State private var importing = false
-    /// The action that asks for something.
-    @State private var asking: ChatDeed?
-    @State private var entered: [String] = []
 
     var body: some View {
         VStack(spacing: 8) {
@@ -301,25 +355,20 @@ struct Composer: View {
                     Button("Paste", systemImage: "doc.on.clipboard") { paste() }
                 }
                 .labelStyle(.iconOnly).font(.title2)
-                if !model.deeds.isEmpty {
+                if !model.deeds.isEmpty, model.forced == nil {
                     Menu("Actions", systemImage: "bolt.circle.fill") {
                         ForEach(model.deeds, id: \.id) { deed in
                             Button(deed.persona.map { "\(deed.name) (\($0))" } ?? deed.name) {
-                                if !deed.asked.isEmpty {
-                                    entered = deed.asked.map { _ in "" }
-                                    asking = deed
-                                } else {
-                                    onSend()
-                                    model.perform(deed)
-                                }
+                                if deed.asked.isEmpty { onSend() }
+                                model.begin(deed)
                             }
                         }
                     }
                     .labelStyle(.iconOnly).font(.title2).tint(.orange)
                 }
-                TextField("Message", text: $model.text, axis: .vertical).lineLimit(1...6)
+                TextField(model.forced?.field ?? "Message", text: $model.text, axis: .vertical).lineLimit(1...6)
                     .padding(.horizontal, 12).padding(.vertical, 7).background(.background, in: .rect(cornerRadius: 18))
-                    .overlay { RoundedRectangle(cornerRadius: 18).stroke(.quaternary) }
+                    .overlay { RoundedRectangle(cornerRadius: 18).stroke(model.forced == nil ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Color.orange)) }
                 if model.busy, !model.canSend {
                     Button("Stop", systemImage: "stop.circle.fill") {
                         onStop()
@@ -346,18 +395,18 @@ struct Composer: View {
                 }
             }
         }
-        .alert(asking?.name ?? "", isPresented: Binding { asking != nil } set: { if !$0 { asking = nil } }, presenting: asking) { deed in
+        .alert(model.asking?.name ?? "", isPresented: Binding { model.asking != nil } set: { if !$0 { model.asking = nil } }, presenting: model.asking) { deed in
             ForEach(Array(deed.asked.enumerated()), id: \.offset) { place, name in
                 TextField(name.isEmpty ? "What goes into it" : name, text: Binding {
-                    entered.indices.contains(place) ? entered[place] : ""
-                } set: { if entered.indices.contains(place) { entered[place] = $0 } })
+                    model.entered.indices.contains(place) ? model.entered[place] : ""
+                } set: { if model.entered.indices.contains(place) { model.entered[place] = $0 } })
             }
             Button("Cancel", role: .cancel) {}
             Button("Send") {
                 onSend()
-                model.perform(deed, entered)
+                model.perform(deed, model.entered)
             }
-            .disabled(entered.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+            .disabled(model.entered.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             guard let files = try? result.get() else { return }

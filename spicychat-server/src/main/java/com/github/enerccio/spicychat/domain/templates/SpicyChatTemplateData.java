@@ -51,6 +51,9 @@ public class SpicyChatTemplateData extends ChatTemplateData {
     @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_MAKES_UP)
     private boolean makesUp;
 
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_REQUESTS)
+    private boolean requests;
+
     @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_NAMES)
     private String names;
 
@@ -87,6 +90,14 @@ public class SpicyChatTemplateData extends ChatTemplateData {
 
     public void setMakesUp(boolean makesUp) {
         this.makesUp = makesUp;
+    }
+
+    public boolean isRequests() {
+        return requests;
+    }
+
+    public void setRequests(boolean requests) {
+        this.requests = requests;
     }
 
     public String getAbout() {

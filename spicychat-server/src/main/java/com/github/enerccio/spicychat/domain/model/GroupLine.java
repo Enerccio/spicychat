@@ -56,6 +56,11 @@ public class GroupLine extends ExtendableEntity {
     @Transient
     private String shown;
 
+    /** What the personas are told before the text: how it answers what one of them asked for; null for nothing. */
+    @ExtendedAttribute
+    @Transient
+    private String note;
+
     /** The uuids of the images the user sent. */
     @ExtendedAttribute(inject = true, injectPrefix = "images")
     @Transient
@@ -141,6 +146,14 @@ public class GroupLine extends ExtendableEntity {
 
     public void setReactedTo(String reactedTo) {
         this.reactedTo = reactedTo;
+    }
+
+    public String getNote() {
+        return note;
+    }
+
+    public void setNote(String note) {
+        this.note = note;
     }
 
     public String getShown() {

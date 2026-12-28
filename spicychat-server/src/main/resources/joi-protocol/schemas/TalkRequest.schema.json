@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enerccio/joi/protocol/v1/TalkRequest.schema.json",
+  "title": "TalkRequest",
+  "description": "Something a persona asks the user to do.",
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "What is asked."
+    },
+    "answer": {
+      "type": "string",
+      "description": "yes_no: answer takes it. text: the next message is the answer, and nothing else can be done before it. action: act takes the action; anything else said or done refuses it."
+    },
+    "field": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "For text: what the empty field says that the user writes into."
+    },
+    "action": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "For action: its id (Chat.actions). The chat may not have it any more."
+    },
+    "actionName": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "For action: its name, for the button."
+    },
+    "values": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "For action: what the fields for its arguments begin with, in their order; an empty one for nothing."
+    }
+  },
+  "required": [
+    "text",
+    "answer",
+    "field",
+    "action",
+    "actionName",
+    "values"
+  ]
+}

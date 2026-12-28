@@ -47,8 +47,8 @@ public class Actions {
     public record Offered(String id, String name, List<String> arguments, String persona) {
     }
 
-    /** @param told what the personas are told @param shown what the chat shows of it */
-    public record Done(String told, String shown) {
+    /** @param id of the action @param told what the personas are told @param shown what the chat shows of it */
+    public record Done(String id, String told, String shown) {
     }
 
     /** An action with who it is done to. */
@@ -146,26 +146,33 @@ public class Actions {
             values.add(value);
         }
         Conversation conversation = chat instanceof PrivateChat single ? single.getConversation() : groupChatService.members((GroupChat) chat).getFirst().getConversation();
-        ActionTemplateData data = values.size() > 1 ? new ActionArgumentsTemplateData(values) : new ActionTemplateData();
-        data.names(place.names(), chat instanceof PrivateChat single ? single.getProfile().getName() : ((GroupChat) chat).getProfile().getName());
-        data.setArg(values.size() == 1 ? values.getFirst() : "");
-        data.setFolder(place.folder() == null ? "" : place.folder().getName());
-        ChatMediumService.Medium medium = chatMediumService.of(conversation);
-        data.setMedium(medium == null ? "" : medium.name());
+        ActionTemplateData data = data(values, conversation, place.names(), chat instanceof PrivateChat single ? single.getProfile().getName() : ((GroupChat) chat).getProfile().getName(),
+                place.folder());
         // one after the other with the same data: the second sees what the first set ({{setvar}})
-        String shown = StringUtils.isBlank(action.getShown()) ? action.getName() : render(action, action.getShown(), data);
-        String told = render(action, action.getTold(), data);
+        String shown = StringUtils.isBlank(action.getShown()) ? action.getName() : render(action.getName(), action.getShown(), data);
+        String told = render(action.getName(), action.getTold(), data);
         if (told.isEmpty()) {
             throw new IllegalArgumentException("The action \"" + action.getName() + "\" tells nothing");
         }
-        return new Done(told, shown.isEmpty() ? action.getName() : shown);
+        return new Done(id, told, shown.isEmpty() ? action.getName() : shown);
     }
 
-    private String render(ChatAction action, String template, ActionTemplateData data) throws Exception {
+    /** What the templates of an action or a request know. @param persona whom it is about, or several names */
+    ActionTemplateData data(List<String> values, Conversation conversation, String persona, String user, PersonaGroup folder) throws Exception {
+        ActionTemplateData data = values.size() > 1 ? new ActionArgumentsTemplateData(values) : new ActionTemplateData();
+        data.names(persona, user);
+        data.setArg(values.size() == 1 ? values.getFirst() : "");
+        data.setFolder(folder == null ? "" : folder.getName());
+        ChatMediumService.Medium medium = chatMediumService.of(conversation);
+        data.setMedium(medium == null ? "" : medium.name());
+        return data;
+    }
+
+    String render(String name, String template, ActionTemplateData data) throws Exception {
         try {
-            return StringUtils.strip(templateService.processTemplate(template, "action " + action.getName(), data));
+            return StringUtils.strip(templateService.processTemplate(template, "action " + name, data));
         } catch (RuntimeException e) {
-            throw new IllegalArgumentException("The template of the action \"" + action.getName() + "\" is not valid: " + e.getMessage(), e);
+            throw new IllegalArgumentException("The template of \"" + name + "\" is not valid: " + e.getMessage(), e);
         }
     }
 

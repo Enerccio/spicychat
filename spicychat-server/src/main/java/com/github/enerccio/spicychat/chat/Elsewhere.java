@@ -172,8 +172,8 @@ public class Elsewhere {
             if (message.getType() == ChatMessageType.USER && StringUtils.isNotBlank(message.getInput())) {
                 text.append(source.group() != null ? "\n" : message.shownParts().getFirst().action() ? " " : " " + profile.getName() + ": ").append(message.getInput().strip());
             }
-            if (StringUtils.isNotBlank(message.getResponse())) {
-                text.append('\n').append(name).append(": ").append(message.getResponse().strip());
+            if (StringUtils.isNotBlank(Requests.words(message))) {
+                text.append('\n').append(name).append(": ").append(Requests.words(message));
             }
             left -= text.length();
             if (left < 0) {

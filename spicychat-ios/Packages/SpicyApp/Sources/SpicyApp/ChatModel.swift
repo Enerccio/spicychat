@@ -42,6 +42,9 @@ public final class ChatModel: Identifiable {
     public var error: String?
     public var text = ""
     public private(set) var attachments: [Attachment] = []
+    /// The action that asks for something before it is done, with what is entered so far.
+    public var asking: ChatDeed?
+    public var entered: [String] = []
     /// Asks before what came after an exchange is taken back.
     public var asked: (exchange: String, count: Int)?
 
@@ -165,7 +168,8 @@ public final class ChatModel: Identifiable {
     // MARK: what the user does
 
     public var canSend: Bool {
-        !sending && !(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && attachments.isEmpty)
+        let empty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return !sending && !(empty && (attachments.isEmpty || forced != nil))
     }
 
     public func attach(_ file: URL, name: String, image: Bool) {
@@ -266,6 +270,47 @@ public final class ChatModel: Identifiable {
 
     /// What can be done instead of writing.
     public var deeds: [ChatDeed] { chat?.actions ?? [] }
+
+    /// The entries with a request that waits for the user, the newest first: nothing was said or done since.
+    var open: [TalkEntry] {
+        guard turns.allSatisfy(\.said.isEmpty) else { return [] }
+        return entries.reversed().prefix { $0.kind != "user" && $0.kind != "action" }.filter { $0.request != nil }
+    }
+
+    public func isOpen(_ entry: TalkEntry) -> Bool {
+        entry.request != nil && open.contains { $0.id == entry.id }
+    }
+
+    /// The request whose answer the next message is, before anything else can be done.
+    public var forced: TalkRequest? { open.lazy.compactMap(\.request).first { $0.answer == "text" } }
+
+    /// Says yes or no to what a persona asks.
+    public func answer(_ entry: TalkEntry, _ yes: Bool) {
+        guard let exchange = entry.exchange else { return }
+        run { api, id in
+            try await api.answer(id, exchange: exchange, accepted: yes)
+            self.sound(.sent)
+        }
+    }
+
+    /// Does the action a persona asks for.
+    public func grant(_ request: TalkRequest) {
+        guard let deed = deeds.first(where: { $0.id == request.action }) else {
+            error = "This chat no longer has the action."
+            return
+        }
+        begin(deed, request.values ?? [])
+    }
+
+    /// Does the action, or asks first for what goes into it.
+    public func begin(_ deed: ChatDeed, _ proposed: [String] = []) {
+        if deed.asked.isEmpty {
+            perform(deed)
+        } else {
+            entered = deed.asked.indices.map { proposed.indices.contains($0) ? proposed[$0] : "" }
+            asking = deed
+        }
+    }
 
     /// Does one of the actions, with what the user entered when it asks for something.
     public func perform(_ deed: ChatDeed, _ entered: [String] = []) {

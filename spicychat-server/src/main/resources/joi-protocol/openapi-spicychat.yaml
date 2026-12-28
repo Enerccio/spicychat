@@ -373,7 +373,7 @@ paths:
     parameters:
       - { name: chat, in: path, required: true, schema: { type: string } }
     post:
-      summary: "Answers an invitation in a group chat"
+      summary: "Answers an invitation in a group chat, or yes or no to a request of a persona in any chat. The answer of a persona comes as with say"
       requestBody:
         required: true
         content:
