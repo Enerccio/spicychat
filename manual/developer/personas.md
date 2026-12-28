@@ -77,6 +77,10 @@ the one for the model as the input, the other as a `SaidPart` with `action`, in 
 `PrivateChatService.undo` and `rollBackTo` use the core's `SummarizerService.takeBack(joi, first)`: it deletes the message and all after it (softly), the summaries that reach into their time, and the
 memories made in them. It throws an `IllegalStateException` while she answers. Every open view of the chat hears of it through `ChatService.Feed.takenBack`. `ChatService.stop` ends a reply and stores what was shown.
 
+`PrivateTalk.regenerate` takes the last exchange back and asks the same again. Images and files belong to a message and go with it, so copies of them are made first. The exchange then runs in the loop of the conversation, so what is said
+meanwhile joins it; what she wrote on her own runs as an event before the loop. `GroupTalk.regenerate` takes the last line of a persona back with what followed it and gives her the word, in a round of one line. Both refuse any other
+message than the last, so a second click changes nothing. The button is under every reply, and the styles show it at the last one (`spicy-talk-said`).
+
 ## Pages
 
 `SpicyTabs` contributes them to the core's workspace, the dialog of a persona, and User Settings. `SpicyFeatures.hiddenTabs` hides the core's pages they replace.

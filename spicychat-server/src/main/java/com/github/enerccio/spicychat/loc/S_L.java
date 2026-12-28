@@ -141,6 +141,7 @@ public enum S_L implements LocalizationKey {
     LABEL_TALK_5,
     LABEL_TOP,
     LABEL_UNDO_EXCHANGE,
+    LABEL_REGENERATE,
     LABEL_UNLOCK_FIELD,
     LABEL_UNREAD,
     LABEL_UPLOAD_PICTURE,

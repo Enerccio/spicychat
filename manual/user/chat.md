@@ -8,6 +8,8 @@ In a window as narrow as a phone, the overview or one chat has the whole page: t
 - **Typing…** shows that she thinks or writes. Open it to read what she thinks.
 - **Write again while she answers** and she stops: what she was writing is dropped, and she answers all your messages together.
 - **Stop** ends her reply. What she had written so far stays.
+- **Write it anew** (the round arrows under the last reply) takes her last reply back, and she answers the same again, with your images and files. It works for what she wrote on her own too, not for her first message.
+  The old reply is gone. If she fails or you stop her before she says anything, your words are in the field again, as after *Undo*.
 - **Undo the last exchange** (above the chat) takes back what you said last and her answer. Your words are in the field again, before what you have written there since.
 - **Roll back to here** (under a message) takes back everything after that message, after asking.
 

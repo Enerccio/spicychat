@@ -296,6 +296,11 @@ class ChatsApiTest extends PlatformTestBase {
         assertThat(older.get("more").getAsBoolean()).isFalse();
 
         assertThat(ok("TakenBack", "GET", "chats/" + chat + "/after/" + first, null).get("count").getAsInt()).isEqualTo(1);
+        assertThat(call("POST", "chats/" + chat + "/regenerate", "{\"exchange\": \"" + first + "\"}").status).as("not the last one").isEqualTo(400);
+        llm.enqueue(MockLLMResponse.text("Quite sure."));
+        ok("Ok", "POST", "chats/" + chat + "/regenerate", "{\"exchange\": \"" + last + "\"}");
+        until(() -> entries(chat).size() == 4 && "Quite sure.".equals(entries(chat).get(3).getAsJsonObject().get("text").getAsString()));
+        until(() -> !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
         assertThat(ok("TakenBack", "POST", "chats/" + chat + "/undo", null).get("text").getAsString()).isEqualTo("Are you sure?");
         until(() -> live.names().contains("reload"));
         assertThat(entries(chat)).hasSize(2);

@@ -245,6 +245,7 @@ A button of a private chat with a persona that has a 3D body: the core's viewer 
 - **While she thinks:** both show *Typing...* while the model reasons or its first words are awaited. The reasoning itself can be opened on the web only; the API does not send it to the phone.
 - **Writing while she answers** (an idea of the user): a new message stops the reply that is on its way. Nothing of it is kept, also no memory or file made in it, and she is asked anew with both messages as one.
   A reply that is stored already stays, and the new message is a turn of its own.
+- **Write it anew** (an idea of the user): the last reply is taken back and she is asked the same again, in private and group chats, on both. There is one reply at a time, the old one is not kept to compare.
 - **Stop, undo, roll back,** on both. *Stop* ends the reply that is being written and keeps what was shown. *Undo* takes back the last exchange. *Roll back to here* takes back everything after a message;
   it says how many messages go, and they are deleted softly. The memories, summaries and stage events made from what is taken back go with it, so she does not remember it.
 - **API:** the core's calls plus groups, personas, profiles, conversations, group chats, wake-ups, device tokens, and one server-sent event stream per user for new lines,

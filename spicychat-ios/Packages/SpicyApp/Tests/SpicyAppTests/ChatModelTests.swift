@@ -140,6 +140,20 @@ private func page(_ entries: [TalkEntry], more: Bool = false) -> TalkPage {
         try await until { api.calls.contains("rollback a") }
     }
 
+    @Test func onlyTheLastReplyIsWrittenAnew() async throws {
+        let api = FakeAPI(page([entry("a"), entry("b", "user", "Hello"), entry("c"), entry("d", "silent", "")]))
+        let (model, task) = try await following(api)
+        defer { task.cancel() }
+        #expect(model.entries.map(model.canRegenerate) == [false, false, true, false])
+        model.regenerate(model.entries[0])
+        model.regenerate(model.entries[2])
+        try await until { api.calls.contains("regenerate c") }
+        #expect(!api.calls.contains("regenerate a"))
+        api.send(path, "typing", Typing(turn: "t", name: "Mira"))
+        try await until { model.busy }
+        #expect(!model.canRegenerate(model.entries[2]))
+    }
+
     @Test func onlyAPageInFrontIsRead() async throws {
         let api = FakeAPI(page([entry("a")]))
         let (model, task) = try await following(api)

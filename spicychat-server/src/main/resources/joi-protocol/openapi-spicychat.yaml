@@ -10,7 +10,7 @@ info:
     happens. It ends when the credentials do not count any more. A client ignores events and fields it does not know.
 
     **Errors** are an `ApiError` of the core: 400 for a wrong call, 401 without valid credentials, 404 for what is not there,
-    409 while something else runs (a reply to be finished first, for undo and rollback), 413 for a body that is too large.
+    409 while something else runs (a reply to be finished first, for undo, rollback and regenerate), 413 for a body that is too large.
 servers:
   - url: http://localhost:8080
 paths:
@@ -301,6 +301,27 @@ paths:
           content:
             application/json:
               schema: { $ref: "schemas/TakenBack.schema.json" }
+        default:
+          description: What went wrong
+          content:
+            application/json:
+              schema: { $ref: "schemas/ApiError.schema.json" }
+  /api/v1/chats/{chat}/regenerate:
+    parameters:
+      - { name: chat, in: path, required: true, schema: { type: string } }
+    post:
+      summary: "The last reply is taken back, and she writes it anew"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "schemas/RollBack.schema.json" }
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "schemas/Ok.schema.json" }
         default:
           description: What went wrong
           content:

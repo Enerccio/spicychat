@@ -23,6 +23,7 @@ import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
 import com.github.enerccio.spicychat.domain.service.PrivateChatService;
 import com.github.enerccio.spicychat.domain.service.UserProfileService;
 import com.github.enerccio.spicychat.loc.S_L;
+import com.github.enerccio.spicychat.ui.OnPage;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
 import com.github.enerccio.spicychat.ui.MessageNotices;
 import com.github.enerccio.spicychat.ui.chat.ChatView;
@@ -153,13 +154,7 @@ public class PersonasPart implements WorkspacePart {
         if (ui == null) {
             return;
         }
-        Registration watching = newMessages.watch(currentUser.getId(), message -> {
-            try {
-                ui.access(() -> arrived(ui, message));
-            } catch (UIDetachedException e) {
-                // the page is gone
-            }
-        });
+        Registration watching = newMessages.watch(currentUser.getId(), message -> OnPage.run(ui, () -> arrived(ui, message)));
         // on the page itself: this part is not in it while another tab is selected
         DomListenerRegistration clicks = ui.getElement().addEventListener(MessageNotices.CLICK, e -> openFromNotice(e.getEventData().get("event.detail").asString()));
         clicks.addEventData("event.detail");

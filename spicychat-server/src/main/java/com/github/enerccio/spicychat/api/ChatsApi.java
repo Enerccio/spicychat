@@ -180,6 +180,7 @@ public class ChatsApi implements JoiApiRoute {
                 act("seen", (_, chat, _) -> seen(chat)),
                 json("POST", "chats/*/undo", (_, path, _) -> undo(chat(path.get(1)))),
                 json("POST", "chats/*/rollback", (call, path, _) -> rollBack(call, chat(path.get(1)))),
+                act("regenerate", (call, chat, _) -> regenerate(call, chat)),
                 act("react", (call, chat, _) -> react(call, chat)),
                 act("answer", (call, chat, _) -> answer(call, chat)),
                 act("talk", (_, chat, _) -> groupTalk.letThemTalk(group(chat))),
@@ -533,6 +534,22 @@ public class ChatsApi implements JoiApiRoute {
         String exchange = read(call, RollBack.class).exchange();
         return new TakenBack(chat instanceof GroupChat group ? groupTalk.rollBackTo(line(group, exchange)).size()
                 : privateChatService.rollBackTo(message((PrivateChat) chat, exchange)).size(), null);
+    }
+
+    private void regenerate(ApiCall call, WakesUp chat) throws Exception {
+        String exchange = read(call, RollBack.class).exchange();
+        if (chat instanceof GroupChat group) {
+            groupTalk.regenerate(line(group, exchange));
+            return;
+        }
+        PrivateChat single = (PrivateChat) chat;
+        ChatMessage message = message(single, exchange);
+        hush(single);
+        privateTalk.regenerate(single, message, (words, why) -> {
+            if (words != null || why != null) {
+                failures.tell(single.getUuid(), new TalkFailed(why, words));
+            }
+        });
     }
 
     private void answer(ApiCall call, WakesUp chat) throws Exception {

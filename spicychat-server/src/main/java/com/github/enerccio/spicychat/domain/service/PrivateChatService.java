@@ -56,6 +56,14 @@ public interface PrivateChatService extends ExtendableService<PrivateChat, Priva
     List<ChatMessage> rollBackTo(ChatMessage message) throws Exception;
 
     /**
+     * Takes back the message and everything after it.
+     *
+     * @return what was taken back, the oldest first
+     * @throws IllegalStateException while she answers
+     */
+    List<ChatMessage> takeBack(ChatMessage first) throws Exception;
+
+    /**
      * Takes back the last exchange the user began.
      *
      * @return what was taken back, the oldest first; empty when the user has said nothing yet

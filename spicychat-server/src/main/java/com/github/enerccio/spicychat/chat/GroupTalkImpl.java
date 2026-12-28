@@ -53,6 +53,9 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
     /** As {@code SummaryText.moment} writes the time of a story. */
     private static final Pattern STAMP = Pattern.compile("^\\s*\\[Day \\d+[^\\]\\n]{0,20}]\\s*");
 
+    /** How many of the latest lines are looked through for the last one that was said. */
+    private static final int LOOK_BACK = 50;
+
     @Autowired
     private GroupChatService groupChatService;
     @Autowired
@@ -99,6 +102,8 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
         boolean stopped;
         /** The user said something while someone had the word. */
         boolean interrupted;
+        /** Only one speaks: her line is said anew; until the user says something. */
+        boolean once;
         /** It began because time passed, not because the user said something; until they do. */
         boolean woken;
         CancellationToken token = new CancellationToken();
@@ -184,7 +189,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
 
     private GroupLine said(GroupChat chat, GroupLine line) throws Exception {
         tell(chat, feed -> feed.line(line));
-        run(chat, null, false, true);
+        run(chat, null, false, true, false);
         wakes.roll(chat);
         return line;
     }
@@ -270,6 +275,31 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
         return takeBack(line.getChat(), () -> groupChatService.rollBackTo(line));
     }
 
+    @Override
+    public void regenerate(GroupLine line) throws Exception {
+        GroupChat chat = line.getChat();
+        if (busy(chat)) {
+            throw new IllegalStateException("Someone answers in this chat");
+        }
+        GroupLine last = null;
+        for (GroupLine one : groupChatService.findLatest(chat, LOOK_BACK).reversed()) {
+            if (one.getKind() == GroupLineKind.USER || one.getKind() == GroupLineKind.PERSONA) {
+                last = one;
+                break;
+            }
+        }
+        if (last == null || !last.getId().equals(line.getId()) || last.getMessage() == null || last.getMember() == null) {
+            throw new IllegalArgumentException("Only the last thing a persona said can be said anew");
+        }
+        Long speaker = last.getMember().getId();
+        boolean woke = Boolean.TRUE.equals(last.getWoke());
+        GroupLine first = last;
+        takeBack(chat, () -> groupChatService.takeBack(first));
+        // as she is now: she may have left with the line
+        GroupMember member = groupChatService.members(chat).stream().filter(one -> one.getId().equals(speaker)).findFirst().orElseThrow();
+        run(chat, member, woke, false, true);
+    }
+
     private List<GroupLine> takeBack(GroupChat chat, java.util.concurrent.Callable<List<GroupLine>> how) throws Exception {
         if (busy(chat)) {
             throw new IllegalStateException("Someone answers in this chat");
@@ -285,11 +315,14 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
     // --- the round ---
 
     private void run(GroupChat chat, GroupMember first, boolean woken) throws Exception {
-        run(chat, first, woken, false);
+        run(chat, first, woken, false, false);
     }
 
-    /** @param said whether the user said something: the reply that is on its way does not know of it, and is dropped */
-    private void run(GroupChat chat, GroupMember first, boolean woken, boolean said) throws Exception {
+    /**
+     * @param said whether the user said something: the reply that is on its way does not know of it, and is dropped
+     * @param once whether only the first one speaks
+     */
+    private void run(GroupChat chat, GroupMember first, boolean woken, boolean said, boolean once) throws Exception {
         User owner = userService.find(currentUser.getId());
         synchronized (rounds) {
             Round running = rounds.get(chat.getId());
@@ -300,6 +333,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
                 running.anew = true;
                 running.stopped = false;
                 running.woken = false;
+                running.once = once;
                 running.first = first;
                 if (said) {
                     // whoever chooses the next one stops too
@@ -315,6 +349,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
             Round round = new Round(chat);
             round.first = first;
             round.woken = woken;
+            round.once = once;
             rounds.put(chat.getId(), round);
             // in a request scope of the user that outlives this request
             Thread.ofVirtual().name("group-chat").start(() -> {
@@ -342,6 +377,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
             while (true) {
                 CancellationToken token;
                 boolean woke;
+                boolean once;
                 synchronized (rounds) {
                     if (round.anew) {
                         round.anew = false;
@@ -356,6 +392,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
                     }
                     token = round.token;
                     woke = round.woken && said == 0;
+                    once = round.once;
                 }
                 GroupMember member = next != null ? next : groupDirector.next(chat, said == 0, woke, token);
                 next = null;
@@ -379,8 +416,8 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
                     tell(chat, feed -> feed.done(member));
                 }
                 said++;
-                if (woke && message != null && StringUtils.isBlank(message.getResponse())) {
-                    // she has nothing to say after all: the chat stays at rest
+                if (once || woke && message != null && StringUtils.isBlank(message.getResponse())) {
+                    // said anew, or she has nothing to say after all: the chat stays at rest
                     said = chat.linesInARow();
                 }
                 if (message != null) {

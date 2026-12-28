@@ -202,6 +202,9 @@ struct EntryView: View {
                     Button("Take the emoji back", systemImage: "face.dashed") { model.react(to: entry, with: nil) }
                 }
                 Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = entry.text }
+                if model.canRegenerate(entry) {
+                    Button("Write it anew", systemImage: "arrow.triangle.2.circlepath") { model.regenerate(entry) }
+                }
                 if let sent = entry.sentAt { Text(sent.formatted(date: .abbreviated, time: .shortened)) }
                 if let exchange = entry.exchange {
                     Button("Roll back to here", systemImage: "arrow.counterclockwise", role: .destructive) { model.askRollBack(to: exchange) }.disabled(model.busy)

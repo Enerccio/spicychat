@@ -1,16 +1,26 @@
 package com.github.enerccio.spicychat;
 
+import com.github.enerccio.joi.domain.chat.turn.TurnInput;
 import com.github.enerccio.joi.domain.model.impl.ChatMessage;
+import com.github.enerccio.joi.domain.model.impl.Joi;
 import com.github.enerccio.joi.domain.service.ChatMessageService;
 import com.github.enerccio.joi.domain.service.JoiService;
+import com.github.enerccio.joi.domain.service.JoiWorkspaceService;
 import com.github.enerccio.llm.commons.domain.model.impl.AI;
 import com.github.enerccio.llm.commons.test.PlatformTestBase;
 import com.github.enerccio.llm.commons.test.llm.MockLLMResponse;
 import com.github.enerccio.spicychat.chat.Actions;
 import com.github.enerccio.spicychat.chat.GroupTalk;
 import com.github.enerccio.spicychat.chat.PrivateTalk;
+import com.github.enerccio.spicychat.chat.Wakes;
 import com.github.enerccio.spicychat.domain.model.*;
 import com.github.enerccio.spicychat.domain.service.*;
+import com.github.enerccio.spicychat.ui.SpicyCssStyles;
+import com.github.enerccio.spicychat.ui.chat.ChatView;
+import com.github.enerccio.spicychat.video.VideoChats;
+import com.vaadin.flow.component.Component;
+import java.io.File;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
@@ -49,6 +59,10 @@ class ActionsTest extends PlatformTestBase {
     private JoiService joiService;
     @Autowired
     private ChatMessageService messages;
+    @Autowired
+    private JoiWorkspaceService workspaceService;
+    @Autowired
+    private VideoChats videoChats;
 
     private AI ai;
     private PersonaGroup city;
@@ -206,5 +220,148 @@ class ActionsTest extends PlatformTestBase {
         gate.countDown();
         assertThat(told(1)).contains("Alex: Mira, hello", "Alex: Mira, are you there?");
         assertThat(groupChats.findLatest(there, 3)).extracting(GroupLine::getText).containsExactly("Mira, hello", "Mira, are you there?", "To both");
+    }
+
+    private CompletableFuture<String> again(ChatMessage message) throws Exception {
+        CompletableFuture<String> over = new CompletableFuture<>();
+        privateTalk.regenerate(chat, message, (words, why) -> over.complete(words + "/" + why));
+        return over;
+    }
+
+    @Test
+    void theLastReplyIsWrittenAnew() throws Exception {
+        ChatMessage first = act("tip", "5", "First");
+        // something done and something said in one message, with a file
+        File letter = File.createTempFile("letter", ".txt");
+        Files.writeString(letter.toPath(), "Dear Mira");
+        CountDownLatch gate = new CountDownLatch(1);
+        llm.enqueue(MockLLMResponse.text("Dropped").waitFor(gate), MockLLMResponse.text("Second"));
+        List<Boolean> over = new CopyOnWriteArrayList<>();
+        privateTalk.act(chat, actions.perform(chat, "tip", "7"), (stored, _) -> over.add(stored));
+        await(() -> llm.getCompletionRequests().size() == 2);
+        privateTalk.say(chat, "Read this", List.of(), List.of(new GroupChatService.SentFile("letter.txt", "text/plain", letter)), (stored, _) -> over.add(stored));
+        gate.countDown();
+        await(() -> over.size() == 2);
+        ChatMessage second = last();
+        assertThatThrownBy(() -> again(first)).as("not the last one").isInstanceOf(IllegalArgumentException.class);
+
+        llm.enqueue(MockLLMResponse.text("Third"));
+        assertThat(again(second).get(30, TimeUnit.SECONDS)).isEqualTo("null/null");
+        ChatMessage third = last();
+        assertThat(third.getResponse()).isEqualTo("Third");
+        assertThat(third.getInput()).isEqualTo(second.getInput());
+        assertThat(third.shownParts()).isEqualTo(second.shownParts());
+        assertThat(third.sentFilePaths()).hasSize(1).isEqualTo(second.sentFilePaths());
+        Joi joi = joiService.find(mira.getJoi().getId());
+        var files = workspaceService.open(joi, PrivateChatService.memoryScope(alex), JoiWorkspaceService.Access.ALL);
+        try (var in = files.open(files.parse(third.sentFilePaths().getFirst()))) {
+            assertThat(new String(in.readAllBytes())).isEqualTo("Dear Mira");
+        }
+        var asked = llm.getCompletionRequests();
+        assertThat(asked.getLast().getPromptText()).contains("First").doesNotContain("Second");
+        assertThat(asked.getLast().getLastMessage().content()).isEqualTo(asked.get(asked.size() - 2).getLastMessage().content());
+        assertThat(messages.findLatest(mira.getJoi(), chat.getConversation(), 10)).extracting(ChatMessage::getResponse).containsExactly("First", "Third");
+        assertThatThrownBy(() -> again(second)).as("asked twice").isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void whatIsSaidMeanwhileGoesWithIt() throws Exception {
+        llm.enqueue(MockLLMResponse.text("First"));
+        CompletableFuture<Boolean> said = new CompletableFuture<>();
+        privateTalk.say(chat, "Hello", List.of(), List.of(), (stored, _) -> said.complete(stored));
+        assertThat(said.get(30, TimeUnit.SECONDS)).isTrue();
+        CountDownLatch gate = new CountDownLatch(1);
+        llm.enqueue(MockLLMResponse.text("Dropped").waitFor(gate), MockLLMResponse.text("To both"));
+        CompletableFuture<String> again = again(last());
+        await(() -> llm.getCompletionRequests().size() == 2);
+        assertThatThrownBy(() -> again(messages.findLatest(mira.getJoi(), chat.getConversation(), 1).stream().findFirst().orElse(new ChatMessage()))).isInstanceOf(IllegalStateException.class);
+        CompletableFuture<Boolean> more = new CompletableFuture<>();
+        privateTalk.say(chat, "Are you there?", List.of(), List.of(), (stored, _) -> more.complete(stored));
+        gate.countDown();
+        assertThat(more.get(30, TimeUnit.SECONDS)).isTrue();
+        assertThat(again.get(30, TimeUnit.SECONDS)).isEqualTo("null/null");
+        assertThat(messages.findLatest(mira.getJoi(), chat.getConversation(), 10)).singleElement().satisfies(message -> {
+            assertThat(message.getInput()).isEqualTo("Hello\nAre you there?");
+            assertThat(message.getResponse()).isEqualTo("To both");
+        });
+
+        // without an answer the words are the user's again, as after Undo
+        llm.enqueue(MockLLMResponse.error(400, "No"));
+        assertThat(again(last()).get(30, TimeUnit.SECONDS)).startsWith("Hello\nAre you there?/").doesNotEndWith("/null");
+        assertThat(messages.findLatest(mira.getJoi(), chat.getConversation(), 10)).isEmpty();
+    }
+
+    @Test
+    void aLineOfAGroupChatIsSaidAnew() throws Exception {
+        PersonaCard bram = persona("Bram");
+        GroupChat table = new GroupChat();
+        table.setName("The table");
+        table.setProfile(alex);
+        GroupChat there = groupChats.create(table, List.of(mira, bram));
+        there.setMostLines(1);
+        there = groupChats.save(there);
+        GroupChat at = there;
+        llm.enqueue(MockLLMResponse.text("Hello Alex"), MockLLMResponse.text("Evening"));
+        talk.say(at, "Mira, hello", List.of(), List.of());
+        await(() -> !talk.busy(at));
+        GroupMember second = groupChats.members(at).stream().filter(member -> member.getConversation().getJoi().getId().equals(bram.getJoi().getId())).findFirst().orElseThrow();
+        talk.letSpeak(second);
+        await(() -> !talk.busy(at));
+        at.setMostLines(3);
+        groupChats.save(at);
+        List<GroupLine> before = groupChats.findLatest(at, 9);
+        GroupLine first = before.stream().filter(line -> "Hello Alex".equals(line.getText())).findFirst().orElseThrow();
+        assertThatThrownBy(() -> talk.regenerate(first)).isInstanceOf(IllegalArgumentException.class);
+        int asked = llm.getCompletionRequests().size();
+        String told = told(asked - 1);
+        llm.enqueue(MockLLMResponse.text("Good evening, all"));
+        talk.regenerate(before.getLast());
+        await(() -> !talk.busy(at));
+        assertThat(llm.getCompletionRequests()).as("nobody speaks after it").hasSize(asked + 1);
+        assertThat(told(asked)).isEqualTo(told);
+        List<GroupLine> after = groupChats.findLatest(at, 9);
+        assertThat(after).extracting(GroupLine::getText).endsWith("Mira, hello", "Hello Alex", "Good evening, all");
+        assertThat(after.getLast().getName()).isEqualTo(before.getLast().getName());
+    }
+
+    @Test
+    void whatSheWroteOnHerOwnIsWrittenAnew() throws Exception {
+        Joi joi = joiService.find(mira.getJoi().getId());
+        llm.enqueue(MockLLMResponse.text("Are you awake?"), MockLLMResponse.text("I thought of you."));
+        videoChats.chat(joi, new TurnInput("You think of him.", null, false, false, Wakes.KIND).in(chat.getConversation())).get(30, TimeUnit.SECONDS);
+        assertThat(again(last()).get(30, TimeUnit.SECONDS)).isEqualTo("null/null");
+        assertThat(told(1)).isEqualTo(told(0));
+        assertThat(messages.findLatest(joi, chat.getConversation(), 10)).singleElement().satisfies(message -> {
+            assertThat(message.getEventKind()).isEqualTo(Wakes.KIND);
+            assertThat(message.getResponse()).isEqualTo("I thought of you.");
+        });
+
+        // her first message is written by the user
+        PersonaCard lena = persona("Lena");
+        lena.setFirstMessage("Hi there.");
+        lena = cards.save(lena);
+        PrivateChat other = chats.open(lena, alex);
+        ChatMessage first = messages.findLatest(lena.getJoi(), other.getConversation(), 1).getFirst();
+        assertThatThrownBy(() -> privateTalk.regenerate(other, first, (_, _) -> {
+        })).isInstanceOf(IllegalArgumentException.class);
+        assertThat(messages.findLatest(lena.getJoi(), other.getConversation(), 1)).hasSize(1);
+    }
+
+    @Test
+    void thePageHasTheButton() throws Exception {
+        act("tip", "5", "First");
+        ChatView view = new ChatView(mira, chat, _ -> {
+        });
+        view.load();
+        assertThat(regenerateButtons(view)).as("the styles show the last one").isEqualTo(1);
+        llm.enqueue(MockLLMResponse.text("Second"));
+        view.regenerateForTest(last());
+        await(() -> !messages.findLatest(mira.getJoi(), chat.getConversation(), 1).isEmpty() && "Second".equals(last().getResponse()));
+        view.load();
+        assertThat(view.getShown()).extracting(ChatMessage::getResponse).containsExactly("Second");
+    }
+
+    private static long regenerateButtons(Component at) {
+        return (at.getElement().getClassList().contains(SpicyCssStyles.TALK_REGENERATE) ? 1 : 0) + at.getChildren().mapToLong(ActionsTest::regenerateButtons).sum();
     }
 }

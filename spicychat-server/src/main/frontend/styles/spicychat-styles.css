@@ -422,6 +422,15 @@
     font-size: var(--lumo-font-size-xs);
 }
 
+/* only the last thing that was said can be said anew */
+.spicy-talk-regenerate {
+    display: none;
+}
+
+:nth-last-child(1 of .spicy-talk-said) .spicy-talk-regenerate {
+    display: inline-flex;
+}
+
 .spicy-talk-files {
     display: flex;
     flex-wrap: wrap;

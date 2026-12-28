@@ -13,6 +13,8 @@ public protocol SpicyAPI: Sendable {
     func undo(_ chat: String) async throws -> TakenBack
     func after(_ chat: String, exchange: String) async throws -> Int
     func rollBack(_ chat: String, to exchange: String) async throws -> TakenBack
+    /// The last reply is taken back, and she writes it anew.
+    func regenerate(_ chat: String, exchange: String) async throws
     func answer(_ chat: String, exchange: String, accepted: Bool) async throws
     func react(_ chat: String, _ reaction: React) async throws
     func perform(_ chat: String, _ act: Act) async throws
@@ -82,6 +84,10 @@ public struct SpicyServer: SpicyAPI {
 
     public func rollBack(_ chat: String, to exchange: String) async throws -> TakenBack {
         try await client.call("POST", path(chat, "/rollback"), body: RollBack(exchange: exchange))
+    }
+
+    public func regenerate(_ chat: String, exchange: String) async throws {
+        let _: Ok = try await client.call("POST", path(chat, "/regenerate"), body: RollBack(exchange: exchange))
     }
 
     public func answer(_ chat: String, exchange: String, accepted: Bool) async throws {

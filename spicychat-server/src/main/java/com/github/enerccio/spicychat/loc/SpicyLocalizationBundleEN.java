@@ -161,6 +161,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_TALK_5, "Always has something to say");
         setValue(S_L.LABEL_TOP, "All");
         setValue(S_L.LABEL_UNDO_EXCHANGE, "Undo the last exchange");
+        setValue(S_L.LABEL_REGENERATE, "Write it anew");
         setValue(S_L.LABEL_UNLOCK_FIELD, "Unlock");
         setValue(S_L.LABEL_UNREAD, "Replies you have not seen");
         setValue(S_L.LABEL_UPLOAD_PICTURE, "Upload a picture");

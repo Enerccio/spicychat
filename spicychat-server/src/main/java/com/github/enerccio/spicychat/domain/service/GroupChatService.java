@@ -117,6 +117,9 @@ public interface GroupChatService extends ExtendableService<GroupChat, GroupChat
      */
     List<GroupLine> rollBackTo(GroupLine line) throws Exception;
 
+    /** Takes back the line and everything after it, as {@link #rollBackTo}. */
+    List<GroupLine> takeBack(GroupLine first) throws Exception;
+
     /** Takes back the last line of the user and what followed; empty when they have said nothing yet. */
     List<GroupLine> undo(GroupChat chat) throws Exception;
 

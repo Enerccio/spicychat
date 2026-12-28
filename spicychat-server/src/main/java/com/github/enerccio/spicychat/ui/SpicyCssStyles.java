@@ -36,6 +36,9 @@ public final class SpicyCssStyles {
     public static final String CHAT_BODY_SIDE = "spicy-chat-body-side";
     public static final String CHAT_SIDE = "spicy-chat-side";
     public static final String TALK = "spicy-talk";
+    /** On the rows of what was said, by the user or a persona, and of what is being written. */
+    public static final String TALK_SAID = "spicy-talk-said";
+    public static final String TALK_REGENERATE = "spicy-talk-regenerate";
     public static final String TALK_ROW = "spicy-talk-row";
     public static final String TALK_MINE = "spicy-talk-mine";
     public static final String TALK_HERS = "spicy-talk-hers";

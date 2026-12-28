@@ -7,6 +7,7 @@ group you made it in, and a click opens it in a tab.
   group the chat is in, and of the personas who are there.
 - **Speak to someone by name** ("Mira, what do you think?") and she answers first. Name several and they answer in turn.
 - **Let them talk** (above the chat) has them go on without you. **Stop** ends it; what was written stays.
+- **Write it anew** (under the last thing a persona said) has the same persona say it again. Nobody else speaks after it.
 - **Undo** takes back what you said last and all that followed, and **Roll back to here** everything after a line. Nobody remembers it, and whoever left in it is back.
 - Images and files go to everyone who hears of them, each into her own folder.
 

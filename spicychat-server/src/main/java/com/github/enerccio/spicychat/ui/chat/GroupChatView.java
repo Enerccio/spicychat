@@ -198,6 +198,9 @@ public class GroupChatView extends TalkView {
         Div row = new Div();
         row.addClassName(SpicyCssStyles.TALK_ROW);
         rows.put(line.getId(), row);
+        if (line.getKind() == GroupLineKind.USER || line.getKind() == GroupLineKind.PERSONA) {
+            row.addClassName(SpicyCssStyles.TALK_SAID);
+        }
         switch (line.getKind()) {
             case USER -> row.add(line.getShown() != null ? action(line.getShown(), reactions(Reactions.on(line), _ -> {
             }), foot(line)) : mine(chat.getProfile(), line.getText(), line.getImages().isEmpty() ? null : images(line.getImages()), line.getFiles().isEmpty() ? null : sent(line.getFiles()),
@@ -250,6 +253,9 @@ public class GroupChatView extends TalkView {
             foot.add(button(Solid.CIRCLE_INFO.create(), J_L.LABEL_PROMPT_INFO, () -> promptViewer.openInfo(line.getMessage())));
         }
         foot.add(button(Solid.CLOCK_ROTATE_LEFT.create(), S_L.LABEL_ROLL_BACK, () -> askRollBack(line)));
+        if (line.getKind() == GroupLineKind.PERSONA && line.getMessage() != null) {
+            foot.add(regenerateButton(() -> act(() -> groupTalk.regenerate(line))));
+        }
         return foot;
     }
 
@@ -393,7 +399,7 @@ public class GroupChatView extends TalkView {
             title.addClassName(SpicyCssStyles.TALK_NAME);
             typing.bubble.addComponentAsFirst(title);
             Div row = new Div(theirs(card.getPicture(), name, typing.bubble));
-            row.addClassName(SpicyCssStyles.TALK_ROW);
+            row.addClassNames(SpicyCssStyles.TALK_ROW, SpicyCssStyles.TALK_SAID);
             speaking = new Speaking(member, row, typing);
             panel.add(row);
             busyChanged();

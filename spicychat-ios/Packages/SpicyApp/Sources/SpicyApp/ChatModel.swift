@@ -281,6 +281,18 @@ public final class ChatModel: Identifiable {
         run { api, id in try await api.react(id, React(exchange: exchange, emoji: emoji)) }
     }
 
+    /// Whether she can write it anew: it is the last thing that was said, and nobody answers.
+    public func canRegenerate(_ entry: TalkEntry) -> Bool {
+        guard !busy, entry.kind == "persona", entry.exchange != nil else { return false }
+        return entries.last { ["user", "action", "persona"].contains($0.kind) }?.id == entry.id
+    }
+
+    /// Takes the last reply back, and she writes it anew.
+    public func regenerate(_ entry: TalkEntry) {
+        guard canRegenerate(entry), let exchange = entry.exchange else { return }
+        run { api, id in try await api.regenerate(id, exchange: exchange) }
+    }
+
     public func askRollBack(to exchange: String) {
         run { api, id in
             let count = try await api.after(id, exchange: exchange)

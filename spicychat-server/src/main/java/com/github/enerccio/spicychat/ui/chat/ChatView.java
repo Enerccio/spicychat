@@ -286,6 +286,7 @@ public class ChatView extends TalkView {
             row.setVisible(false);
             return row;
         }
+        row.addClassName(SpicyCssStyles.TALK_SAID);
         if (message.getType() == ChatMessageType.USER && (StringUtils.isNotBlank(message.getInput()) || !message.imageUuids().isEmpty() || !message.sentFilePaths().isEmpty())) {
             row.add(said(message.shownParts(), reactions(Reactions.onUsers(message, name), _ -> {
             })));
@@ -313,6 +314,9 @@ public class ChatView extends TalkView {
         }
         foot.add(button(Solid.CIRCLE_INFO.create(), J_L.LABEL_PROMPT_INFO, () -> promptViewer.openInfo(message)),
                 button(Solid.CLOCK_ROTATE_LEFT.create(), S_L.LABEL_ROLL_BACK, () -> askRollBack(message)));
+        if (PrivateTalk.canRegenerate(message)) {
+            foot.add(regenerateButton(() -> regenerate(message)));
+        }
         String only = said ? null : Reactions.ofPersona(message);
         if (only != null) {
             // an emoji was her whole answer
@@ -459,7 +463,7 @@ public class ChatView extends TalkView {
 
     private void drawWaiting(Waiting w) {
         w.row = new Div();
-        w.row.addClassName(SpicyCssStyles.TALK_ROW);
+        w.row.addClassNames(SpicyCssStyles.TALK_ROW, SpicyCssStyles.TALK_SAID);
         if (!w.input.isEvent()) {
             w.row.add(said(w.input.shownParts(), null));
         }
@@ -596,6 +600,27 @@ public class ChatView extends TalkView {
         }
     }
 
+    private void regenerate(ChatMessage message) {
+        hush();
+        UI ui = UI.getCurrent();
+        try {
+            privateTalk.regenerate(chat, message, (words, why) -> onPage(ui, () -> {
+                putBack(words);
+                if (why != null) {
+                    Notification.warning(String.format(loc.getValue(J_L.MSG_CHAT_SEND_FAILED), why));
+                }
+            }));
+        } catch (IllegalStateException e) {
+            Notification.warning(loc.getValue(S_L.MSG_STILL_ANSWERING));
+        } catch (ChatService.NoVisionException e) {
+            Notification.warning(loc.getValue(J_L.MSG_CHAT_NO_VISION));
+        } catch (ChatService.NoModelException | IllegalArgumentException e) {
+            Notification.warning(String.format(loc.getValue(J_L.MSG_CHAT_SEND_FAILED), e.getMessage()));
+        } catch (Exception e) {
+            UIUtils.internalServerError(loc, e);
+        }
+    }
+
     private void askRollBack(ChatMessage message) {
         try {
             int after = privateChatService.countAfter(message);
@@ -665,6 +690,10 @@ public class ChatView extends TalkView {
 
     public Button getVideoButton() {
         return videoButton;
+    }
+
+    public void regenerateForTest(ChatMessage message) {
+        regenerate(message);
     }
 
     public void rollBackForTest(ChatMessage message) {

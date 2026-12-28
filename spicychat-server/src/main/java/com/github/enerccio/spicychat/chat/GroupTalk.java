@@ -81,6 +81,14 @@ public interface GroupTalk {
 
     void answer(GroupLine invitation, boolean accepted) throws Exception;
 
+    /**
+     * Takes back the last line a persona said, with what followed it, and she says it anew. Nobody else speaks after it.
+     *
+     * @throws IllegalStateException    while someone answers
+     * @throws IllegalArgumentException when it is not the last line that was said, or the user's
+     */
+    void regenerate(GroupLine line) throws Exception;
+
     /** @throws IllegalStateException while someone answers */
     List<GroupLine> undo(GroupChat chat) throws Exception;
 

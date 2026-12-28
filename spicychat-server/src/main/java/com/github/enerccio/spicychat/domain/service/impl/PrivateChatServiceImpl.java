@@ -154,6 +154,11 @@ public class PrivateChatServiceImpl extends ExtendableServiceImpl<PrivateChat, P
     }
 
     @Override
+    public List<ChatMessage> takeBack(ChatMessage first) throws Exception {
+        return takeBack(first.getJoi(), first);
+    }
+
+    @Override
     public List<ChatMessage> undo(PrivateChat chat) throws Exception {
         Conversation conversation = chat.getConversation();
         for (ChatMessage message : chatMessageService.findLatest(conversation.getJoi(), conversation, 100).reversed()) {

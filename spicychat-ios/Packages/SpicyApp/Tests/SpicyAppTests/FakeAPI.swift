@@ -69,6 +69,7 @@ final class FakeAPI: SpicyAPI, @unchecked Sendable {
         note("rollback \(exchange)")
         return TakenBack(count: 2)
     }
+    func regenerate(_ chat: String, exchange: String) async throws { note("regenerate \(exchange)") }
     func answer(_ chat: String, exchange: String, accepted: Bool) async throws { note("answer \(exchange) \(accepted)") }
     func react(_ chat: String, _ reaction: React) async throws { note("react \(reaction.exchange) \(reaction.emoji ?? "-")") }
     func perform(_ chat: String, _ act: Act) async throws { note("act \(act.action) \(act.argument ?? "-")") }

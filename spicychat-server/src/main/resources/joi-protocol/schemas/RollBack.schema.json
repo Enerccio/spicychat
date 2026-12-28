@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Enerccio/joi/protocol/v1/RollBack.schema.json",
   "title": "RollBack",
-  "description": "POST chats/{id}/rollback.",
+  "description": "POST chats/{id}/rollback and chats/{id}/regenerate.",
   "type": "object",
   "properties": {
     "exchange": {
       "type": "string",
-      "description": "The last exchange that stays."
+      "description": "For rollback the last exchange that stays; for regenerate the last exchange, whose reply is written anew."
     }
   },
   "required": [

@@ -40,6 +40,7 @@ import com.github.enerccio.spicychat.domain.model.ChatFeature;
 import com.github.enerccio.spicychat.domain.service.ChatMediumService;
 import com.github.enerccio.spicychat.domain.model.WakesUp;
 import com.github.enerccio.spicychat.loc.S_L;
+import com.github.enerccio.spicychat.ui.OnPage;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
 import com.github.enerccio.spicychat.ui.dialogs.WakeDialog;
 import com.github.enerccio.spicychat.ui.widgets.Picture;
@@ -48,7 +49,6 @@ import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.Shortcuts;
 import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.UIDetachedException;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.dialog.Dialog;
@@ -280,6 +280,13 @@ abstract class TalkView extends VerticalLayout {
         button.setThemeName("tertiary small");
         button.setTooltipText(loc.getValue(label));
         button.setAriaLabel(loc.getValue(label));
+        return button;
+    }
+
+    /** Under what a persona said: she says it anew. The styles show it only at the last thing that was said. */
+    protected Button regenerateButton(Runnable action) {
+        Button button = button(Solid.ARROWS_ROTATE.create(), S_L.LABEL_REGENERATE, action);
+        button.addClassName(SpicyCssStyles.TALK_REGENERATE);
         return button;
     }
 
@@ -788,11 +795,7 @@ abstract class TalkView extends VerticalLayout {
     }
 
     protected static void onPage(UI ui, Runnable what) {
-        try {
-            ui.access(what::run);
-        } catch (UIDetachedException e) {
-            // the page is gone
-        }
+        OnPage.run(ui, what);
     }
 
     /** A piece came, on the model's thread: it is drawn with the others of the next moment. */

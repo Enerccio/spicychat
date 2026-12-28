@@ -389,12 +389,15 @@ public class GroupChatServiceImpl extends ExtendableServiceImpl<GroupChat, Group
     @Override
     public List<GroupLine> undo(GroupChat chat) throws Exception {
         GroupLine last = findLastOfUser(mine(chat));
-        if (last == null) {
-            return List.of();
-        }
-        List<GroupLine> gone = new ArrayList<>(List.of(last));
-        gone.addAll(findAfter(last));
-        return takeBack(chat, gone);
+        return last == null ? List.of() : takeBack(last);
+    }
+
+    @Override
+    public List<GroupLine> takeBack(GroupLine first) throws Exception {
+        GroupLine line = mine(first);
+        List<GroupLine> gone = new ArrayList<>(List.of(line));
+        gone.addAll(findAfter(line));
+        return takeBack(line.getChat(), gone);
     }
 
     /** The lines are the end of the chat, so what a persona was told of them she was told in a turn that is among them. */

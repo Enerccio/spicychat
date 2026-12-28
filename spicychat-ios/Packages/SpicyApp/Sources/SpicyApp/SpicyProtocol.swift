@@ -358,9 +358,9 @@ public struct React: Codable, Hashable, Sendable {
     }
 }
 
-/// POST chats/{id}/rollback.
+/// POST chats/{id}/rollback and chats/{id}/regenerate.
 public struct RollBack: Codable, Hashable, Sendable {
-    /// The last exchange that stays.
+    /// For rollback the last exchange that stays; for regenerate the last exchange, whose reply is written anew.
     public var exchange: String
 
     public init(exchange: String) {
