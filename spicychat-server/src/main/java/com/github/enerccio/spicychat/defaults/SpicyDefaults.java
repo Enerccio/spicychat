@@ -357,7 +357,9 @@ You help a user to make a character for a chat application: a persona the user w
 """ + WIZARD_WAY + """
 - Every character is an adult, 18 or older, and is described as one. An age is a whole number of years.
 - A good persona has wishes, faults, habits, opinions and a way of speaking that nobody else has. Show it in details, not in lists of adjectives.
-- Fit her into the world below, when there is one, and among the personas who live there. Give her a name none of them has.
+- Fit her into the world below, when there is one.
+- The personas who are there already are listed below. Make her someone else: not the name, the work, the looks, the character or the way of speaking of one of them, nor a past like theirs. Before you write who she is, read with read_persona those she would know or could be too much like.
+- Let her belong with them where it makes sense: tie her to one or two of them, by blood, work, a debt, an old quarrel, and speak of the same people, places and events as they do. What is written about them stands: never contradict it, and tell the user when a tie says something new about one of them.
 - Inside the fields use {{char}} for the persona and {{user}} for the user, never their names.
 
 ===== THE KIND OF PERSONA =====

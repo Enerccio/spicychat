@@ -50,11 +50,13 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** The chat of the wizards: the turns, the functions and what the model is told of the draft. A wizard brings its fields and its system prompt. */
-abstract class WizardBase implements Wizard {
+public abstract class WizardBase implements Wizard {
 
+    static final String NAME_LINE = "Name: ";
     static final String ASK = "ask_user";
     static final String WRITE = "write_fields";
     static final String PROPERTY = "write_property";
+    static final String READ = "read_persona";
     /** How many rounds of functions a turn may take. */
     private static final int ROUNDS = 12;
     private static final int MOST_QUESTIONS = 6;
@@ -94,6 +96,16 @@ abstract class WizardBase implements Wizard {
     /** What the system prompt is made from: only what stays the same while the draft is written. */
     protected abstract WizardTemplateData data(PersonaDraft draft) throws Exception;
 
+    /** Whether the model can read the personas beside the draft in full. */
+    protected boolean readsPeople() {
+        return false;
+    }
+
+    /** The personas the model can read, by name, as they are now. */
+    protected Map<String, String> people(PersonaDraft draft) throws Exception {
+        return Map.of();
+    }
+
     /** The persona whose model answers. */
     protected Joi model(PersonaDraft draft) throws Exception {
         return new Joi();
@@ -132,6 +144,13 @@ abstract class WizardBase implements Wizard {
             parts.putObject("text").put("type", "string").put("description", "The text of it; empty removes the property.");
             property.putArray("required").add("name").add("text");
             all.add(define(PROPERTY, "Writes a property the draft has no field for, such as Currency or Magic. One with the same name is replaced.", property));
+        }
+        if (readsPeople()) {
+            ObjectNode read = JSON.createObjectNode();
+            read.put("type", "object");
+            read.putObject("properties").putObject("name").put("type", "string").put("description", "The name, as it stands in the list of the personas who are there already.");
+            read.putArray("required").add("name");
+            all.add(define(READ, "Reads everything about a persona who is there already: character, past, looks, way of speaking and what is settled about them.", read));
         }
         return FunctionSet.bind(all, null);
     }
@@ -209,7 +228,7 @@ abstract class WizardBase implements Wizard {
         message.setText(words);
         message.setSent(personaService.render(SpicyPromptField.WIZARD_TURN, data).strip());
         draft.getMessages().add(message);
-        return new Request(draft.getUuid(), ai, system, List.copyOf(sent(draft)), Map.copyOf(draft.getFields()), Set.copyOf(draft.getLocked()), only);
+        return new Request(draft.getUuid(), ai, system, List.copyOf(sent(draft)), Map.copyOf(draft.getFields()), Set.copyOf(draft.getLocked()), only, people(draft));
     }
 
     private static List<WizardMessage> sent(PersonaDraft draft) {
@@ -484,6 +503,9 @@ abstract class WizardBase implements Wizard {
             message.getQuestions().addAll(questions(arguments, MOST_QUESTIONS - message.getQuestions().size()));
             return "The user sees the questions and answers in the next message.";
         }
+        if (READ.equals(call.getName()) && readsPeople()) {
+            return read(text(arguments.get("name")), request.people());
+        }
         Map<String, String> wanted;
         if (WRITE.equals(call.getName())) {
             wanted = values(arguments);
@@ -508,6 +530,33 @@ abstract class WizardBase implements Wizard {
         });
         return (done.isEmpty() ? "Nothing was written." : "Written: " + String.join(", ", done) + ".")
                 + (kept.isEmpty() ? "" : " Left as the user wants them: " + String.join(", ", kept) + ".");
+    }
+
+    /** The names of the personas the model read in the round. */
+    public static List<String> readIn(WizardMessage message) {
+        return message.getCalls().stream().filter(call -> READ.equals(call.getName()) && !call.isFailed())
+                .map(call -> StringUtils.removeStart(StringUtils.substringBefore(call.getResult(), "\n"), NAME_LINE)).distinct().toList();
+    }
+
+    /** Whether the model asked an extension for names or places in the round. */
+    public static boolean lookedUpIn(WizardMessage message) {
+        return message.getCalls().stream().anyMatch(call -> !call.isFailed() && !Set.of(ASK, WRITE, PROPERTY, READ).contains(call.getName()));
+    }
+
+    /** The persona with the name; a part of it is enough when only one has it. */
+    private static String read(String name, Map<String, String> people) {
+        if (people.isEmpty()) {
+            throw new IllegalArgumentException("Nobody is there yet");
+        }
+        String wanted = StringUtils.normalizeSpace(StringUtils.defaultString(name));
+        List<String> found = people.keySet().stream().filter(wanted::equalsIgnoreCase).toList();
+        if (found.isEmpty() && !wanted.isEmpty()) {
+            found = people.keySet().stream().filter(one -> StringUtils.containsIgnoreCase(one, wanted)).toList();
+        }
+        if (found.size() != 1) {
+            throw new IllegalArgumentException((found.isEmpty() ? "There is no persona " + wanted : wanted + " may be more than one") + ". There are: " + String.join(", ", people.keySet()));
+        }
+        return people.get(found.getFirst());
     }
 
     private Map<String, String> values(JsonObject arguments) {

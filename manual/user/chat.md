@@ -20,6 +20,16 @@ the chat with another one.
 
 With a 3D body she can be seen and heard in a [video chat](video-chat.md). She can also [write first](wake-ups.md). Several personas at once are a [group chat](group-chats.md). She knows here what was said there, and the other way round.
 
+## Summaries
+
+What is long past stands in her prompt as a summary, not word for word. *User Settings → General* says when summaries are made, for all personas; a persona can have her own values in her settings:
+
+- **Summarize after a pause:** minutes without a message, 45 at first. **0 turns it off.** Then a day is summarized once, when it is over.
+- **New day starts at:** 04:00 at first. The summary of a day is made then, and the next day of the story begins.
+- **Always summarize after:** the share of the model's context past which the oldest messages are summarized. It works with the pause off too, so a chat never outgrows the model.
+
+With the pause off, more of the day stands in the prompt word for word: she remembers it exactly, and the model is not used in between.
+
 ## Actions
 
 An action is something you do instead of writing, such as sending a tip. The button with the lightning beside the message field has the ones of this chat. Some ask for something first, such as how much and a message. What you did stands in the middle of the chat in a colour of its own, and she answers it like a message.

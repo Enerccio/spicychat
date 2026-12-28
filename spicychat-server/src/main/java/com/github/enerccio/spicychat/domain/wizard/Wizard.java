@@ -35,8 +35,9 @@ public interface Wizard {
      * A turn that is ready to be run. It holds copies, so the draft can be drawn meanwhile.
      *
      * @param only the only fields the model may write, null for all
+     * @param people the personas the model can read in full, by name
      */
-    record Request(String draft, AI ai, String system, List<WizardMessage> messages, Map<String, String> fields, Set<String> locked, Set<String> only) {
+    record Request(String draft, AI ai, String system, List<WizardMessage> messages, Map<String, String> fields, Set<String> locked, Set<String> only, Map<String, String> people) {
     }
 
     /** Told on the thread of the request. */

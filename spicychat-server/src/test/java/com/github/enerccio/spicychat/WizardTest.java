@@ -9,6 +9,7 @@ import com.github.enerccio.llm.commons.test.PlatformTestBase;
 import com.github.enerccio.llm.commons.test.llm.MockLLMRequest;
 import com.github.enerccio.llm.commons.test.llm.MockLLMResponse;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
+import com.github.enerccio.spicychat.domain.model.WizardCall;
 import com.github.enerccio.spicychat.domain.model.PersonaDraft;
 import com.github.enerccio.spicychat.domain.model.PersonaGroup;
 import com.github.enerccio.spicychat.domain.service.PersonaCardService;
@@ -20,6 +21,7 @@ import com.github.enerccio.spicychat.domain.model.NamedText;
 import com.github.enerccio.spicychat.domain.model.WizardMessage;
 import com.github.enerccio.spicychat.domain.wizard.GroupWizard;
 import com.github.enerccio.spicychat.domain.wizard.Wizard;
+import com.github.enerccio.spicychat.domain.wizard.WizardBase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -149,6 +151,30 @@ class WizardTest extends PlatformTestBase {
         say("And now");
         assertThat(draft.getMessages().get(5).getSent()).as("told once").isEqualTo("And now");
         assertThat(last().getRawBody()).as("and kept in the history").contains("about: Mine.");
+    }
+
+    @Test
+    void thePersonasOfTheGroupCanBeRead() throws Exception {
+        PersonaCard kairo = cards.findIn(world).getFirst();
+        kairo.setAge(41);
+        kairo.setLooks("A burned hand.");
+        kairo.setBackstory("{{char}} lost his brother in the tower. " + "x".repeat(3000));
+        cards.save(kairo);
+        cards.create("Kairona", world);
+        cards.create("Stranger", null);
+        llm.enqueue(MockLLMResponse.toolCall("read_persona", "{\"name\":\"kairo\"}"));
+        llm.enqueue(MockLLMResponse.toolCall("read_persona", "{\"name\":\"Kai\"}"));
+        llm.enqueue(MockLLMResponse.toolCall("read_persona", "{\"name\":\"Stranger\"}"));
+        llm.enqueue(MockLLMResponse.text("She could be his sister."));
+        say("Someone who knows Kairo");
+        assertThat(llm.getCompletionRequests().getFirst().getPromptText()).contains("- Kairo, 41: Kairo is the smith. Looks: A burned hand.", "- Kairona").doesNotContain("lost his brother", "Stranger");
+        List<WizardCall> calls = draft.getMessages().stream().flatMap(message -> message.getCalls().stream()).toList();
+        assertThat(calls.getFirst().getResult()).startsWith("Name: Kairo\nAge: 41\n\nAbout:\nKairo is the smith.\n\nPast:\nKairo lost his brother in the tower.").endsWith("Looks:\nA burned hand.").hasSizeLessThan(2300);
+        assertThat(calls.get(1).getResult()).contains("may be more than one. There are: Kairo, Kairona");
+        assertThat(calls.get(2).getResult()).contains("There is no persona Stranger");
+        assertThat(calls).extracting(WizardCall::isFailed).containsExactly(false, true, true);
+        assertThat(WizardBase.readIn(draft.getMessages().get(1))).containsExactly("Kairo");
+        assertThat(draft.getMessages()).noneMatch(WizardBase::lookedUpIn);
     }
 
     @Test

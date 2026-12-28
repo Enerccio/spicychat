@@ -29,6 +29,7 @@ import com.github.enerccio.spicychat.domain.model.WizardQuestion;
 import com.github.enerccio.spicychat.domain.service.PersonaDraftService;
 import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
 import com.github.enerccio.spicychat.domain.wizard.Wizard;
+import com.github.enerccio.spicychat.domain.wizard.WizardBase;
 import com.github.enerccio.spicychat.domain.wizard.WizardField;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
@@ -280,6 +281,13 @@ public abstract class WizardDialog extends Dialog {
         }
         if (StringUtils.isNotBlank(message.getText())) {
             bubble.add(markdown(message.getText()));
+        }
+        List<String> read = WizardBase.readIn(message);
+        if (!read.isEmpty()) {
+            bubble.add(note(String.format(loc.getValue(S_L.MSG_WIZARD_READ), String.join(", ", read))));
+        }
+        if (WizardBase.lookedUpIn(message)) {
+            bubble.add(note(loc.getValue(S_L.MSG_WIZARD_LOOKED_UP)));
         }
         if (!message.getWritten().isEmpty()) {
             bubble.add(note(S_L.MSG_WIZARD_WROTE, message.getWritten()));

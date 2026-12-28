@@ -139,11 +139,13 @@ A class that uses an injected service in its constructor needs `@Configurable(pr
 
 - A turn: `say`, `ask`, `write` or `rewrite` puts the message of the user into the draft and gives a `Request` of copies; `run` asks the model on another thread and tells each round to a listener; `take` puts the
   round into the draft on the page; `end` takes the message of the user back when nothing was answered.
-- The functions `ask_user`, `write_fields` and, for a group, `write_property` are only described to the model. `WizardBase` reads the calls itself, also those written as text (`WrittenCalls`), and answers what was
+- The functions `ask_user`, `write_fields`, for a group `write_property` and for a persona `read_persona` are only described to the model. `WizardBase` reads the calls itself, also those written as text (`WrittenCalls`), and answers what was
   written, locked or wrong (an age under 18). A turn ends when the model calls nothing, asks the user, or after twelve rounds. The functions of `NameTools` are run between the rounds, their results stay in the draft.
 - **Prompt cache:** the system prompt and the functions are the same for every request of a draft. What the user changed or locked by hand goes into the new message (`SpicyPromptField.WIZARD_TURN`), which is
   stored as it was sent (`WizardMessage.sent`). `PersonaDraft.known` is what the model knows of the fields. The session is the kind of the wizard with the uuid of the draft.
 - `PersonaDraft.modelUuid` is the 3D model chosen for a new persona: `PersonaWizardImpl` puts its description (`Appearance.of`) into the system prompt (`{{body}}`), and `finish` makes her first body of it.
+- **The other personas** of the group stand in the system prompt (`{{others}}`) with age, start of the description and looks; beyond forty only with the name. `read_persona` gives the rest of one, from texts that were
+  copied into the `Request` (`people`), as it runs on another thread.
 - When the chat no longer fits, `PersonaDraft.since` moves on to where about half of the room is free, and the whole draft is told again.
 - `PersonaDraft` holds the drafts of both (`kind`). Everything in it is an extended attribute. A property of a group the user or the model made up has the key `own:<name>`.
 - `{{char}}` and `{{user}}` stay as they are in the prompts of the wizards (`WizardTemplateData`), since the model writes them into the fields.

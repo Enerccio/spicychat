@@ -86,6 +86,8 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.DESC_WIZARD_FIELD, "The name of the field to write again.");
         setValue(S_L.DESC_WIZARD_WISH, "What the user wishes for the field.");
         setValue(S_L.MSG_WIZARD_WROTE, "Wrote: %s");
+        setValue(S_L.MSG_WIZARD_READ, "Read about: %s");
+        setValue(S_L.MSG_WIZARD_LOOKED_UP, "Looked for names and places");
         setValue(S_L.MSG_WIZARD_KEPT, "Wanted to change, but left as it is: %s");
         setValue(S_L.MSG_WIZARD_REFUSED, "Tried something the draft does not take, and was told why.");
         setValue(S_L.MSG_WIZARD_FAILED, "The model did not answer: %s");
@@ -298,7 +300,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.DESC_TEMPLATE_WORLD, "The properties of the group and the groups above it, a line each.");
         setValue(S_L.DESC_TEMPLATE_YEARS, "The age of the persona, empty when it is not given.");
         setValue(S_L.DESC_WIZARD_KIND, "The template the user chose: what kind of persona to make.");
-        setValue(S_L.DESC_WIZARD_OTHERS, "The names and short descriptions of the personas in the same world.");
+        setValue(S_L.DESC_WIZARD_OTHERS, "The names, ages, short descriptions and looks of the personas in the same group.");
 
         // --- ERROR ---
         setValue(S_L.ERROR_AGE, "The age is 18 or more.");

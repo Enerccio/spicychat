@@ -122,7 +122,8 @@ Outline: a chat with options beside it, and tools for what the model does).
    `write_property` makes, changes and removes the user's own properties.
 3. **The draft:** every field can be edited, written again alone (with a wish: "more sarcastic") or locked. The model can't change a locked field. What the user changed or locked by hand is told to it with the
    next message.
-4. **Create** makes the persona or the group. Nothing is stored in it before; the unfinished draft is kept with its chat, so it can be continued.
+4. **The others:** the persona wizard is told who lives in the same group already, and can read each of them with `read_persona`: so a new persona repeats none of them and can be tied to them.
+5. **Create** makes the persona or the group. Nothing is stored in it before; the unfinished draft is kept with its chat, so it can be continued.
 
 - **Fields:** for a persona definition, history, age, physical description, example lines, first message, talkativeness (mood and personality are lists of the core, chosen in her dialog). For a group the name
   and its properties; picture and medium are chosen in its dialog.

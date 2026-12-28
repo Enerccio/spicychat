@@ -98,7 +98,7 @@ A persona uses them only with *Look up names* under [What personas may do](#what
 
 *3D body* lists your 3D models with their pictures. The model reads how the one you choose looks and writes her to fit it, and the new persona has it as her body. The description and the picture of a 3D model are made under *Bodies*; without a description the model does not know how it looks, and the field says so. A persona you rework keeps her body, and the model knows how it looks.
 
-For a persona the model knows the world of the group, the personas in it, and the [medium](#chat-media) of the chat, so a first message fits a phone or a talk in person. For a group it knows the groups around
+For a persona the model knows the world of the group and the personas in it. It sees who they are and how they look, and can read each of them in full, with what she settled about herself in chats. So a new one is no copy of them, and can be tied to them: a sister, a rival, the same accident told from the other side. It changes nothing about the others. It also knows the [medium](#chat-media) of the chat, so a first message fits a phone or a talk in person. For a group it knows the groups around
 it, whose properties it does not repeat, those beside it, and the personas in it. It can add properties of its own, such as *Currency*. The picture and the medium of a group are in its dialog.
 
 The kinds of persona are in *User Settings → Wizard templates*. Duplicate a built-in one to change it.
