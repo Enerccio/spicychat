@@ -14,7 +14,17 @@
         "string",
         "null"
       ],
-      "description": "What goes into it, when it asks for something."
+      "description": "What goes into it, when it asks for one thing. arguments has it too, and counts when it is there."
+    },
+    "arguments": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "What goes into it, in the order of ChatDeed.arguments."
     }
   },
   "required": [

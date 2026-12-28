@@ -72,7 +72,7 @@ final class FakeAPI: SpicyAPI, @unchecked Sendable {
     func regenerate(_ chat: String, exchange: String) async throws { note("regenerate \(exchange)") }
     func answer(_ chat: String, exchange: String, accepted: Bool) async throws { note("answer \(exchange) \(accepted)") }
     func react(_ chat: String, _ reaction: React) async throws { note("react \(reaction.exchange) \(reaction.emoji ?? "-")") }
-    func perform(_ chat: String, _ act: Act) async throws { note("act \(act.action) \(act.argument ?? "-")") }
+    func perform(_ chat: String, _ act: Act) async throws { note("act \(act.action) \(act.arguments?.joined(separator: "|") ?? "?")") }
     func speak(_ chat: String, member: String) async throws { note("speak \(member)") }
     func wakes(_ chat: String) async throws -> WakeTimes { wakeTimes }
     func setWakes(_ chat: String, _ times: WakeTimes) async throws -> WakeTimes { times }

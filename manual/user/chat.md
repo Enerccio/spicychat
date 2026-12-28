@@ -22,7 +22,7 @@ With a 3D body she can be seen and heard in a [video chat](video-chat.md). She c
 
 ## Actions
 
-An action is something you do instead of writing, such as sending a tip. The button with the lightning beside the message field has the ones of this chat. Some ask for a value first, such as how much. What you did stands in the middle of the chat in a colour of its own, and she answers it like a message.
+An action is something you do instead of writing, such as sending a tip. The button with the lightning beside the message field has the ones of this chat. Some ask for something first, such as how much and a message. What you did stands in the middle of the chat in a colour of its own, and she answers it like a message.
 
 You set them up yourself, on a persona or on a group: [Actions](personas.md#actions).
 

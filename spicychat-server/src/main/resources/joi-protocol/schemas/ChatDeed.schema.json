@@ -17,6 +17,16 @@
       "type": "boolean",
       "description": "Whether the user is asked for something that goes into it."
     },
+    "arguments": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "The names of what the user is asked for, in order: act takes one value for each. A single one may be empty."
+    },
     "persona": {
       "type": [
         "string",

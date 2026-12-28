@@ -99,11 +99,14 @@ An [action](chat.md#actions) is something you can do in a chat instead of writin
 | Field | What it is for | Example |
 |---|---|---|
 | Name | what the menu in the chat says | Tip |
-| Asks for a value | whether you enter something when you do it | ticked |
+| Ask for a value | a table of what you enter when you do it, up to ten. One alone needs no name | Amount, Message |
 | What the chat shows | what you see of it; the name when it is empty | `You sent {{arg}} credits` |
 | What the model is told | what the persona gets, word for word | `System message: User {{user}} sent you {{arg}} credits` |
 
-`{{arg}}` is what you entered (`{{args}}` is the same), `{{user}}` your name and `{{char}}` hers. The (i) in the fields lists the others. A field with a mistake turns red and says what is wrong.
+The table says what each value is called in the two texts. One alone is `{{arg}}` (`{{args}}` is the same). Several are `{{arg1}}`, `{{arg2}}` and so on, in the order of the table, and `{{arg}}` is not there then:
+`{{user}} sent you {{arg1}} credits and wrote: {{arg2}}`. When you add a second value to an action, change `{{arg}}` in its texts to `{{arg1}}`.
+
+`{{user}}` is your name and `{{char}}` hers. The (i) in the fields lists the others. A field with a mistake turns red and says what is wrong.
 
 A persona has her own actions and those of the groups she is in. When two have the same name, the nearer one counts.
 

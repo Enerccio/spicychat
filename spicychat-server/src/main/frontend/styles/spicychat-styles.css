@@ -569,6 +569,10 @@
     border-radius: var(--lumo-border-radius-m);
 }
 
+.spicy-action-row > vaadin-grid {
+    margin-top: var(--lumo-space-s);
+}
+
 .spicy-action-head {
     display: flex;
     flex-wrap: wrap;

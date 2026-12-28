@@ -343,13 +343,13 @@ class PagesTest extends PlatformTestBase {
         GroupDialog dialog = new GroupDialog(city, () -> {
         });
         dialog.create();
-        dialog.getActions().addForTest("Tip", true, "You sent {{arg}}", "");
+        dialog.getActions().addForTest("Tip", List.of(""), "You sent {{arg}}", "");
         dialog.saveForTest();
         assertThat(groups.findForUser(city.getUuid()).getActions()).as("the model must be told something").isEmpty();
         dialog = new GroupDialog(city, () -> {
         });
         dialog.create();
-        dialog.getActions().addForTest("Tip", true, "You sent {{arg}}", "{{user}} sent {{arg}}");
+        dialog.getActions().addForTest("Tip", List.of(""), "You sent {{arg}}", "{{user}} sent {{arg}}");
         dialog.saveForTest();
         assertThat(groups.findForUser(city.getUuid()).getActions()).singleElement().satisfies(action -> {
             assertThat(action.getName()).isEqualTo("Tip");
@@ -361,9 +361,13 @@ class PagesTest extends PlatformTestBase {
         PersonaCardPart part = new PersonaCardPart();
         part.create();
         part.load(mira.getJoi());
-        part.getActions().addForTest("Wave", false, "", "{{user}} waves");
-        part.getActions().addForTest("Broken", false, "", "{{nothing_like_it}}");
+        part.getActions().addForTest("Wave", List.of(), "", "{{user}} waves");
+        part.getActions().addForTest("Broken", List.of(), "", "{{nothing_like_it}}");
+        part.getActions().addForTest("Nameless", List.of("Amount", ""), "", "{{arg1}} {{arg2}}");
+        part.getActions().addForTest("Unnumbered", List.of("Amount", "Message"), "", "{{arg}}");
         assertThat(cards.findForUser(mira.getUuid()).getActions()).extracting(ChatAction::getName).containsExactly("Wave");
+        part.getActions().addForTest("Gift", List.of("Amount", "Message"), "{{arg1}}", "{{arg1}} {{arg2}}");
+        assertThat(cards.findForUser(mira.getUuid()).getActions()).extracting(ChatAction::getArguments).containsExactly(List.of(), List.of("Amount", "Message"));
     }
 
     @Test

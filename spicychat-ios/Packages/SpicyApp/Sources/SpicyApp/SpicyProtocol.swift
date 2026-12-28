@@ -6,12 +6,15 @@ import Foundation
 public struct Act: Codable, Hashable, Sendable {
     /// The id of the action (Chat.actions).
     public var action: String
-    /// What goes into it, when it asks for something.
+    /// What goes into it, when it asks for one thing. arguments has it too, and counts when it is there.
     public var argument: String?
+    /// What goes into it, in the order of ChatDeed.arguments.
+    public var arguments: [String]?
 
-    public init(action: String, argument: String? = nil) {
+    public init(action: String, argument: String? = nil, arguments: [String]? = nil) {
         self.action = action
         self.argument = argument
+        self.arguments = arguments
     }
 }
 
@@ -79,13 +82,16 @@ public struct ChatDeed: Codable, Hashable, Sendable {
     public var name: String
     /// Whether the user is asked for something that goes into it.
     public var argument: Bool
+    /// The names of what the user is asked for, in order: act takes one value for each. A single one may be empty.
+    public var arguments: [String]?
     /// In a group chat the name of the persona whose action it is; null for one of a group.
     public var persona: String?
 
-    public init(id: String, name: String, argument: Bool, persona: String? = nil) {
+    public init(id: String, name: String, argument: Bool, arguments: [String]? = nil, persona: String? = nil) {
         self.id = id
         self.name = name
         self.argument = argument
+        self.arguments = arguments
         self.persona = persona
     }
 }

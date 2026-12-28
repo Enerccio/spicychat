@@ -127,7 +127,9 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_REACT, "React with an emoji");
         setValue(S_L.LABEL_ACTION_TOLD, "What the model is told");
         setValue(S_L.LABEL_ACTION_SHOWN, "What the chat shows");
-        setValue(S_L.LABEL_ACTION_ASKS, "Asks for a value, {{arg}}");
+        setValue(S_L.LABEL_ADD_ARGUMENT, "Ask for a value");
+        setValue(S_L.LABEL_ARGUMENT, "What you are asked for");
+        setValue(S_L.LABEL_ARGUMENT_TEMPLATE, "In the templates");
         setValue(S_L.LABEL_ACTION_ARG, "What goes into it");
         setValue(S_L.LABEL_ADD_ACTION, "Add an action");
         setValue(S_L.LABEL_ABILITIES, "What personas may do");
@@ -216,7 +218,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.DESC_REACTION_WHO, "The name of who reacted.");
         setValue(S_L.DESC_ACTION_MEDIUM, "The name of the medium of the chat.");
         setValue(S_L.DESC_ACTION_FOLDER, "The group the action or the persona is in.");
-        setValue(S_L.DESC_ACTION_ARG, "What the user entered. {{args}} is the same.");
+        setValue(S_L.DESC_ACTION_ARG, "What the user entered; {{args}} is the same. An action that asks for several values has {{arg1}}, {{arg2}} and so on instead.");
         setValue(S_L.DESC_REACTION_SELF, "Set when the persona who reads it reacted.");
         setValue(S_L.DESC_REACTION_EMOJI, "The emoji.");
         setValue(S_L.DESC_REACTION_TO, "Whose message it was; empty for a message of the persona who reads it.");

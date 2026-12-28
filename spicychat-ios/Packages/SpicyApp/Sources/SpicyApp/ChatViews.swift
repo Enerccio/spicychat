@@ -152,6 +152,22 @@ struct Bubble<Content: View>: View {
     }
 }
 
+/// The emojis that stand at a message; nothing without any.
+struct ReactionsView: View {
+    let reactions: [TalkReaction]
+
+    var body: some View {
+        if !reactions.isEmpty {
+            HStack(spacing: 4) {
+                ForEach(Array(reactions.enumerated()), id: \.offset) { _, reaction in
+                    Text(reaction.emoji).padding(.horizontal, 7).padding(.vertical, 2).background(.quaternary, in: .capsule)
+                        .accessibilityLabel("\(reaction.name) reacted with \(reaction.emoji)")
+                }
+            }
+        }
+    }
+}
+
 struct EntryView: View {
     let entry: TalkEntry
     let over: Bool
@@ -183,14 +199,7 @@ struct EntryView: View {
                         Button { openFile(file) } label: { Label(file.name, systemImage: "doc").lineLimit(1) }
                     }
                 }
-                if let reactions = entry.reactions, !reactions.isEmpty {
-                    HStack(spacing: 4) {
-                        ForEach(Array(reactions.enumerated()), id: \.offset) { _, reaction in
-                            Text(reaction.emoji).padding(.horizontal, 7).padding(.vertical, 2).background(.quaternary, in: .capsule)
-                                .accessibilityLabel("\(reaction.name) reacted with \(reaction.emoji)")
-                        }
-                    }
-                }
+                ReactionsView(reactions: entry.reactions ?? [])
             }
             .contextMenu {
                 if model.canReact(to: entry) {
@@ -212,7 +221,10 @@ struct EntryView: View {
             }
         case "action":
             // what the user did, neither their words nor a note
-            Text(entry.text).font(.callout.weight(.medium)).multilineTextAlignment(.center)
+            VStack(spacing: 4) {
+                Text(entry.text).font(.callout.weight(.medium)).multilineTextAlignment(.center)
+                ReactionsView(reactions: entry.reactions ?? [])
+            }
                 .padding(.horizontal, 14).padding(.vertical, 7)
                 .background(Color.orange.opacity(0.2), in: .rect(cornerRadius: 16))
                 .background(over ? AnyShapeStyle(.thinMaterial) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 16))
@@ -263,7 +275,7 @@ struct Composer: View {
     @State private var importing = false
     /// The action that asks for something.
     @State private var asking: ChatDeed?
-    @State private var argument = ""
+    @State private var entered: [String] = []
 
     var body: some View {
         VStack(spacing: 8) {
@@ -292,8 +304,8 @@ struct Composer: View {
                     Menu("Actions", systemImage: "bolt.circle.fill") {
                         ForEach(model.deeds, id: \.id) { deed in
                             Button(deed.persona.map { "\(deed.name) (\($0))" } ?? deed.name) {
-                                if deed.argument {
-                                    argument = ""
+                                if !deed.asked.isEmpty {
+                                    entered = deed.asked.map { _ in "" }
                                     asking = deed
                                 } else {
                                     onSend()
@@ -334,12 +346,17 @@ struct Composer: View {
             }
         }
         .alert(asking?.name ?? "", isPresented: Binding { asking != nil } set: { if !$0 { asking = nil } }, presenting: asking) { deed in
-            TextField("What goes into it", text: $argument)
+            ForEach(Array(deed.asked.enumerated()), id: \.offset) { place, name in
+                TextField(name.isEmpty ? "What goes into it" : name, text: Binding {
+                    entered.indices.contains(place) ? entered[place] : ""
+                } set: { if entered.indices.contains(place) { entered[place] = $0 } })
+            }
             Button("Cancel", role: .cancel) {}
             Button("Send") {
                 onSend()
-                model.perform(deed, argument)
+                model.perform(deed, entered)
             }
+            .disabled(entered.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             guard let files = try? result.get() else { return }

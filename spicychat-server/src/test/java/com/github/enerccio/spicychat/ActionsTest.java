@@ -18,6 +18,7 @@ import com.github.enerccio.spicychat.domain.service.*;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
 import com.github.enerccio.spicychat.ui.chat.ChatView;
 import com.github.enerccio.spicychat.video.VideoChats;
+import com.google.gson.Gson;
 import com.vaadin.flow.component.Component;
 import java.io.File;
 import java.nio.file.Files;
@@ -37,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** What the user does instead of writing, and what happens to a reply when the user says more before it is there. */
 class ActionsTest extends PlatformTestBase {
 
-    private static final ChatAction TIP = new ChatAction("tip", "Tip", true, "You sent {{args}} credits", "System message: User {{user}} sent you {{arg}} credits");
+    private static final ChatAction TIP = new ChatAction("tip", "Tip", List.of(""), "You sent {{args}} credits", "System message: User {{user}} sent you {{arg}} credits");
 
     @Autowired
     private Actions actions;
@@ -75,7 +76,7 @@ class ActionsTest extends PlatformTestBase {
         login();
         ai = createAI();
         city = groups.create("City", null);
-        city.setActions(List.of(TIP, new ChatAction("wave", "Wave", false, null, "({{user}} waves at {{char}} in {{folder}}, {{{medium}}})")));
+        city.setActions(List.of(TIP, new ChatAction("wave", "Wave", List.of(), null, "({{user}} waves at {{char}} in {{folder}}, {{{medium}}})")));
         city = groups.save(city);
         mira = persona("Mira");
         alex = new UserProfile();
@@ -101,7 +102,7 @@ class ActionsTest extends PlatformTestBase {
     private ChatMessage act(String id, String argument, String answer) throws Exception {
         llm.enqueue(MockLLMResponse.text(answer));
         CompletableFuture<String> over = new CompletableFuture<>();
-        privateTalk.act(chat, actions.perform(chat, id, argument), (_, why) -> over.complete(String.valueOf(why)));
+        privateTalk.act(chat, actions.perform(chat, id, List.of(argument)), (_, why) -> over.complete(String.valueOf(why)));
         assertThat(over.get(30, TimeUnit.SECONDS)).isEqualTo("null");
         return last();
     }
@@ -129,21 +130,21 @@ class ActionsTest extends PlatformTestBase {
         // what the user enters is words, no template
         assertThat(act("tip", "{{user}} & \"5\"", "Hm.").getInput()).isEqualTo("System message: User Alex sent you {{user}} & \"5\" credits");
 
-        assertThatThrownBy(() -> actions.perform(chat, "tip", " ")).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> actions.perform(chat, "gone", null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> actions.perform(chat, "tip", List.of(" "))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> actions.perform(chat, "gone", List.of())).isInstanceOf(IllegalArgumentException.class);
         assertThat(Actions.words(chats.undo(chat).getFirst())).as("nothing goes back into the field").isEmpty();
-        assertThat(actions.wrong("{{user}} {{char}} {{arg}} {{args}} {{folder}} {{medium}} {{random::a::b}}")).isNull();
-        assertThat(actions.wrong("{{credits}}")).contains("credits");
-        assertThat(actions.wrong("{{#if}")).isNotBlank();
+        assertThat(actions.wrong("{{user}} {{char}} {{arg}} {{args}} {{folder}} {{medium}} {{random::a::b}}", 1)).isNull();
+        assertThat(actions.wrong("{{credits}}", 1)).contains("credits");
+        assertThat(actions.wrong("{{#if}", 1)).isNotBlank();
     }
 
     @Test
     void theNearestActionOfANameCounts() throws Exception {
         PersonaGroup inn = groups.create("Inn", city);
-        inn.setActions(List.of(new ChatAction("drink", "Buy a drink", false, null, "A drink comes."), new ChatAction("wave2", "wave", false, null, "Waves in the inn.")));
+        inn.setActions(List.of(new ChatAction("drink", "Buy a drink", List.of(), null, "A drink comes."), new ChatAction("wave2", "wave", List.of(), null, "Waves in the inn.")));
         inn = groups.save(inn);
         mira.setGroup(inn);
-        mira.setActions(List.of(new ChatAction("own", "Tip", false, null, "A coin.")));
+        mira.setActions(List.of(new ChatAction("own", "Tip", List.of(), null, "A coin.")));
         mira = cards.save(mira);
         assertThat(actions.offered(chat)).extracting(Actions.Offered::id).containsExactly("own", "drink", "wave2");
         assertThat(actions.inherited(inn)).extracting(ChatAction::getKey).containsExactly("drink", "wave2", "tip");
@@ -158,7 +159,7 @@ class ActionsTest extends PlatformTestBase {
         table = groupChats.save(table);
         GroupChat there = table;
         llm.enqueue(MockLLMResponse.text("Thanks."));
-        GroupLine line = talk.act(there, actions.perform(there, "tip", "5"));
+        GroupLine line = talk.act(there, actions.perform(there, "tip", List.of("5")));
         await(() -> !talk.busy(there));
         assertThat(line.getShown()).isEqualTo("You sent 5 credits");
         assertThat(told(0)).contains("System message: User Alex sent you 5 credits").doesNotContain("Alex: System");
@@ -172,7 +173,7 @@ class ActionsTest extends PlatformTestBase {
         llm.enqueue(MockLLMResponse.text("The first answer").waitFor(gate), MockLLMResponse.text("The second answer").waitFor(gate), MockLLMResponse.text("To all of it"));
         privateTalk.say(chat, "Hello", List.of(), List.of(), (stored, why) -> over.add("Hello " + stored + " " + why));
         await(() -> llm.getCompletionRequests().size() == 1);
-        privateTalk.act(chat, actions.perform(chat, "tip", "7"), (stored, why) -> over.add("tip " + stored + " " + why));
+        privateTalk.act(chat, actions.perform(chat, "tip", List.of("7")), (stored, why) -> over.add("tip " + stored + " " + why));
         await(() -> llm.getCompletionRequests().size() == 2);
         privateTalk.say(chat, "Are you there?", List.of(), List.of(), (stored, why) -> over.add("there " + stored + " " + why));
         await(() -> over.size() == 3);
@@ -237,7 +238,7 @@ class ActionsTest extends PlatformTestBase {
         CountDownLatch gate = new CountDownLatch(1);
         llm.enqueue(MockLLMResponse.text("Dropped").waitFor(gate), MockLLMResponse.text("Second"));
         List<Boolean> over = new CopyOnWriteArrayList<>();
-        privateTalk.act(chat, actions.perform(chat, "tip", "7"), (stored, _) -> over.add(stored));
+        privateTalk.act(chat, actions.perform(chat, "tip", List.of("7")), (stored, _) -> over.add(stored));
         await(() -> llm.getCompletionRequests().size() == 2);
         privateTalk.say(chat, "Read this", List.of(), List.of(new GroupChatService.SentFile("letter.txt", "text/plain", letter)), (stored, _) -> over.add(stored));
         gate.countDown();
@@ -359,6 +360,33 @@ class ActionsTest extends PlatformTestBase {
         await(() -> !messages.findLatest(mira.getJoi(), chat.getConversation(), 1).isEmpty() && "Second".equals(last().getResponse()));
         view.load();
         assertThat(view.getShown()).extracting(ChatMessage::getResponse).containsExactly("Second");
+    }
+
+    @Test
+    void anActionAsksForSeveralThings() throws Exception {
+        ChatAction gift = new ChatAction("gift", "Gift", List.of("Amount", "Message"), "You sent {{arg1}}: {{arg2}}", "{{user}} sent {{arg1}} credits and wrote: {{arg2}}");
+        mira.setActions(List.of(gift));
+        mira = cards.save(mira);
+        assertThat(cards.findForUser(mira.getUuid()).getActions().getFirst().getArguments()).containsExactly("Amount", "Message");
+        assertThat(actions.offered(chat).getFirst().arguments()).containsExactly("Amount", "Message");
+        Actions.Done done = actions.perform(chat, "gift", List.of(" 5 ", "For {{arg1}} & you"));
+        assertThat(done.shown()).isEqualTo("You sent 5: For {{arg1}} & you");
+        assertThat(done.told()).isEqualTo("Alex sent 5 credits and wrote: For {{arg1}} & you");
+        assertThatThrownBy(() -> actions.perform(chat, "gift", List.of("5"))).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Message");
+        assertThatThrownBy(() -> actions.perform(chat, "gift", List.of(" ", "x"))).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Amount");
+
+        assertThat(actions.wrong("{{arg1}} {{arg2}} {{user}} {{folder}}", 2)).isNull();
+        assertThat(actions.wrong("{{arg}} {{arg3}}", 2)).contains("{{arg}}", "{{arg3}}");
+        assertThat(actions.wrong("{{arg}} {{args}}", 1)).isNull();
+        assertThat(actions.wrong("{{arg1}}", 1)).contains("{{arg1}}");
+        assertThat(actions.wrong("{{#if arg10}}{{arg10}}{{/if}}", 10)).isNull();
+    }
+
+    @Test
+    void anActionStoredBeforeArgumentsHadNamesAsksForOne() {
+        ChatAction old = new Gson().fromJson("{\"key\": \"tip\", \"name\": \"Tip\", \"argument\": true, \"told\": \"{{arg}}\"}", ChatAction.class);
+        assertThat(old.getArguments()).containsExactly("");
+        assertThat(new Gson().fromJson("{\"argument\": false}", ChatAction.class).getArguments()).isEmpty();
     }
 
     private static long regenerateButtons(Component at) {

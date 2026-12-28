@@ -71,6 +71,8 @@ shows in `ChatMessage.shown`, a list of `SaidPart` with the images and files of 
 
 A `ChatAction` is an extended attribute of `PersonaCard` and `PersonaGroup`. `Actions.offered` collects those of a chat, `Actions.perform` renders both templates with `ActionTemplateData`, and `PrivateTalk.act` or `GroupTalk.act` sends them:
 the one for the model as the input, the other as a `SaidPart` with `action`, in a group chat as `GroupLine.shown`. `ActionsField` is the editor.
+`ChatAction.getArguments` has the names of what the user is asked for. With one the templates know `{{arg}}`; with several the data is `ActionArgumentsTemplateData`, which has `{{arg1}}` and so on instead. `Actions.wrong` checks a template for the number of arguments.
+An action stored with only `argument` asks for one thing without a name.
 
 ## Taking back
 

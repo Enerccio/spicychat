@@ -261,10 +261,10 @@ public final class ChatModel: Identifiable {
     public var deeds: [ChatDeed] { chat?.actions ?? [] }
 
     /// Does one of the actions, with what the user entered when it asks for something.
-    public func perform(_ deed: ChatDeed, _ argument: String? = nil) {
-        let entered = argument?.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !deed.argument || entered?.isEmpty == false else { return }
-        run { api, id in try await api.perform(id, Act(action: deed.id, argument: entered)) }
+    public func perform(_ deed: ChatDeed, _ entered: [String] = []) {
+        let values = entered.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        guard values.count == deed.asked.count, !values.contains("") else { return }
+        run { api, id in try await api.perform(id, Act(action: deed.id, argument: values.count == 1 ? values[0] : nil, arguments: values)) }
     }
 
     /// The emojis that are offered.
@@ -313,4 +313,9 @@ public final class ChatModel: Identifiable {
     private func show(_ error: any Error) {
         self.error = describe(error)
     }
+}
+
+extension ChatDeed {
+    /// The names of what the user is asked for. A server that does not name them asks for one thing.
+    var asked: [String] { arguments ?? (argument ? [""] : []) }
 }

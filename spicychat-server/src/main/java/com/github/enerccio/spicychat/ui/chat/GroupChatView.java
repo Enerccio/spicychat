@@ -506,8 +506,8 @@ public class GroupChatView extends TalkView {
     }
 
     @Override
-    protected void act(String id, String argument) throws Exception {
-        groupTalk.act(chat, actions.perform(chat, id, argument));
+    protected void act(String id, List<String> entered) throws Exception {
+        groupTalk.act(chat, actions.perform(chat, id, entered));
         busyChanged();
     }
 

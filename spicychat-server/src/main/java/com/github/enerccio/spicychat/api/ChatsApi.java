@@ -474,7 +474,7 @@ public class ChatsApi implements JoiApiRoute {
 
     private void act(ApiCall call, WakesUp chat) throws Exception {
         Act act = read(call, Act.class);
-        Actions.Done done = actions.perform(chat, act.action(), act.argument());
+        Actions.Done done = actions.perform(chat, act.action(), act.entered());
         if (chat instanceof GroupChat group) {
             groupTalk.act(group, done);
             return;
@@ -489,7 +489,7 @@ public class ChatsApi implements JoiApiRoute {
     }
 
     private List<ChatDeed> deeds(WakesUp chat) throws Exception {
-        return actions.offered(chat).stream().map(one -> new ChatDeed(one.id(), one.name(), one.argument(), one.persona())).toList();
+        return actions.offered(chat).stream().map(one -> new ChatDeed(one.id(), one.name(), !one.arguments().isEmpty(), one.arguments(), one.persona())).toList();
     }
 
     private void stop(WakesUp chat) throws Exception {

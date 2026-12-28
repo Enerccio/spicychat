@@ -326,8 +326,8 @@ A clip of 4 seconds means 60 frames or more, joined by the ffmpeg that is in the
 
 An idea of the user: something to do in a chat instead of writing, such as *Tip*. Built.
 
-- **An action** has a name, a template for what the chat shows ("You sent {{arg}} credits"), one for what the model is told word for word ("System message: User {{user}} sent you {{arg}} credits"), and says whether it asks for a value.
-- **Templates** know `{{arg}}` (also `{{args}}`), `{{user}}`, `{{char}}`, `{{folder}}`, `{{medium}}` and the macros of the platform. What the user enters is put in as text, never read as a template.
+- **An action** has a name, a template for what the chat shows ("You sent {{arg}} credits"), one for what the model is told word for word ("System message: User {{user}} sent you {{arg}} credits"), and a table of what it asks for: any number up to ten, each with a name, such as *Amount* and *Message* (an idea of the user).
+- **Templates** know `{{arg}}` (also `{{args}}`) when one value is asked for, `{{arg1}}`, `{{arg2}}` and so on when there are several, `{{user}}`, `{{char}}`, `{{folder}}`, `{{medium}}` and the macros of the platform. What the user enters is put in as text, never read as a template.
 - **Where:** any number on a persona and on a group. A private chat has the persona's and those of the groups she is in; a group chat those of its groups and of the personas who are there. Of two with one name the nearer counts.
 - **In the chat** an action stands in the middle in a colour of its own, on the web and the phone. Undo puts nothing back into the field for it.
 - Kept as extended attributes of the card and the group, so there is no migration.
@@ -339,6 +339,16 @@ An idea of the user: functions that fit an assistant, such as switching bodies, 
 - **Five abilities,** each a few functions: read and write files, organize files, change the mood, change clothes, switch bodies. Organizing files and switching bodies are off until someone allows them.
 - **Where:** a choice on the persona goes before those of the groups around her, the nearest first, then the user's default in User Settings. Kept as extended attributes, so there is no migration.
 - What she may not do is neither offered nor named in her prompt. The choice changes seldom, so the prompt cache holds.
+
+### 4.17 Lore she makes up
+
+An idea of the user, not built. Asked for the name of a parent, she makes one up; it should hold from then on, and memories are not sure to be there when they are needed.
+
+- **She writes it down** with a function of its own, one fact at a time. It goes into a list of its own beside the card. The user's own texts are never rewritten.
+- **Fresh lore** is told with the new messages, late in the prompt, so the cache holds.
+- **Settled lore** stands in her system prompt. Fresh lore becomes settled when a summary is made, as the cache is built anew then.
+- **The user** sees the list at the persona and can change it or take out what does not fit. It is one more ability (4.16), chosen on the persona, the groups or in the settings.
+- **To decide:** whether undo, roll back and *Write it anew* take back the lore of what they take back (proposed: yes, as with memories), and whether it holds for all chats of the persona or only the one it was made up in (proposed: all, as it is about her).
 
 ## 5. Phases
 

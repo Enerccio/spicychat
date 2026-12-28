@@ -21,6 +21,7 @@ import com.github.enerccio.spicychat.push.PushSettings;
 import com.github.enerccio.spicychat.push.Pusher;
 import com.github.enerccio.spicychat.ui.settings.PushFields;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpServer;
@@ -311,7 +312,7 @@ class ChatsApiTest extends PlatformTestBase {
     void anActionIsDone() throws Exception {
         String chat = chat();
         PersonaCard card = cards.findForUser(ok("Chat", "GET", "chats/" + chat, null).get("persona").getAsString());
-        card.setActions(List.of(new ChatAction("tip", "Tip", true, "You sent {{arg}} credits", "User {{user}} sent {{arg}} credits")));
+        card.setActions(List.of(new ChatAction("tip", "Tip", List.of(""), "You sent {{arg}} credits", "User {{user}} sent {{arg}} credits")));
         cards.save(card);
         JsonObject deed = ok("Chat", "GET", "chats/" + chat, null).getAsJsonArray("actions").get(0).getAsJsonObject();
         assertThat(deed.get("name").getAsString()).isEqualTo("Tip");
@@ -327,6 +328,16 @@ class ChatsApiTest extends PlatformTestBase {
         assertThat(entries(chat).get(0).getAsJsonObject().get("text").getAsString()).isEqualTo("You sent 50 credits");
         assertThat(llm.getCompletionRequests().getLast().getPromptText()).contains("sent 50 credits").doesNotContain("You sent");
         assertThat(ok("TakenBack", "POST", "chats/" + chat + "/undo", null).get("text").isJsonNull()).isTrue();
+
+        card = cards.findForUser(card.getUuid());
+        card.setActions(List.of(new ChatAction("gift", "Gift", List.of("Amount", "Message"), "You sent {{arg1}}: {{arg2}}", "{{user}} sent {{arg1}}: {{arg2}}")));
+        cards.save(card);
+        assertThat(ok("Chat", "GET", "chats/" + chat, null).getAsJsonArray("actions").get(0).getAsJsonObject().getAsJsonArray("arguments")).extracting(JsonElement::getAsString).containsExactly("Amount", "Message");
+        assertThat(call("POST", "chats/" + chat + "/act", "{\"action\": \"gift\", \"argument\": \"5\"}").status).as("an app that knows only one").isEqualTo(400);
+        llm.enqueue(MockLLMResponse.text("For me?"));
+        ok("Ok", "POST", "chats/" + chat + "/act", "{\"action\": \"gift\", \"arguments\": [\"5\", \"For you\"]}");
+        until(() -> entries(chat).size() == 2 && !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+        assertThat(entries(chat).get(0).getAsJsonObject().get("text").getAsString()).isEqualTo("You sent 5: For you");
     }
 
     @Test

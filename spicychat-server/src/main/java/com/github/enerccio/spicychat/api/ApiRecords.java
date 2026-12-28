@@ -32,11 +32,15 @@ public final class ApiRecords {
                        boolean images, boolean video, boolean busy, Boolean reactions, List<ChatDeed> actions) {
     }
 
-    public record ChatDeed(String id, String name, boolean argument, String persona) {
+    public record ChatDeed(String id, String name, boolean argument, List<String> arguments, String persona) {
     }
 
     /** {@code POST chats/{id}/act}. */
-    public record Act(String action, String argument) {
+    public record Act(String action, String argument, List<String> arguments) {
+
+        List<String> entered() {
+            return arguments != null ? arguments : argument != null ? List.of(argument) : List.of();
+        }
     }
 
     public record ChatMember(String id, String persona, String name, String picture) {

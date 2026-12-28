@@ -27,7 +27,7 @@ When the video stream opens and the package of her body (`.joia`) is missing or 
 **Reactions:** `reactions` of a chat says whether its medium has them. Each entry lists those on it, `mine` being the user's. `POST chats/*/react` sets the user's emoji on a persona's message, or takes it away without one; the event
 `reactions` brings the new list of an entry. A turn of hers with only an emoji is an entry of the kind `note`.
 
-**Actions:** `actions` of a chat lists what can be done in it, `POST chats/*/act` does one, with `argument` when it asks for a value. The entry has the kind `action` and in `text` what the chat shows; what the model is told is not sent.
+**Actions:** `actions` of a chat lists what can be done in it, `POST chats/*/act` does one, with `arguments`, one value for each name in the action's `arguments`. `argument` does the same for an action that asks for one thing. The entry has the kind `action` and in `text` what the chat shows; what the model is told is not sent.
 
 **More than one message in a turn:** when the user writes before the reply is there, the turn ends with `entries` without any, and a new one begins. Its `typing` has the first message in `said` and the others in `more`. In the
 transcript they are entries with one `exchange`.

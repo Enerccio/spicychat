@@ -266,7 +266,7 @@ abstract class TalkView extends VerticalLayout {
     protected abstract void send();
 
     /** Does one of the actions of the chat. */
-    protected abstract void act(String id, String argument) throws Exception;
+    protected abstract void act(String id, List<String> entered) throws Exception;
 
     protected abstract void stop();
 
@@ -617,10 +617,10 @@ abstract class TalkView extends VerticalLayout {
         for (Actions.Offered one : offered) {
             Button button = new Button(one.persona() == null ? one.name() : one.name() + " (" + one.persona() + ")", e -> {
                 choice.close();
-                if (one.argument()) {
-                    askArgument(one);
+                if (!one.arguments().isEmpty()) {
+                    askArguments(one);
                 } else {
-                    perform(one, null);
+                    perform(one, List.of());
                 }
             });
             button.setThemeName("tertiary");
@@ -638,30 +638,36 @@ abstract class TalkView extends VerticalLayout {
         choice.open();
     }
 
-    private void askArgument(Actions.Offered action) {
+    private void askArguments(Actions.Offered action) {
         Dialog dialog = new Dialog(action.name());
-        TextField field = new TextField(loc.getValue(S_L.LABEL_ACTION_ARG));
-        field.setWidthFull();
-        field.setMaxLength(Actions.MAX_ARGUMENT);
-        field.setValueChangeMode(ValueChangeMode.EAGER);
+        List<TextField> fields = new ArrayList<>();
+        for (String name : action.arguments()) {
+            TextField field = new TextField(StringUtils.defaultIfBlank(name, loc.getValue(S_L.LABEL_ACTION_ARG)));
+            field.setWidthFull();
+            field.setMaxLength(Actions.MAX_ARGUMENT);
+            field.setValueChangeMode(ValueChangeMode.EAGER);
+            fields.add(field);
+            dialog.add(field);
+        }
         Button go = new Button(action.name(), e -> {
-            if (StringUtils.isBlank(field.getValue())) {
-                field.setInvalid(true);
-            } else if (perform(action, field.getValue())) {
+            fields.forEach(field -> field.setInvalid(StringUtils.isBlank(field.getValue())));
+            TextField empty = fields.stream().filter(TextField::isInvalid).findFirst().orElse(null);
+            if (empty != null) {
+                empty.focus();
+            } else if (perform(action, fields.stream().map(TextField::getValue).toList())) {
                 dialog.close();
             }
         });
         go.setThemeName("primary");
-        dialog.add(field);
         dialog.getFooter().add(new Button(loc.getValue(L.LABEL_CANCEL), e -> dialog.close()), go);
-        DialogFocus.onOpen(dialog, field);
-        DialogShortcuts.submitWith(go, field);
+        DialogFocus.onOpen(dialog, fields.getFirst());
+        DialogShortcuts.submitWith(go, fields.toArray(TextField[]::new));
         dialog.open();
     }
 
-    private boolean perform(Actions.Offered action, String argument) {
+    private boolean perform(Actions.Offered action, List<String> entered) {
         try {
-            act(action.id(), argument);
+            act(action.id(), entered);
             return true;
         } catch (IllegalArgumentException | ChatService.NoModelException e) {
             Notification.warning(e.getMessage());

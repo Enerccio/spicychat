@@ -565,8 +565,8 @@ public class ChatView extends TalkView {
     }
 
     @Override
-    protected void act(String id, String argument) throws Exception {
-        Actions.Done done = actions.perform(chat, id, argument);
+    protected void act(String id, List<String> entered) throws Exception {
+        Actions.Done done = actions.perform(chat, id, entered);
         hush();
         UI ui = UI.getCurrent();
         privateTalk.act(chat, done, (_, why) -> {

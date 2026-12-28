@@ -109,16 +109,20 @@ private func page(_ entries: [TalkEntry], more: Bool = false) -> TalkPage {
 
     @Test func anActionIsDoneAndWhatWasSaidMeanwhileStandsWithIt() async throws {
         var first = page([])
-        first.chat.actions = [ChatDeed(id: "tip", name: "Tip", argument: true), ChatDeed(id: "wave", name: "Wave", argument: false)]
+        first.chat.actions = [ChatDeed(id: "tip", name: "Tip", argument: true), ChatDeed(id: "wave", name: "Wave", argument: false),
+                              ChatDeed(id: "gift", name: "Gift", argument: true, arguments: ["Amount", "Message"])]
         let api = FakeAPI(first)
         let (model, task) = try await following(api)
         defer { task.cancel() }
-        #expect(model.deeds.map(\.name) == ["Tip", "Wave"])
-        model.perform(model.deeds[0], " ")
-        model.perform(model.deeds[0], " 50 ")
+        #expect(model.deeds.map(\.name) == ["Tip", "Wave", "Gift"])
+        model.perform(model.deeds[0], [" "])
+        model.perform(model.deeds[0], [" 50 "])
         model.perform(model.deeds[1])
-        try await until { api.calls.contains("act tip 50") && api.calls.contains("act wave -") }
+        model.perform(model.deeds[2], ["5", " "])
+        model.perform(model.deeds[2], ["5", "For you"])
+        try await until { api.calls.contains("act tip 50") && api.calls.contains("act wave ") && api.calls.contains("act gift 5|For you") }
         #expect(api.calls.filter { $0.hasPrefix("act tip") }.count == 1)
+        #expect(api.calls.filter { $0.hasPrefix("act gift") }.count == 1)
         api.send(path, "typing", Typing(turn: "t", name: "Mira", said: entry("t", "user", "Hello")))
         try await until { model.turns.count == 1 }
         // the reply is dropped, and all of it asked anew

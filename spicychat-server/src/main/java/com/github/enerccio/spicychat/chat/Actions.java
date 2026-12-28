@@ -17,6 +17,7 @@ import com.github.enerccio.spicychat.domain.service.ChatMediumService;
 import com.github.enerccio.spicychat.domain.service.GroupChatService;
 import com.github.enerccio.spicychat.domain.service.PersonaCardService;
 import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
+import com.github.enerccio.spicychat.domain.templates.ActionArgumentsTemplateData;
 import com.github.enerccio.spicychat.domain.templates.ActionTemplateData;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -34,10 +35,16 @@ import org.springframework.context.annotation.Lazy;
  */
 public class Actions {
 
+    /** The longest value the user can enter. */
     public static final int MAX_ARGUMENT = 1000;
+    /** The most values an action can ask for. */
+    public static final int MAX_ARGUMENTS = 10;
 
-    /** @param persona whose it is in a group chat, null for one of a group or in a private chat */
-    public record Offered(String id, String name, boolean argument, String persona) {
+    /**
+     * @param arguments the names of what it asks for; a single one may be empty
+     * @param persona   whose it is in a group chat, null for one of a group or in a private chat
+     */
+    public record Offered(String id, String name, List<String> arguments, String persona) {
     }
 
     /** @param told what the personas are told @param shown what the chat shows of it */
@@ -67,7 +74,7 @@ public class Actions {
 
     /** What the user can do in the chat now, the nearest first. */
     public List<Offered> offered(WakesUp chat) throws Exception {
-        return places(chat).stream().map(place -> new Offered(place.action().getKey(), place.action().getName(), place.action().isArgument(), place.persona())).toList();
+        return places(chat).stream().map(place -> new Offered(place.action().getKey(), place.action().getName(), place.action().getArguments(), place.persona())).toList();
     }
 
     /** The actions a persona or a group in the group has without its own: those of the group and of the groups above it. */
@@ -120,23 +127,28 @@ public class Actions {
     /**
      * The words of an action the chat offers.
      *
-     * @throws IllegalArgumentException when the chat has no such action, or its argument is missing or too long
+     * @throws IllegalArgumentException when the chat has no such action, or a value is missing or too long
+     * @param entered what the user entered, in the order the action asks for it
      */
-    public Done perform(WakesUp chat, String id, String argument) throws Exception {
+    public Done perform(WakesUp chat, String id, List<String> entered) throws Exception {
         Place place = places(chat).stream().filter(one -> one.action().getKey().equals(id)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("This chat has no such action any more"));
         ChatAction action = place.action();
-        String arg = action.isArgument() ? StringUtils.trimToEmpty(argument) : "";
-        if (action.isArgument() && arg.isEmpty()) {
-            throw new IllegalArgumentException("The action \"" + action.getName() + "\" needs something to be entered");
-        }
-        if (arg.length() > MAX_ARGUMENT) {
-            throw new IllegalArgumentException("What is entered is longer than " + MAX_ARGUMENT + " characters");
+        List<String> values = new ArrayList<>();
+        for (String asked : action.getArguments()) {
+            String value = values.size() < entered.size() ? StringUtils.trimToEmpty(entered.get(values.size())) : "";
+            if (value.isEmpty()) {
+                throw new IllegalArgumentException("The action \"" + action.getName() + "\" needs " + (asked.isBlank() ? "something" : "\"" + asked + "\"") + " to be entered");
+            }
+            if (value.length() > MAX_ARGUMENT) {
+                throw new IllegalArgumentException("What is entered is longer than " + MAX_ARGUMENT + " characters");
+            }
+            values.add(value);
         }
         Conversation conversation = chat instanceof PrivateChat single ? single.getConversation() : groupChatService.members((GroupChat) chat).getFirst().getConversation();
-        ActionTemplateData data = new ActionTemplateData();
+        ActionTemplateData data = values.size() > 1 ? new ActionArgumentsTemplateData(values) : new ActionTemplateData();
         data.names(place.names(), chat instanceof PrivateChat single ? single.getProfile().getName() : ((GroupChat) chat).getProfile().getName());
-        data.setArg(arg);
+        data.setArg(values.size() == 1 ? values.getFirst() : "");
         data.setFolder(place.folder() == null ? "" : place.folder().getName());
         ChatMediumService.Medium medium = chatMediumService.of(conversation);
         data.setMedium(medium == null ? "" : medium.name());
@@ -162,12 +174,23 @@ public class Actions {
         return message.shownParts().stream().filter(part -> !part.action()).map(SaidPart::text).filter(StringUtils::isNotBlank).collect(Collectors.joining("\n"));
     }
 
-    /** What is wrong with a template, null for nothing: it does not compile, or it uses a name there is not. */
-    public String wrong(String template) throws Exception {
+    /**
+     * What is wrong with a template, null for nothing: it does not compile, or it uses a name there is not.
+     *
+     * @param arguments how many values the action asks for
+     */
+    public String wrong(String template, int arguments) throws Exception {
         if (StringUtils.isBlank(template)) {
             return null;
         }
-        TemplateService.ValidationResult result = templateService.isValidTemplate(template, "action", ActionTemplateData.class);
-        return !result.isValid() ? result.errorMessage() : result.hasWarnings() ? "{{" + String.join("}}, {{", result.unknownNames()) + "}}?" : null;
+        TemplateService.ValidationResult result = templateService.isValidTemplate(template, "action", arguments > 1 ? ActionArgumentsTemplateData.class : ActionTemplateData.class);
+        if (!result.isValid()) {
+            return result.errorMessage();
+        }
+        List<String> unknown = new ArrayList<>(result.unknownNames());
+        for (int i = 0; arguments > 1 && i < arguments; i++) {
+            unknown.remove(ActionArgumentsTemplateData.name(i));
+        }
+        return unknown.isEmpty() ? null : "{{" + String.join("}}, {{", unknown) + "}}?";
     }
 }
