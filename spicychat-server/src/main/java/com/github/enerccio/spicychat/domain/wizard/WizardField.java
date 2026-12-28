@@ -1,6 +1,7 @@
 package com.github.enerccio.spicychat.domain.wizard;
 
 import com.github.enerccio.spicychat.domain.service.Ages;
+import com.github.enerccio.spicychat.domain.schedule.Timetable;
 import com.github.enerccio.spicychat.loc.S_L;
 import java.util.Arrays;
 import java.util.Optional;
@@ -17,7 +18,10 @@ public enum WizardField {
     LOOKS("looks", S_L.LABEL_LOOKS, "How {{char}} looks and dresses, what one notices first. A short paragraph."),
     EXAMPLES("examples", S_L.LABEL_EXAMPLES, "Three to six lines as {{char}} would say them in different moods, a line each, only what {{char}} says."),
     FIRST_MESSAGE("first_message", S_L.LABEL_FIRST_MESSAGE, "The message {{char}} opens the first chat with {{user}} with, as {{char}} would write it. It gives {{user}} something to answer to."),
-    TALKATIVENESS("talkativeness", S_L.LABEL_TALKATIVENESS, "How often {{char}} speaks up in a group, from 1 (hardly ever) to 5 (all the time).");
+    TALKATIVENESS("talkativeness", S_L.LABEL_TALKATIVENESS, "How often {{char}} speaks up in a group, from 1 (hardly ever) to 5 (all the time)."),
+    SCHEDULE("schedule", S_L.LABEL_SCHEDULE, "The fixed hours of the week of {{char}}, such as work, school or training, a line each: the days, the time from and until, what {{char}} does and where, "
+            + "as in: Mon-Fri 09:00-17:00 | Work at the front desk | the city archive. Days are Mon, Tue, Wed, Thu, Fri, Sat, Sun, ranges, or Daily; an end before the start is on the next day. "
+            + "Only when the user wants a schedule: without one {{char}} decides from moment to moment. Give all lines every time, also those that stay.");
 
     private final String key;
     private final S_L label;
@@ -56,6 +60,9 @@ public enum WizardField {
      */
     public String check(String value) {
         String text = StringUtils.trimToNull(value);
+        if (this == SCHEDULE) {
+            return Timetable.text(Timetable.parse(text));
+        }
         if (text == null || !number()) {
             return text;
         }

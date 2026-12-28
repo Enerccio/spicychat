@@ -8,6 +8,39 @@ public final class SpicyJavascriptLibrary {
     private SpicyJavascriptLibrary() {
     }
 
+    /** The component has the class while it is at most so wide. To be called at every attach. */
+    public static void watchWidth(Component component, String className, int rem) {
+        component.getElement().executeJs("""
+                if (this._watchedWidth) { this._watchedWidth.disconnect(); }
+                const fit = () => {
+                    if (this.clientWidth > 0) {
+                        this.classList.toggle($0, this.clientWidth <= $1 * parseFloat(getComputedStyle(document.documentElement).fontSize));
+                    }
+                };
+                this._watchedWidth = new ResizeObserver(fit);
+                this._watchedWidth.observe(this);
+                fit();
+                """, className, rem);
+    }
+
+    /**
+     * The scrolled element stays at its end when its content grows or it gets smaller itself (the keyboard of a phone), while it is stuck there: until the
+     * user scrolls up, see {@code JavascriptLibrary.scrollToBottomAfterLayout}. To be called at every attach.
+     */
+    public static void stayAtEnd(Component scrolled, Component content) {
+        scrolled.getElement().executeJs("""
+                if (this._staysAtEnd) { this._staysAtEnd.disconnect(); }
+                this._staysAtEnd = new ResizeObserver(() => {
+                    if (this._stick && this.clientHeight > 0) {
+                        this.scrollTop = this.scrollHeight;
+                        this._lastTop = this.scrollTop;
+                    }
+                });
+                this._staysAtEnd.observe(this);
+                this._staysAtEnd.observe($0);
+                """, content.getElement());
+    }
+
     /**
      * Pictures pasted in the dialog the field is in go to its upload, as if they were chosen. With several such fields it is the one with the focus, else
      * the one under the pointer, else the first. A paste of text is left alone. To be called at every attach of the field.

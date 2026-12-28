@@ -23,7 +23,7 @@ matching section (and into the phases and the decisions when it changes them); k
 ## Rules of this application
 
 - **One model.** No privacy mode, no private and public models or texts, no separate model roles in the UI (`PLAN.md` → One model). Do not bring them over from Joi.
-- **Story time is relative.** What a model reads says "Day 12", never a real date or weekday. Real time is only for the UI, wake-ups and quiet hours.
+- **Story time is relative.** What a model reads says "Day 12", never a real date or weekday. Real time is only for the UI, wake-ups, quiet hours and schedules, and for a persona the user gave a time zone (`PLAN.md` 4.21).
 - **Ages are 18 or more,** for personas and user profiles, checked in the service.
 - **Our entities point to the core's, never the other way.** What every application on the core could use, or a bug of the core, is changed in `joi-core`, with its tests and without changing Joi's behaviour.
 - **What was said in one chat stays in its block.** A persona knows her own private chat and the groups she was in while she was there, nothing of the other personas' chats.

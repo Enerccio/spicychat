@@ -320,10 +320,6 @@
     gap: var(--lumo-space-s);
 }
 
-.spicy-chat-view {
-    container-type: inline-size;
-}
-
 .spicy-chat-body {
     position: relative;
     width: 100%;
@@ -637,6 +633,27 @@
     margin-top: var(--lumo-space-s);
 }
 
+/* a time of the schedule: the texts take the room the days and times leave */
+.spicy-schedule-entry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--lumo-space-m);
+}
+
+.spicy-schedule-entry > vaadin-checkbox-group {
+    flex: 1 1 100%;
+}
+
+.spicy-schedule-entry > vaadin-time-picker {
+    width: 8rem;
+}
+
+.spicy-schedule-entry > vaadin-text-field {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
 .spicy-action-head {
     display: flex;
     flex-wrap: wrap;
@@ -838,24 +855,23 @@ vaadin-select-value-button .spicy-body-choice img {
     }
 }
 
-/* a chat in a narrow tab: the panel lies over it */
-@container (max-width: 44rem) {
-    .spicy-chat-body::part(splitter) {
-        display: none;
-    }
+/* a chat in a narrow tab (SpicyJavascriptLibrary.watchWidth): the panel lies over it. Not a container query: in the engine of the iPhone a
+   scrolled area inside a container goes back to its top whenever something is added to it */
+.spicy-chat-narrow .spicy-chat-body::part(splitter) {
+    display: none;
+}
 
-    .spicy-chat-body > .spicy-chat-main {
-        flex: 1 1 100% !important;
-    }
+.spicy-chat-narrow .spicy-chat-body > .spicy-chat-main {
+    flex: 1 1 100% !important;
+}
 
-    .spicy-chat-side:not([hidden]) {
-        position: absolute;
-        inset: 0 0 0 auto;
-        z-index: 1;
-        width: min(30rem, 100%);
-        background: var(--lumo-base-color);
-        box-shadow: var(--lumo-box-shadow-m);
-    }
+.spicy-chat-narrow .spicy-chat-side:not([hidden]) {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 1;
+    width: min(30rem, 100%);
+    background: var(--lumo-base-color);
+    box-shadow: var(--lumo-box-shadow-m);
 }
 
 /* fields beside each other in a dialog */

@@ -200,7 +200,10 @@ public class SpicyConversations implements ConversationContext {
         data.setElsewhere(elsewhere.of(joi, conversation));
         // after the snapshot: what is settled goes by when that was made
         data.setMadeUp(lore.settled(joi, conversation));
-        data.setCategories(cardTexts.render(Categories.names(world), joi, user));
+        data.setCategories(cardTexts.render(Categories.names(world, card), joi, user));
+        data.setScheduled(Schedules.scheduled(card));
+        data.setRealTime(Schedules.zone(card) != null);
+        data.setWeek(cardTexts.render(Schedules.week(card), joi, user));
         data.setNames(nameTools.hint(card));
         data.setMakesUp(abilityService.allowed(card, Ability.LORE));
         data.setRequests(requests.has(card, member));

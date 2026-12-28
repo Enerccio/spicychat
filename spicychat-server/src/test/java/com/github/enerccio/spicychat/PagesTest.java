@@ -27,6 +27,8 @@ import com.github.enerccio.llm.commons.domain.service.SettingService;
 import com.github.enerccio.joi.domain.service.PersonaService;
 import com.github.enerccio.spicychat.domain.service.PersonaDraftService;
 import com.github.enerccio.spicychat.domain.model.ChatAction;
+import com.github.enerccio.spicychat.domain.schedule.Timetable;
+import com.vaadin.flow.component.orderedlayout.Scroller;
 import com.github.enerccio.spicychat.domain.model.PersonaDraft;
 import com.vaadin.flow.function.DeploymentConfiguration;
 import java.lang.reflect.Proxy;
@@ -88,7 +90,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.time.DayOfWeek;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
@@ -540,6 +544,21 @@ class PagesTest extends PlatformTestBase {
         assertThat(cards.findForUser(mira.getUuid()).getActions()).extracting(ChatAction::getName).containsExactly("Wave");
         part.getActions().addForTest("Gift", List.of("Amount", "Message"), "{{arg1}}", "{{arg1}} {{arg2}}");
         assertThat(cards.findForUser(mira.getUuid()).getActions()).extracting(ChatAction::getArguments).containsExactly(List.of(), List.of("Amount", "Message"));
+    }
+
+    @Test
+    void theScheduleOfAPersonaIsEdited() throws Exception {
+        PersonaCard mira = persona("Mira", null);
+        PersonaCardPart part = new PersonaCardPart();
+        assertThat(part.create()).as("the dialog does not scroll").isInstanceOf(Scroller.class);
+        part.load(mira.getJoi());
+        part.getSchedule().addForTest(Set.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY), "09:00", "17:00", "Work", "the archive");
+        part.getSchedule().addForTest(Set.of(), "18:00", "19:00", "Training", "");
+        part.getSchedule().addForTest(Set.of(DayOfWeek.FRIDAY), "18:00", "18:00", "Training", "");
+        PersonaCard stored = cards.findForUser(mira.getUuid());
+        assertThat(stored.isScheduled()).isTrue();
+        assertThat(Timetable.text(stored.getSchedule())).as("only what is complete").isEqualTo("Mon, Tue 09:00-17:00 | Work | the archive");
+        part.load(mira.getJoi());
     }
 
     @Test

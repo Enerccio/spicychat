@@ -44,6 +44,7 @@ import com.github.enerccio.spicychat.domain.model.WakesUp;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.OnPage;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
+import com.github.enerccio.spicychat.ui.SpicyJavascriptLibrary;
 import com.github.enerccio.spicychat.ui.dialogs.WakeDialog;
 import com.github.enerccio.spicychat.ui.widgets.Picture;
 import com.vaadin.flow.component.Component;
@@ -102,6 +103,8 @@ abstract class TalkView extends VerticalLayout {
 
     /** How many messages a page has. */
     static final int PAGE = 30;
+    /** Up to how wide the panel lies over the chat instead of beside it, in rem. */
+    private static final int NARROW = 44;
     /** How often the pieces that came meanwhile are drawn. */
     private static final long LIVE_MS = 100;
     /** How much of an argument or a result of a function is shown at first. */
@@ -221,6 +224,8 @@ abstract class TalkView extends VerticalLayout {
         add(head, body);
         setFlexGrow(1, body);
         addAttachListener(e -> {
+            SpicyJavascriptLibrary.watchWidth(this, SpicyCssStyles.CHAT_NARROW, NARROW);
+            SpicyJavascriptLibrary.stayAtEnd(panel, panel.getContent());
             // the pieces of a turn that ran while the view was away are gone: its rows are drawn anew from what comes
             load();
             watch(e.getUI());

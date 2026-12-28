@@ -3,6 +3,8 @@ package com.github.enerccio.spicychat.defaults;
 import com.github.enerccio.joi.domain.persona.PromptField;
 import com.github.enerccio.llm.commons.domain.templates.TemplateData;
 import com.github.enerccio.spicychat.domain.templates.CategoryNoteTemplateData;
+import com.github.enerccio.spicychat.domain.templates.ClockNoteTemplateData;
+import com.github.enerccio.spicychat.domain.templates.ScheduleNoteTemplateData;
 import com.github.enerccio.spicychat.domain.templates.FirstMessageTemplateData;
 import com.github.enerccio.spicychat.domain.templates.GroupDirectorTemplateData;
 import com.github.enerccio.spicychat.domain.templates.GroupNoteTemplateData;
@@ -32,6 +34,8 @@ public enum SpicyPromptField implements PromptField {
     REACTION_ANSWER(5065, "reactionAnswer", ReactionAnswerTemplateData.class, S_L.LABEL_PROMPT_REACTION_ANSWER, SpicyDefaults::reactionAnswer),
     LORE_NOTE(5070, "loreNote", LoreNoteTemplateData.class, S_L.LABEL_PROMPT_LORE, SpicyDefaults::loreNote),
     CATEGORY_NOTE(5080, "categoryNote", CategoryNoteTemplateData.class, S_L.LABEL_PROMPT_CATEGORIES, SpicyDefaults::categoryNote),
+    SCHEDULE_NOTE(5083, "scheduleNote", ScheduleNoteTemplateData.class, S_L.LABEL_PROMPT_SCHEDULE, SpicyDefaults::scheduleNote),
+    CLOCK_NOTE(5086, "clockNote", ClockNoteTemplateData.class, S_L.LABEL_PROMPT_CLOCK, SpicyDefaults::clockNote),
     REQUEST_NOTE(5090, "requestNote", RequestTemplateData.class, S_L.LABEL_PROMPT_REQUEST, SpicyDefaults::requestNote),
     PHOTO_NOTE(5095, "photoNote", PhotoNoteTemplateData.class, S_L.LABEL_PROMPT_PHOTO, SpicyDefaults::photoNote),
     WIZARD_SYSTEM(5100, "wizardChatSystem", WizardTemplateData.class, S_L.LABEL_PROMPT_WIZARD_SYSTEM, SpicyDefaults::wizardSystem),

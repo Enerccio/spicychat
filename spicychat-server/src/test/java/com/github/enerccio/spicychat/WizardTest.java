@@ -8,6 +8,7 @@ import com.github.enerccio.llm.commons.domain.service.CancellationToken;
 import com.github.enerccio.llm.commons.test.PlatformTestBase;
 import com.github.enerccio.llm.commons.test.llm.MockLLMRequest;
 import com.github.enerccio.llm.commons.test.llm.MockLLMResponse;
+import com.github.enerccio.spicychat.domain.schedule.Timetable;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.WizardCall;
 import com.github.enerccio.spicychat.domain.model.PersonaDraft;
@@ -260,6 +261,36 @@ class WizardTest extends PlatformTestBase {
         assertThat(cards.findPersonas()).hasSize(1);
         assertThat(cards.name(cards.findForUser(kairo.getUuid()))).isEqualTo("Kai");
         assertThat(cards.findForUser(kairo.getUuid()).getAbout()).isEqualTo("{{char}} was the smith.");
+    }
+
+    @Test
+    void theScheduleIsWrittenAsLinesAndSwitchedOn() throws Exception {
+        PersonaCard kairo = cards.findPersonas().getFirst();
+        draft = new PersonaDraft();
+        draft.setPersonaUuid(kairo.getUuid());
+        wizard.fill(draft);
+        draft = drafts.save(draft);
+        llm.enqueue(fields("{\"schedule\":\"He works a lot\"}"), fields("{\"schedule\":[\"Mon-Fri 8:00-16:00 | Works the forge | the smithy\",\"Sun 10:00-11:00 | Church\"]}"),
+                MockLLMResponse.text("Done."));
+        say("He works in the mornings");
+        assertThat(draft.getMessages().stream().flatMap(message -> message.getCalls().stream()).filter(call -> call.isFailed())).as("it is told how a line looks").singleElement()
+                .satisfies(call -> assertThat(call.getResult()).contains("He works a lot", "Mon-Fri 09:00-17:00 |"));
+        String lines = "Mon-Fri 08:00-16:00 | Works the forge | the smithy\nSun 10:00-11:00 | Church";
+        assertThat(draft.getFields()).containsEntry("schedule", lines);
+        wizard.finish(draft);
+        kairo = cards.findForUser(kairo.getUuid());
+        assertThat(kairo.isScheduled()).isTrue();
+        assertThat(Timetable.text(kairo.getSchedule())).isEqualTo(lines);
+
+        // switched off by hand, it stays so while its lines stay
+        kairo.setScheduled(false);
+        kairo = cards.save(kairo);
+        draft = new PersonaDraft();
+        draft.setPersonaUuid(kairo.getUuid());
+        wizard.fill(draft);
+        assertThat(draft.getFields()).containsEntry("schedule", lines);
+        wizard.finish(drafts.save(draft));
+        assertThat(cards.findForUser(kairo.getUuid()).isScheduled()).isFalse();
     }
 
     @Test

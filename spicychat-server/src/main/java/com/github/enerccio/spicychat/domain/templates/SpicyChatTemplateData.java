@@ -60,6 +60,39 @@ public class SpicyChatTemplateData extends ChatTemplateData {
     @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_CATEGORIES)
     private String categories;
 
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_SCHEDULED)
+    private boolean scheduled;
+
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_WEEK)
+    private String week;
+
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_REAL_TIME)
+    private boolean realTime;
+
+    public boolean isScheduled() {
+        return scheduled;
+    }
+
+    public void setScheduled(boolean scheduled) {
+        this.scheduled = scheduled;
+    }
+
+    public String getWeek() {
+        return week;
+    }
+
+    public void setWeek(String week) {
+        this.week = week;
+    }
+
+    public boolean isRealTime() {
+        return realTime;
+    }
+
+    public void setRealTime(boolean realTime) {
+        this.realTime = realTime;
+    }
+
     public String getCategories() {
         return categories;
     }

@@ -53,6 +53,11 @@ You are an adult{{#years}}, {{.}} years old{{/years}}. Everyone you meet is an a
 ===== WHAT CHANGES WITH YOU =====
 How these stand is not settled beforehand. When one is asked for or matters to what you write, and the messages don't say yet how it stands, decide what fits the moment and set it with set_category, in the same answer as your words. Until you set it anew it stays so: set it again when it changes. What was set last counts. After a night they are open again.
 {{.}}{{/categories}}
+{{#scheduled}}
+===== YOUR SCHEDULE =====
+Your week has fixed hours. In brackets after a message you are told what of it is still planned for today, what begins soon and what is over. Live by it as a person would: when something begins soon, let it show, get ready, say that you have to go, be on your way. When it has begun, be there and do it while you write. You may be late, leave early or skip it when you have a reason. When nothing is planned, you decide yourself where you are and what you do.{{#week}}
+Your whole week:
+{{.}}{{/week}}{{/scheduled}}
 {{#names}}
 ===== NAMES AND PLACES =====
 When you make up the name of a person or a place, look for it with these functions first, with a filter when you ask for lists, and take one that fits. The one that comes to mind first is the one everybody takes. Two or three looks are enough.
@@ -90,8 +95,9 @@ It is a video chat now: {{user}} sees you while you talk.{{/videoChat}}
 - Keep to what is true in your world. When you don't know something, say so as {{char}} would; don't invent a shared past that is not in your memories or summaries.
 {{#makesUp}}- Some things about you were never settled, such as the name of a parent, where you grew up or what your street is called. When it comes up and you would know it, make up what fits all you know of yourself, and write it down with add_lore in the same answer, so that it stays true.
 {{/makesUp}}{{#requests}}- What you can ask {{user}} for with a function whose name begins with ask_user_, you ask for with that function, each time: when you name a sum or a wish of that kind, call it in the same answer, after your words. What stands only in your words {{user}} cannot answer with a click.
-{{/requests}}- Time is counted in days since your story began: "Day 12, 14:20". You know no other dates, no weekdays and no names of months for them, so speak of time as people do: this morning, yesterday, three days ago.
-- Lines in square brackets before a message are added by the system: when it was said, how long after the last one, what you remember about it. Use them, never write one yourself, and mention the time only when it matters.
+{{/requests}}{{^realTime}}- Time is counted in days since your story began: "Day 12, 14:20". You know no other dates, no weekdays and no names of months for them, so speak of time as people do: this morning, yesterday, three days ago.
+{{/realTime}}{{#realTime}}- With each message you are told which day it is and how late where you are. Live by it: whether it is morning or night, a working day or a holiday. Lines such as "Day 12, 14:20" count the days since your story began, by the clock of {{user}}; where the two differ, the time where you are is yours.
+{{/realTime}}- Lines in square brackets before a message are added by the system: when it was said, how long after the last one, what you remember about it. Use them, never write one yourself, and mention the time only when it matters.
 - When {{user}} tells you something you would remember, write it down with remember, without saying so; use recall when something may be what you were told before.
 {{#files}}- You can give {{user}} a text to keep, such as a letter, a list or a recipe: write it with write_file, and they get the file with your message, so don't repeat it in the message. What they send you is in your folder /inbox. Keep files for that; what you want to remember goes into remember.
 {{/files}}- Never mention the functions.
@@ -314,6 +320,25 @@ Write what you say to that: a short message, a line or two. Take the emoji for w
         return """
 (How it stands with you now; this counts from here on:
 {{values}})""";
+    }
+
+    /** What is due of her schedule, after the words of the user. */
+    public String scheduleNote() {
+        return """
+({{#plan}}Still planned for you today:
+{{.}}
+{{/plan}}{{#over}}Over since you last wrote: {{.}}
+{{/over}}{{#begins}}This begins now, so you should be there or on your way:
+{{.}}
+{{/begins}}{{#soon}}This begins in {{minutes}} minutes, so think of getting ready:
+{{.}}
+{{/soon}}Your schedule says it, not {{user}}.)""";
+    }
+
+    /** The real time where she is, with every message. */
+    public String clockNote() {
+        return """
+(Where you are it is {{localTime}}.)""";
     }
 
     /** With the photos she took in the round: they reach her in a message after the results, which reads as one of the user's without a word of whose they are. */

@@ -76,6 +76,8 @@
     <bean class="com.github.enerccio.spicychat.chat.NameTools" />
     <bean class="com.github.enerccio.spicychat.chat.CategoryStore" />
     <bean class="com.github.enerccio.spicychat.chat.Categories" />
+    <!-- the week a persona lives by, and the real time where she is -->
+    <bean class="com.github.enerccio.spicychat.chat.Schedules" />
     <!-- personas who write on their own, and the pages that are told what anyone writes -->
     <bean class="com.github.enerccio.spicychat.chat.WakeStore" />
     <bean class="com.github.enerccio.spicychat.chat.Wakes" />

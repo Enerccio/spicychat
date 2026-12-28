@@ -4,6 +4,8 @@ import com.github.enerccio.joi.domain.model.impl.Joi;
 import com.github.enerccio.joi.domain.service.JoiService;
 import com.github.enerccio.llm.commons.domain.service.impl.ExtendableServiceImpl;
 import com.github.enerccio.llm.commons.domain.traits.CommonTx;
+import com.github.enerccio.spicychat.chat.Schedules;
+import com.github.enerccio.spicychat.domain.schedule.Timetable;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.PersonaGroup;
 import com.github.enerccio.spicychat.domain.repository.PersonaCardRepository;
@@ -35,6 +37,10 @@ public class PersonaCardServiceImpl extends ExtendableServiceImpl<PersonaCard, P
         Integer talk = card.getTalkativeness();
         if (talk != null && (talk < 1 || talk > 5)) {
             throw new IllegalArgumentException("How talkative she is goes from 1 to 5");
+        }
+        card.setSchedule(Timetable.checked(card.getSchedule()));
+        if (card.getTimeZone() != null && Schedules.zone(card) == null) {
+            throw new IllegalArgumentException("There is no time zone " + card.getTimeZone());
         }
         if (card.getGroup() != null && personaGroupService.findForUser(card.getGroup().getUuid()) == null) {
             throw new IllegalArgumentException("The group does not exist");

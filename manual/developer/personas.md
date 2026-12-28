@@ -43,6 +43,14 @@ the message of her turn, after it is stored.
 - She is told of a value (`SpicyPromptField.CATEGORY_NOTE`, kept in `ChatMessage.addition`) when no message since the last summary has her call or a note with it. Otherwise her history says it already.
 - Values from before the end of the last whole summary (not `Summary.partial`, so a day or more) are taken out at the next look, unless somebody wrote in the last 45 minutes (`Categories.REST`).
 
+`Schedules` tells a persona of her week (`PersonaCard.schedule`, on with `scheduled`) and of the real time (`PersonaCard.timeZone`), after the words of the message (`SCHEDULE_NOTE`, `CLOCK_NOTE`), kept in `ChatMessage.addition`.
+
+- `Timetable` has the entries and a zone: what is when, the check of an entry, and its text form, which the wizard writes. It needs no database.
+- What is due follows from the time of the last message alone, so nothing is stored and a message that was taken back is told again. After `Categories.REST` a talk starts: the plan of the day. Within a talk: what begins in `Schedules.AHEAD`, what began, what is over.
+- `Schedules.place` says what a starting talk makes of the category for where she is. `Categories` stores it as a value without a message, and shows it on the page before the first word. One who lives by a schedule and has no such
+  category gets *Location*.
+- The times are those of the server's zone (`AppClock`), told in hers when she has one. The master prompt has `{{scheduled}}`, `{{realTime}}` and, only with a zone, `{{week}}`.
+
 `NameTools` gives the functions of the extensions for names and places, through the platform's `ToolService`, to the wizards and to a persona with the ability `NAMES`. That ability has no function names of its own, as they are the
 extensions'. A result longer than 6,000 characters is cut. The choice of the user is a `ToolSelection` in the settings (`spicychat.names`). The hints of the extensions go into the prompts as `{{names}}`.
 
@@ -132,7 +140,9 @@ message than the last, so a second click changes nothing. The button is under ev
 - `Picture`, `PictureField`, `PhotosField`: pictures are resources of the user (`PictureService`). An upload has no owner until the entity is saved and is swept after an hour without one.
   `PictureService.link` tells the watchers (`watch`) whose picture changed: the open chats put it in place (`Picture.replace`), and the streams of the phones get `reload`.
 - `ModelPhotoDialog`: takes her picture from the core's `ModelViewer`, with a frame (`setCutout`), dragging that turns or moves (`setDragMoves`) and `shoot`, which uploads what is in the frame. Outfit and animation are only set in the viewer.
-- `LoreField`: the list of her made up facts in her dialog. `CategoryValuesField`: how her categories stand, in the panel beside the chat.
+- A chat is narrow (`SpicyCssStyles.CHAT_NARROW`) by its measured width, not by a container query: in the engine of the iPhone, a scrolled area inside a container goes back to its top when something is added.
+  `SpicyJavascriptLibrary.stayAtEnd` keeps a chat at its end while it grows or the keyboard opens, until the user scrolls up.
+- `LoreField`: the list of her made up facts in her dialog. `CategoryValuesField`: how her categories stand, in the panel beside the chat. `ScheduleField`: her week and her time zone.
 
 A class that uses an injected service in its constructor needs `@Configurable(preConstruction = true)`.
 

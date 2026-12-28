@@ -20,6 +20,7 @@ import com.github.enerccio.spicychat.ui.widgets.LoreField;
 import com.github.enerccio.spicychat.ui.widgets.MediumSelect;
 import com.github.enerccio.spicychat.ui.widgets.PictureField;
 import com.github.enerccio.spicychat.ui.widgets.RequestsField;
+import com.github.enerccio.spicychat.ui.widgets.ScheduleField;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -56,6 +57,7 @@ public class PersonaCardPart implements JoiDialogPart {
     private IntegerField ageField;
     private ActionsField actions;
     private RequestsField requests;
+    private ScheduleField schedule;
 
     @Override
     public LocalizationKey caption() {
@@ -130,6 +132,11 @@ public class PersonaCardPart implements JoiDialogPart {
         area(S_L.LABEL_LOOKS, S_L.HELP_LOOKS, card.getLooks(), PersonaCard::setLooks);
         area(S_L.LABEL_EXAMPLES, S_L.HELP_EXAMPLES, card.getExamples(), PersonaCard::setExamples);
         area(S_L.LABEL_FIRST_MESSAGE, S_L.HELP_FIRST_MESSAGE, card.getFirstMessage(), PersonaCard::setFirstMessage);
+        schedule = new ScheduleField(card, (on, entries) -> store(stored -> {
+            stored.setScheduled(on);
+            stored.setSchedule(entries);
+        }), zone -> store(stored -> stored.setTimeZone(zone)));
+        layout.add(schedule);
         layout.add(new LoreField(joi));
         layout.add(new AbilitiesField(card::ability, card.getGroup(), (ability, allowed) -> store(stored -> stored.setAbility(ability, allowed))));
         actions = new ActionsField(card.getActions(), card.getGroup(), () -> {
@@ -190,6 +197,10 @@ public class PersonaCardPart implements JoiDialogPart {
     public void ageForTest(Integer age) {
         ageField.setValue(age);
         setAge(age);
+    }
+
+    public ScheduleField getSchedule() {
+        return schedule;
     }
 
     public RequestsField getRequests() {

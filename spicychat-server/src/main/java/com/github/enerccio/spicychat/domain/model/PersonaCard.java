@@ -99,6 +99,21 @@ public class PersonaCard extends ExtendableEntity {
     @Transient
     private List<PersonaRequest> requests = new ArrayList<>();
 
+    /** Whether she lives by {@link #schedule}: it may be written and switched off. */
+    @ExtendedAttribute
+    @Transient
+    private Boolean scheduled;
+
+    /** What she does every week, in the time of the server. */
+    @ExtendedAttribute(inject = true, injectPrefix = "schedule")
+    @Transient
+    private List<ScheduleEntry> schedule = new ArrayList<>();
+
+    /** The id of the time zone whose real time she is told with every message; null when she knows only the days of her story. */
+    @ExtendedAttribute
+    @Transient
+    private String timeZone;
+
     /** When Day 1 of her story was; null is when she was made. */
     @ExtendedAttribute
     @Transient
@@ -206,6 +221,33 @@ public class PersonaCard extends ExtendableEntity {
 
     public void setMedium(String medium) {
         this.medium = medium;
+    }
+
+    public boolean isScheduled() {
+        return Boolean.TRUE.equals(scheduled);
+    }
+
+    public void setScheduled(boolean scheduled) {
+        this.scheduled = scheduled;
+    }
+
+    public List<ScheduleEntry> getSchedule() {
+        if (schedule == null) {
+            schedule = new ArrayList<>();
+        }
+        return schedule;
+    }
+
+    public void setSchedule(List<ScheduleEntry> schedule) {
+        this.schedule = schedule == null ? new ArrayList<>() : new ArrayList<>(schedule);
+    }
+
+    public String getTimeZone() {
+        return timeZone;
+    }
+
+    public void setTimeZone(String timeZone) {
+        this.timeZone = timeZone;
     }
 
     public Map<String, String> getAbilities() {

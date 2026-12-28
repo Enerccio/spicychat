@@ -315,6 +315,33 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.ERROR_REQUEST_FIELD_MISSING, "Write what you are asked to write.");
         setValue(S_L.ERROR_NOBODY_CHOSEN, "Choose at least one persona");
         setValue(S_L.ERROR_TALKATIVENESS, "A number from 1 to 5.");
+        setValue(S_L.LABEL_SCHEDULE, "Schedule");
+        setValue(S_L.LABEL_SCHEDULE_ON, "Lives by a weekly schedule");
+        setValue(S_L.HELP_SCHEDULE, "What is the same every week, such as work or training. When a talk starts, where she is comes from the schedule. She hears of what comes next half an hour before, so that she can get ready. Without a schedule she decides herself where she is.");
+        setValue(S_L.HELP_SCHEDULE_CLOCK, "The times are those of the server, where it is now %s (%s).");
+        setValue(S_L.LABEL_SCHEDULE_DAYS, "Days");
+        setValue(S_L.LABEL_SCHEDULE_FROM, "From");
+        setValue(S_L.LABEL_SCHEDULE_UNTIL, "Until");
+        setValue(S_L.LABEL_SCHEDULE_WHAT, "What");
+        setValue(S_L.PLACEHOLDER_SCHEDULE_WHAT, "Work at the front desk");
+        setValue(S_L.LABEL_SCHEDULE_WHERE, "Where");
+        setValue(S_L.PLACEHOLDER_SCHEDULE_WHERE, "the city archive");
+        setValue(S_L.LABEL_ADD_SCHEDULE_ENTRY, "Add a time");
+        setValue(S_L.ERROR_SCHEDULE_ENTRY, "Needs a day, what is done, and an end that is not the start.");
+        setValue(S_L.ERROR_SCHEDULE_LINE, "A line each, such as: Mon-Fri 09:00-17:00 | Work at the front desk | the city archive");
+        setValue(S_L.LABEL_TIME_ZONE, "Time zone");
+        setValue(S_L.HELP_TIME_ZONE, "With one she is told the real date and time there with every message. Empty: she knows only the days of her story.");
+        setValue(S_L.LABEL_PROMPT_SCHEDULE, "What is due of the schedule");
+        setValue(S_L.LABEL_PROMPT_CLOCK, "The real time with a message");
+        setValue(S_L.DESC_SCHEDULE_PLAN, "At the start of a talk: what is still planned for the day, a line each.");
+        setValue(S_L.DESC_SCHEDULE_OVER, "What is over since the last message.");
+        setValue(S_L.DESC_SCHEDULE_BEGINS, "What began since the last message.");
+        setValue(S_L.DESC_SCHEDULE_SOON, "What begins in half an hour or less.");
+        setValue(S_L.DESC_SCHEDULE_MINUTES, "In how many minutes that begins.");
+        setValue(S_L.DESC_CLOCK_LOCAL, "The day, date and time in the time zone of the persona.");
+        setValue(S_L.DESC_TEMPLATE_SCHEDULED, "Set when the persona lives by a weekly schedule.");
+        setValue(S_L.DESC_TEMPLATE_WEEK, "Her whole week, a line each; only with a time zone, as she knows no days of the week without one.");
+        setValue(S_L.DESC_TEMPLATE_REAL_TIME, "Set when the persona has a time zone and is told the real time.");
         setValue(S_L.ERROR_WAKES_EMPTY, "Fill in all fields.");
 
         // --- HELP ---

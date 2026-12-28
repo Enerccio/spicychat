@@ -423,7 +423,7 @@ public abstract class WizardDialog extends Dialog {
                 draft.getFields().put(key, checked);
             }
         } catch (IllegalArgumentException e) {
-            area.setErrorMessage(loc.getValue(WizardField.AGE.key().equals(key) ? S_L.ERROR_AGE : S_L.ERROR_TALKATIVENESS));
+            area.setErrorMessage(loc.getValue(WizardField.AGE.key().equals(key) ? S_L.ERROR_AGE : WizardField.SCHEDULE.key().equals(key) ? S_L.ERROR_SCHEDULE_LINE : S_L.ERROR_TALKATIVENESS));
             area.setInvalid(true);
         }
     }

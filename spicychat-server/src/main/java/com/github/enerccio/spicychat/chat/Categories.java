@@ -60,6 +60,8 @@ public class Categories implements TurnToolProvider, InitializingBean {
     /** How many messages back she is looked for having been told. */
     private static final int LOOKED_AT = 500;
     public static final int LONGEST = 300;
+    /** What a category that says where she is may be called, in lower case. */
+    private static final List<String> PLACES = List.of("location", "place", "where", "whereabouts");
     /** What she set in the turn ({@code Map<String, String>}). */
     private static final String SET = "spicychat.categories";
 
@@ -93,13 +95,31 @@ public class Categories implements TurnToolProvider, InitializingBean {
     private SummaryService summaryService;
     @Autowired
     private CategoryStore store;
+    @Autowired
+    private Schedules schedules;
 
     private final ObjectMapper jackson = new ObjectMapper();
 
-    private World world(Joi joi, Conversation conversation) throws Exception {
+    private Map<String, World.Value> categories(Joi joi, Conversation conversation) throws Exception {
         PersonaCard card = personaCardService.of(joi);
         GroupMember member = conversation == null ? null : groupChatService.of(conversation);
-        return personaGroupService.world(member != null ? groupPrompts.worldOf(member, card) : card == null ? null : card.getGroup());
+        return categories(personaGroupService.world(member != null ? groupPrompts.worldOf(member, card) : card == null ? null : card.getGroup()), card);
+    }
+
+    /** Those of the world, by the name in lower case. One who lives by a schedule always has one for where she is, which the schedule fills in. */
+    private static Map<String, World.Value> categories(World world, PersonaCard card) {
+        if (!Schedules.scheduled(card) || place(world.categories()) != null) {
+            return world.categories();
+        }
+        Map<String, World.Value> all = new LinkedHashMap<>();
+        all.put(PLACES.getFirst(), new World.Value("Location", "where you are right now", null));
+        all.putAll(world.categories());
+        return all;
+    }
+
+    /** The key of the category that says where she is, null for none. */
+    private static String place(Map<String, World.Value> categories) {
+        return PLACES.stream().filter(categories::containsKey).findFirst().orElse(null);
     }
 
     private static String key(String category) {
@@ -118,7 +138,7 @@ public class Categories implements TurnToolProvider, InitializingBean {
         if (event.getInput() == null || event.getInput().conversation() == null) {
             return;
         }
-        Map<String, World.Value> categories = world(event.getJoi(), event.getInput().conversation()).categories();
+        Map<String, World.Value> categories = categories(event.getJoi(), event.getInput().conversation());
         if (categories.isEmpty()) {
             return;
         }
@@ -183,10 +203,11 @@ public class Categories implements TurnToolProvider, InitializingBean {
 
     // --- how they stand ---
 
-    /** The categories for her system prompt, a line each; null when her world has none. */
-    public static String names(World world) {
-        return world.categories().isEmpty() ? null
-                : world.categories().values().stream().map(one -> "- " + one.name() + (one.text().isEmpty() ? "" : ": " + one.text())).collect(Collectors.joining("\n"));
+    /** The categories for her system prompt, a line each; null when she has none. */
+    public static String names(World world, PersonaCard card) {
+        Map<String, World.Value> categories = categories(world, card);
+        return categories.isEmpty() ? null
+                : categories.values().stream().map(one -> "- " + one.name() + (one.text().isEmpty() ? "" : ": " + one.text())).collect(Collectors.joining("\n"));
     }
 
     /** What counts of each category, by its key: the last that was written, once the days that are over were taken out. */
@@ -218,13 +239,25 @@ public class Categories implements TurnToolProvider, InitializingBean {
 
     /** For the page: every category of her world with what it is filled with in the chat. */
     public List<Filled> filled(Joi joi, Conversation conversation) throws Exception {
-        Map<String, CategoryValue> current = current(joi, conversation);
+        Map<String, World.Value> categories = categories(joi, conversation);
+        Map<String, CategoryValue> current = new LinkedHashMap<>(current(joi, conversation));
+        // as it will be when the user writes now
+        CategoryValue planned = planned(joi, conversation, categories, current);
+        if (planned != null) {
+            current.put(key(planned.getCategory()), planned);
+        }
         List<Filled> filled = new ArrayList<>();
-        world(joi, conversation).categories().forEach((key, category) -> {
+        categories.forEach((key, category) -> {
             CategoryValue value = current.get(key);
             filled.add(new Filled(category.name(), category.text(), value == null ? null : StringUtils.trimToNull(value.getText())));
         });
         return filled;
+    }
+
+    /** Where her schedule puts her when a talk starts now, null when that stays as it is. */
+    private CategoryValue planned(Joi joi, Conversation conversation, Map<String, World.Value> categories, Map<String, CategoryValue> current) throws Exception {
+        String place = conversation == null ? null : place(categories);
+        return place == null ? null : schedules.place(joi, conversation, categories.get(place).name(), current.get(place));
     }
 
     /** The user fills one in, or makes it open again with nothing. She is told with their next message. */
@@ -244,15 +277,22 @@ public class Categories implements TurnToolProvider, InitializingBean {
             return;
         }
         Joi joi = event.getJoi();
+        Map<String, World.Value> categories = categories(joi, conversation);
         Map<String, CategoryValue> current = current(joi, conversation);
+        CategoryValue planned = planned(joi, conversation, categories, current);
+        if (planned != null) {
+            store.add(conversation, List.of(planned));
+            current = current(joi, conversation);
+        }
         if (current.isEmpty()) {
             return;
         }
         List<ChatMessage> history = chatMessageService.findLatestExchangesSince(joi, conversation, summarizerService.coveredUpTo(joi, conversation), LOOKED_AT);
         Set<Long> read = history.stream().map(ChatMessage::getId).collect(Collectors.toSet());
         List<String> lines = new ArrayList<>();
-        world(joi, conversation).categories().forEach((key, category) -> {
-            CategoryValue value = current.get(key);
+        Map<String, CategoryValue> stands = current;
+        categories.forEach((key, category) -> {
+            CategoryValue value = stands.get(key);
             if (value == null || value.getMessage() != null && read.contains(value.getMessage())) {
                 return;
             }

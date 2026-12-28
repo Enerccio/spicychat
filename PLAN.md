@@ -386,6 +386,20 @@ An idea of the user, the reverse of the actions (4.15): "Send me 250$ in cash". 
 - **In a group chat** a request ends the round, the one who asked answers first, and all know what was asked and answered.
 - The request is kept in her function call, so undo, roll back and *Write it anew* need nothing of their own, and there is no migration.
 
+### 4.21 A weekly schedule and the real time
+
+Two ideas of the user. Built.
+
+- **The schedule** is an option of a persona: days and times of the week, what she does and where. It goes by the clock of the server. Without one she decides herself where she is, as before.
+- **When a talk starts,** after 45 minutes of rest, where she is comes from the schedule: it fills the category for it (*Location*, *Place*, *Where* or *Whereabouts*; one who has none gets *Location*). What she or the
+  user wrote since the entry began is newer and stays. When the entry is over and nothing is planned, the category is open again.
+- **She is told after the user's words,** each once: what is still planned for the day when a talk starts, what begins within half an hour, what begins and what is over during a talk. During a talk she moves by herself, so
+  she can play being on her way. The system prompt says only that there is a schedule, so the cache holds.
+- **A time zone** is a second option. With it every message carries the real date and time there, and the times of the schedule are told in that zone. The days of the story still count (3.3).
+- **Without a time zone she knows no weekdays,** so she knows only what is planned for the day. With one her system prompt has the whole week.
+- **The persona wizard** writes the schedule as lines ("Mon-Fri 09:00-17:00 | Work | the archive"), only when the user wants one.
+- In a group chat the same holds for each member. No migration: attributes of the persona.
+
 ## 5. Phases
 
 Each ends with tests, its manual page and something to try.

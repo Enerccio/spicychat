@@ -74,6 +74,22 @@ You don't say how it stands: she decides it when it comes up, for example when y
 - The panel beside the chat shows how it stands. Change it there and she hears of it with your next message. Empty it and it is open again. In a group chat it is under *What this persona knows*.
 - *Undo*, *Roll back to here* and *Write it anew* bring back what was there before.
 
+## Schedule
+
+A persona can live by a week with fixed hours, such as work or training. In her settings, tab *Persona*, tick **Lives by a weekly schedule** and add the times: the days, from when until when, what she does and where. An end before the start is on the next day. The times are those of the server; its clock stands above the list.
+
+- **When you start to chat,** she is where the schedule has her, and knows what is still planned for the day. Where she is stands in the category *Location* in the panel beside the chat. If a group has a category *Place*, *Where* or *Whereabouts*, that one is used.
+- **Half an hour before** something begins she hears of it with your next message, so she can get ready or say that she has to go. She also hears when it begins and when it is over.
+- **While you chat** she goes from place to place herself. She may be late or skip something.
+- What you or she wrote into *Location* since the current entry began stays.
+- **When nothing is planned,** or without a schedule, she decides herself where she is.
+
+Unticking it keeps the list for later. The [wizard](#the-wizards) can write the schedule too.
+
+### Time zone
+
+A persona counts the days of her story and knows no dates. Give her a **time zone**, below the schedule, and she is told the real day, date and time there with every message. The times of her schedule are then told in her zone, and she knows her whole week. You still enter them in the time of the server.
+
 ## Names and places
 
 Models like the same few names. With the extensions for names and places the [wizards](#the-wizards) take names from lists instead: real ones of many countries, new ones in the style of a people or a legend, real places.
@@ -97,6 +113,8 @@ A persona uses them only with *Look up names* under [What personas may do](#what
 *Rework with the wizard*, in the menu of a card (right click), opens the wizard with what you have already. It changes when you save.
 
 *3D body* lists your 3D models with their pictures. The model reads how the one you choose looks and writes her to fit it, and the new persona has it as her body. The description and the picture of a 3D model are made under *Bodies*; without a description the model does not know how it looks, and the field says so. A persona you rework keeps her body, and the model knows how it looks.
+
+A persona's [schedule](#schedule) is written when you ask for one, a line for each time: `Mon-Fri 09:00-17:00 | Work at the front desk | the city archive`. You can edit the lines like any other field.
 
 For a persona the model knows the world of the group and the personas in it. It sees who they are and how they look, and can read each of them in full, with what she settled about herself in chats. So a new one is no copy of them, and can be tied to them: a sister, a rival, the same accident told from the other side. It changes nothing about the others. It also knows the [medium](#chat-media) of the chat, so a first message fits a phone or a talk in person. For a group it knows the groups around
 it, whose properties it does not repeat, those beside it, and the personas in it. It can add properties of its own, such as *Currency*. The picture and the medium of a group are in its dialog.
