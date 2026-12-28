@@ -23,6 +23,7 @@ import com.github.enerccio.spicychat.ui.widgets.RequestsField;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.Scroller;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.IntegerField;
@@ -65,7 +66,10 @@ public class PersonaCardPart implements JoiDialogPart {
     public Component create() {
         layout = new VerticalLayout();
         layout.setWidthFull();
-        return layout;
+        // the dialog does not scroll: each part does
+        Scroller scroller = new Scroller(layout, Scroller.ScrollDirection.VERTICAL);
+        scroller.setSizeFull();
+        return scroller;
     }
 
     @Override
