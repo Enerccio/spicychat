@@ -308,7 +308,7 @@ An idea of the user. A medium also says which **features** its chats have, so a 
 
 | Feature | What it does | Built-in media |
 |---|---|---|
-| Reactions (built) | she tags a message with an emoji, instead of or beside an answer; the user can tag hers, and she is told with the next message. In a group chat the personas tag each other's too, and all are told | phone |
+| Reactions (built) | she tags a message with an emoji, instead of or beside an answer; the user can tag hers, and she is told with the next message, or answers it by herself when no message comes within a minute. In a group chat the personas tag each other's too, and all are told | phone |
 | Photos (built) | she sends a photo of her 3D body: pose, expression, framing, in the outfit she wears | phone |
 | Voice messages | she sends an answer as sound, with the voice she has | phone, radio |
 | Short clips | as a picture, but a few seconds of an animation | phone, later |

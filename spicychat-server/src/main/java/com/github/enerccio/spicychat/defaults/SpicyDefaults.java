@@ -288,6 +288,14 @@ You are prickly on the surface and caring underneath. You act annoyed, deny that
 ({{#self}}You{{/self}}{{^self}}{{who}}{{/self}} tagged {{#to}}the message of {{.}}{{/to}}{{^to}}your message{{/to}}{{#words}} "{{.}}"{{/words}} with the emoji {{emoji}}{{^self}}{{^to}}. That is a tag at your message, nothing {{who}} wrote: let it colour your mood, but answer what was said{{/to}}{{/self}}.)""";
     }
 
+    /** What a persona is told when the user tagged her messages and wrote nothing for a while. */
+    public String reactionAnswer() {
+        return """
+({{user}} wrote nothing just now, but left an emoji at what you wrote:
+{{tags}}
+Write what you say to that: a short message, a line or two. Take the emoji for what it means at just that message, and go on from there as you would. Don't name or explain the emoji, don't say again what you said, and don't mention this note.)""";
+    }
+
     /** How the user answered something a persona asked for, before their words. */
     public String requestNote() {
         return """

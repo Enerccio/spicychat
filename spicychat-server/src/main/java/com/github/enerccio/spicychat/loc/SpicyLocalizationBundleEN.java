@@ -32,6 +32,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_PROMPT_GROUP_DIRECTOR, "Group chat: who speaks next");
         setValue(S_L.LABEL_PROMPT_WAKE, "Writing on their own");
         setValue(S_L.LABEL_PROMPT_REACTION, "Emoji reactions");
+        setValue(S_L.LABEL_PROMPT_REACTION_ANSWER, "Answering an emoji");
         setValue(S_L.LABEL_PROMPT_PHOTO, "With a photo she took of herself");
         setValue(S_L.LABEL_PROMPT_REQUEST, "Answers to requests of personas");
         setValue(S_L.LABEL_PROMPT_LORE, "New lore");
@@ -274,6 +275,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.DESC_REACTION_EMOJI, "The emoji.");
         setValue(S_L.DESC_REACTION_TO, "Whose message it was; empty for a message of the persona who reads it.");
         setValue(S_L.DESC_REACTION_WORDS, "How the message begins.");
+        setValue(S_L.DESC_REACTION_TAGS, "The emojis, a line each, with how the message begins.");
         setValue(S_L.DESC_REQUEST_IGNORED, "Set when the user said neither yes nor no.");
         setValue(S_L.DESC_REQUEST_REFUSED, "Set when the user did not do the action.");
         setValue(S_L.DESC_REQUEST_DONE, "Set when the user did the action that was asked for; what the action tells follows.");

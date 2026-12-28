@@ -54,6 +54,9 @@ functions, the pages and the API. For a new feature add a constant, its text in 
 - Her emoji on a message of the user is read from the calls of the exchange, so taking the exchange back takes it along.
 - The user's emoji is an attribute of the exchange it stands at. She is told once, by a listener that adds the note (`SpicyPromptField.REACTION_NOTE`) behind the new message and keeps it in `ChatMessage.addition`.
   She has been told of what is older than her last stored turn; when that turn is taken back she is told anew.
+- `ReactionAnswers` has her answer when the user writes nothing for `spicychat.reactions.answer-seconds` (a system property, 60 by default, 0 for never: the tests call `answer`). It waits in memory only, tries again while the chat is
+  busy, and does nothing when `Reactions.untold` is empty, as it is after any turn of hers. In a private chat it is a turn with the event kind `reaction`, in a group `GroupTalk.answerReaction`: only she speaks, and not when the
+  user wrote to anyone since. The text is `SpicyPromptField.REACTION_ANSWER`; the listener adds no note when the turn has it already.
 - A group chat keeps them on its lines, see [group chats](group-chats.md).
 
 - What she is told of a tag is the template `reactionNote`. It goes after the user's words and quotes the beginning of her message, cut between two characters as they are seen, never through an emoji.

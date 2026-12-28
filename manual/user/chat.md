@@ -55,7 +55,7 @@ In a chat on the phone, messages can be tagged with an emoji. Another [medium](p
 - **You:** the smiley under a message of a persona offers some emojis, and a field for any other one. A message has one emoji of yours: another one takes its place, and a click on it takes it away.
 - **She:** she tags your message beside her words, or instead of them. Then the chat says "Mira reacts with 😂" and there is no message.
 
-She does not answer an emoji by itself. She is told of it with your next message, or when she writes on her own. In a [group chat](group-chats.md) the personas tag each other's messages too, and everyone there is told.
+When you write nothing for a minute after your emoji, she answers it with a message. When you write, she is told of the emoji with your message instead. Another emoji begins the minute anew, and one you take away in time is not answered. In a [group chat](group-chats.md) the personas tag each other's messages too, and everyone there is told.
 
 ## Photos
 

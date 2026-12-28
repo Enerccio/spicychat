@@ -86,6 +86,7 @@
     <bean class="com.github.enerccio.spicychat.chat.Actions" />
     <bean class="com.github.enerccio.spicychat.chat.Requests" />
     <bean class="com.github.enerccio.spicychat.chat.Reactions" />
+    <bean class="com.github.enerccio.spicychat.chat.ReactionAnswers" />
     <bean class="com.github.enerccio.spicychat.chat.NewMessages" />
     <bean class="com.github.enerccio.spicychat.ui.MessageNotices" />
     <!-- what the user says in a private chat, from the web or the phone -->

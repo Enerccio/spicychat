@@ -19,6 +19,7 @@ import com.github.enerccio.spicychat.domain.model.*;
 import com.github.enerccio.spicychat.domain.service.ChatMediumService;
 import com.github.enerccio.spicychat.domain.service.GroupChatService;
 import com.github.enerccio.spicychat.domain.service.PrivateChatService;
+import com.github.enerccio.spicychat.domain.templates.ReactionAnswerTemplateData;
 import com.github.enerccio.spicychat.domain.templates.ReactionTemplateData;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -83,6 +84,10 @@ public class Reactions implements InitializingBean {
     @Lazy
     private GroupChatService groupChatService;
 
+    @Autowired
+    @Lazy
+    private ReactionAnswers reactionAnswers;
+
     private final Map<String, List<Consumer<String>>> watchers = new ConcurrentHashMap<>();
 
     /** The first emoji of the text, null for none. */
@@ -136,6 +141,7 @@ public class Reactions implements InitializingBean {
         }
         chatMessageService.save(stored);
         tell(chat, exchange);
+        reactionAnswers.reacted(chat, conversation);
     }
 
     // --- what is shown ---
@@ -199,13 +205,14 @@ public class Reactions implements InitializingBean {
         if (conversation == null || event.getPayload().isEmpty()) {
             return;
         }
-        List<ChatMessage> latest = chatMessageService.findLatest(event.getJoi(), conversation, LOOKED_AT);
-        long since = latest.reversed().stream().filter(message -> message.getType() != ChatMessageType.LOG).findFirst().map(message -> message.getSentAt().getTime()).orElse(0L);
+        String answers = toAnswer(event.getJoi(), conversation);
+        if (answers != null && StringUtils.contains(event.getInput().text(), answers)) {
+            // it is what she was woken for
+            return;
+        }
         List<String> notes = new ArrayList<>();
-        for (ChatMessage message : latest) {
-            if (message.getAttributes().get(ATTRIBUTE) instanceof JsonObject reaction && reaction.get(AT).getAsLong() > since) {
-                notes.add(note(event.getJoi(), userName(conversation), false, reaction.get(EMOJI).getAsString(), null, Requests.words(message)));
-            }
+        for (Tag tag : untold(event.getJoi(), conversation)) {
+            notes.add(note(event.getJoi(), userName(conversation), false, tag.emoji(), null, tag.words()));
         }
         if (notes.isEmpty()) {
             return;
@@ -214,6 +221,38 @@ public class Reactions implements InitializingBean {
         LLMChatMessage said = event.getPayload().getLast();
         said.setContent(StringUtils.isBlank(said.getContent()) ? told : said.getContent() + "\n" + told);
         event.getProperties().merge(TurnProperties.ADDITION, told, (earlier, more) -> earlier + "\n" + more);
+    }
+
+    /** An emoji of the user she was not told of. @param words what she had said */
+    record Tag(String emoji, String words, long at) {
+    }
+
+    /** What the user tagged since her last turn in the conversation, the oldest message first. */
+    List<Tag> untold(Joi joi, Conversation conversation) throws Exception {
+        List<ChatMessage> latest = chatMessageService.findLatest(joi, conversation, LOOKED_AT);
+        long since = latest.reversed().stream().filter(message -> message.getType() != ChatMessageType.LOG).findFirst().map(message -> message.getSentAt().getTime()).orElse(0L);
+        List<Tag> tags = new ArrayList<>();
+        for (ChatMessage message : latest) {
+            if (message.getAttributes().get(ATTRIBUTE) instanceof JsonObject reaction && reaction.get(AT).getAsLong() > since) {
+                tags.add(new Tag(reaction.get(EMOJI).getAsString(), Requests.words(message), reaction.get(AT).getAsLong()));
+            }
+        }
+        return tags;
+    }
+
+    /** What she is told when she is to answer the emojis she does not know of yet, null when there are none. */
+    String toAnswer(Joi joi, Conversation conversation) throws Exception {
+        List<Tag> tags = untold(joi, conversation);
+        if (tags.isEmpty()) {
+            return null;
+        }
+        ReactionAnswerTemplateData data = new ReactionAnswerTemplateData();
+        data.talkingTo(userName(conversation));
+        data.setTags(String.join("\n", tags.stream().map(tag -> {
+            String words = StringUtils.trimToNull(shortened(StringUtils.normalizeSpace(tag.words())));
+            return tag.emoji() + (words == null ? "" : " at \"" + words + "\"");
+        }).toList()));
+        return personaService.render(joi, SpicyPromptField.REACTION_ANSWER, data).strip();
     }
 
     private String userName(Conversation conversation) throws Exception {

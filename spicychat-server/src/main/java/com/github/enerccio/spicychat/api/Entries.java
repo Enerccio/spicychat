@@ -54,7 +54,7 @@ public class Entries {
         if (message.getType() == ChatMessageType.LOG) {
             return List.of(new TalkEntry(id, id, "note", null, null, StringUtils.defaultString(message.getInput()), List.of(), List.of(), iso(message.getSentAt()), null, List.of()));
         }
-        if (Wakes.KIND.equals(message.getEventKind()) && Requests.silent(message)) {
+        if (Wakes.onHerOwn(message) && Requests.silent(message)) {
             return entries;
         }
         if (message.getType() == ChatMessageType.USER && (StringUtils.isNotBlank(message.getInput()) || !message.imageUuids().isEmpty() || !message.sentFilePaths().isEmpty())) {

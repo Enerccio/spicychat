@@ -81,6 +81,11 @@ public class Wakes implements InitializingBean, DisposableBean {
     @Autowired
     private UserService userService;
 
+    /** Whether nobody wrote to her before it: she was woken, or answers an emoji. */
+    public static boolean onHerOwn(ChatMessage message) {
+        return KIND.equals(message.getEventKind()) || ReactionAnswers.KIND.equals(message.getEventKind());
+    }
+
     private volatile RandomGenerator random = RandomGenerator.getDefault();
     private ScheduledExecutorService timer;
 

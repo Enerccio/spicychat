@@ -10,6 +10,7 @@ import com.github.enerccio.spicychat.domain.templates.GroupTurnTemplateData;
 import com.github.enerccio.spicychat.domain.templates.OtherChatTemplateData;
 import com.github.enerccio.spicychat.domain.templates.PhotoNoteTemplateData;
 import com.github.enerccio.spicychat.domain.templates.LoreNoteTemplateData;
+import com.github.enerccio.spicychat.domain.templates.ReactionAnswerTemplateData;
 import com.github.enerccio.spicychat.domain.templates.ReactionTemplateData;
 import com.github.enerccio.spicychat.domain.templates.RequestTemplateData;
 import com.github.enerccio.spicychat.domain.templates.WakeTemplateData;
@@ -28,6 +29,7 @@ public enum SpicyPromptField implements PromptField {
     OTHER_CHAT(5040, "otherChat", OtherChatTemplateData.class, S_L.LABEL_PROMPT_OTHER_CHAT, SpicyDefaults::otherChat),
     WAKE(5050, "wake", WakeTemplateData.class, S_L.LABEL_PROMPT_WAKE, SpicyDefaults::wake),
     REACTION_NOTE(5060, "reactionNote", ReactionTemplateData.class, S_L.LABEL_PROMPT_REACTION, SpicyDefaults::reactionNote),
+    REACTION_ANSWER(5065, "reactionAnswer", ReactionAnswerTemplateData.class, S_L.LABEL_PROMPT_REACTION_ANSWER, SpicyDefaults::reactionAnswer),
     LORE_NOTE(5070, "loreNote", LoreNoteTemplateData.class, S_L.LABEL_PROMPT_LORE, SpicyDefaults::loreNote),
     CATEGORY_NOTE(5080, "categoryNote", CategoryNoteTemplateData.class, S_L.LABEL_PROMPT_CATEGORIES, SpicyDefaults::categoryNote),
     REQUEST_NOTE(5090, "requestNote", RequestTemplateData.class, S_L.LABEL_PROMPT_REQUEST, SpicyDefaults::requestNote),

@@ -107,6 +107,8 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
         boolean interrupted;
         /** Only one speaks: her line is said anew; until the user says something. */
         boolean once;
+        /** The first one speaks because the user tagged something she said; until the user says something. */
+        boolean reacted;
         /** It began because time passed, not because the user said something; until they do. */
         boolean woken;
         CancellationToken token = new CancellationToken();
@@ -216,6 +218,18 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
     @Override
     public void wake(GroupChat chat) throws Exception {
         run(chat, null, true);
+    }
+
+    @Override
+    public boolean answerReaction(GroupMember member) throws Exception {
+        synchronized (rounds) {
+            if (rounds.containsKey(member.getChat().getId())) {
+                return false;
+            }
+            run(member.getChat(), member, false, false, true);
+            rounds.get(member.getChat().getId()).reacted = true;
+            return true;
+        }
     }
 
     @Override
@@ -348,6 +362,7 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
                 running.stopped = false;
                 running.woken = false;
                 running.once = once;
+                running.reacted = false;
                 running.first = first;
                 if (said) {
                     // whoever chooses the next one stops too
@@ -481,12 +496,16 @@ public class GroupTalkImpl implements GroupTalk, InitializingBean {
         String scope = PrivateChatService.memoryScope(chat.getProfile());
         List<GroupLine> unheard = groupChatService.unheard(member);
         List<GroupLine> newest = groupChatService.findLatest(chat, 1);
+        boolean reacted;
+        synchronized (rounds) {
+            reacted = round.reacted;
+        }
         long heard = !unheard.isEmpty() ? unheard.getLast().getId() : newest.isEmpty() ? 0 : newest.getLast().getId();
         List<String> files = new ArrayList<>();
         ChatMessage[] stored = new ChatMessage[1];
         try {
             files.addAll(files(joi, scope, unheard));
-            TurnInput input = new TurnInput(groupPrompts.turn(joi, member, unheard, woke ? wakes.note(joi, chat) : null), null, false, false, null, images(joi, member, unheard)).in(member.getConversation()).withFiles(files);
+            TurnInput input = new TurnInput(groupPrompts.turn(joi, member, unheard, woke ? wakes.note(joi, chat) : reacted || unheard.isEmpty() ? reactions.toAnswer(joi, member.getConversation()) : null), null, false, false, null, images(joi, member, unheard)).in(member.getConversation()).withFiles(files);
             var turn = chatService.chat(joi, input, new ChatService.Listener() {
                 @Override
                 public void onReasoning(String delta) {

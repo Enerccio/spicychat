@@ -209,13 +209,13 @@ public class PrivateTalk {
 
     /** Whether she can say it anew: a reply to the user, or what she wrote on her own. */
     public static boolean canRegenerate(ChatMessage message) {
-        return message.getType() == ChatMessageType.USER || Wakes.KIND.equals(message.getEventKind());
+        return message.getType() == ChatMessageType.USER || Wakes.onHerOwn(message);
     }
 
     /** The last exchange the user sees: notes, and that she thought of writing and did not, are none. */
     private ChatMessage last(Conversation conversation) throws Exception {
         for (ChatMessage message : chatMessageService.findLatest(conversation.getJoi(), conversation, LOOK_BACK).reversed()) {
-            boolean silent = Wakes.KIND.equals(message.getEventKind()) && Requests.silent(message);
+            boolean silent = Wakes.onHerOwn(message) && Requests.silent(message);
             if (message.getType() != ChatMessageType.LOG && !silent) {
                 return message;
             }
@@ -265,7 +265,7 @@ public class PrivateTalk {
                     talk.waiting.addFirst(said);
                 }
             } else {
-                woken[0] = new TurnInput(last.getInput(), null, false, false, Wakes.KIND).in(conversation);
+                woken[0] = new TurnInput(last.getInput(), null, false, false, last.getEventKind()).in(conversation);
                 privateChatService.takeBack(last);
             }
         } finally {

@@ -8,9 +8,11 @@ import com.github.enerccio.llm.commons.test.PlatformTestBase;
 import com.github.enerccio.llm.commons.test.llm.MockLLMResponse;
 import com.github.enerccio.spicychat.chat.GroupTalk;
 import com.github.enerccio.spicychat.chat.PrivateTalk;
+import com.github.enerccio.spicychat.chat.ReactionAnswers;
 import com.github.enerccio.spicychat.chat.Reactions;
 import com.github.enerccio.spicychat.domain.model.*;
 import com.github.enerccio.spicychat.domain.service.*;
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -26,6 +28,8 @@ class ReactionsTest extends PlatformTestBase {
 
     @Autowired
     private Reactions reactions;
+    @Autowired
+    private ReactionAnswers answers;
     @Autowired
     private PersonaCardService cards;
     @Autowired
@@ -149,6 +153,63 @@ class ReactionsTest extends PlatformTestBase {
     }
 
     @Test
+    void sheAnswersAnEmojiWhenTheUserWritesNothing() throws Exception {
+        Long mine = chat.getConversation().getId();
+        ChatMessage first = say("Hi", MockLLMResponse.text("The storm's over."));
+        assertThat(answers.answer(chat, mine)).as("nothing to answer").isTrue();
+        assertThat(llm.getCompletionRequests()).hasSize(1);
+
+        reactions.react(chat, first, "🔥");
+        llm.enqueue(MockLLMResponse.text("Right? You should have seen the waves."));
+        answers.answer(chat, mine);
+        ChatMessage answer = last();
+        assertThat(answer.getResponse()).isEqualTo("Right? You should have seen the waves.");
+        assertThat(answer.getEventKind()).isEqualTo(ReactionAnswers.KIND);
+        assertThat(prompt()).contains("(Alex wrote nothing just now, but left an emoji at what you wrote:\n🔥 at \"The storm's over.\"\n").doesNotContain("nothing Alex wrote");
+        answers.answer(chat, mine);
+        assertThat(llm.getCompletionRequests()).as("once").hasSize(2);
+
+        // written anew, she is told the same
+        llm.enqueue(MockLLMResponse.text("Ha."));
+        CompletableFuture<String> over = new CompletableFuture<>();
+        privateTalk.regenerate(chat, answer, (_, why) -> over.complete(String.valueOf(why)));
+        assertThat(over.get(30, TimeUnit.SECONDS)).isEqualTo("null");
+        assertThat(last().getEventKind()).isEqualTo(ReactionAnswers.KIND);
+        assertThat(prompt()).contains("🔥 at \"The storm's over.\"").doesNotContain("nothing Alex wrote");
+
+        // the user wrote, or took it back: nothing is left to answer
+        reactions.react(chat, last(), "👍");
+        say("What waves?", MockLLMResponse.text("Big ones."));
+        reactions.react(chat, last(), "😂");
+        reactions.react(chat, last(), null);
+        int asked = llm.getCompletionRequests().size();
+        answers.answer(chat, mine);
+        assertThat(llm.getCompletionRequests()).hasSize(asked);
+    }
+
+    @Test
+    void theWaitIsKept() throws Exception {
+        ChatMessage first = say("Hi", MockLLMResponse.text("Hello."));
+        llm.enqueue(MockLLMResponse.text("So you like that."));
+        try {
+            answers.setWait(Duration.ofMillis(700));
+            reactions.react(chat, first, "🔥");
+            Thread.sleep(400);
+            reactions.react(chat, first, "👍");
+            Thread.sleep(400);
+            assertThat(llm.getCompletionRequests()).as("the second emoji began the wait anew").hasSize(1);
+            long until = System.currentTimeMillis() + 20_000;
+            while (!"So you like that.".equals(last().getResponse())) {
+                assertThat(System.currentTimeMillis()).isLessThan(until);
+                Thread.sleep(20);
+            }
+            assertThat(prompt()).contains("👍 at \"Hello.\"").doesNotContain("🔥");
+        } finally {
+            answers.setWait(Duration.ZERO);
+        }
+    }
+
+    @Test
     void theMediumDecides() throws Exception {
         ChatMessage said = say("Hi", MockLLMResponse.text("Hello."));
         assertThat(llm.getCompletionRequests().getLast().getRawBody()).contains("\"react\"", "\"only_react\"");
@@ -171,12 +232,47 @@ class ReactionsTest extends PlatformTestBase {
     private List<GroupLine> round(GroupChat group, String text, MockLLMResponse... answers) throws Exception {
         llm.enqueue(answers);
         talk.say(group, text, List.of(), List.of());
+        return rested(group);
+    }
+
+    private List<GroupLine> rested(GroupChat group) throws Exception {
         long until = System.currentTimeMillis() + 20_000;
         while (talk.busy(group)) {
             assertThat(System.currentTimeMillis()).isLessThan(until);
             Thread.sleep(10);
         }
         return groupChats.findLatest(group, 50).stream().filter(line -> line.getStart() == null).toList();
+    }
+
+    @Test
+    void inAGroupChatTheOneWhoWasTaggedAnswers() throws Exception {
+        PersonaCard bram = persona("Bram");
+        GroupChat made = new GroupChat();
+        made.setName("The table");
+        made.setProfile(chat.getProfile());
+        made.setChoice(SpeakerChoice.RULES);
+        made.setMostLines(1);
+        GroupChat group = groupChats.create(made, List.of(mira, bram));
+        GroupLine joke = round(group, "Mira, a joke?", MockLLMResponse.text("Two fish in a tank.")).getLast();
+        round(group, "Bram, funny?", MockLLMResponse.text("No."));
+        Long hers = joke.getMember().getConversation().getId();
+
+        reactions.react(joke, "😂");
+        llm.enqueue(MockLLMResponse.text("One of us has taste."));
+        assertThat(answers.answer(group, hers)).isTrue();
+        List<GroupLine> lines = rested(group);
+        assertThat(lines.getLast().getName()).isEqualTo("Mira");
+        assertThat(lines.getLast().getText()).isEqualTo("One of us has taste.");
+        assertThat(lines).as("only she").hasSize(5);
+        assertThat(prompt()).contains("Bram: No.", "😂 at \"Two fish in a tank.\"").doesNotContain("nothing Alex wrote");
+
+        // the user wrote to somebody else since
+        reactions.react(lines.getLast(), "👍");
+        round(group, "Bram, really?", MockLLMResponse.text("Really."));
+        int asked = llm.getCompletionRequests().size();
+        answers.answer(group, hers);
+        rested(group);
+        assertThat(llm.getCompletionRequests()).hasSize(asked);
     }
 
     @Test

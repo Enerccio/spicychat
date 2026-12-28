@@ -285,7 +285,7 @@ public class ChatView extends TalkView {
             row.add(note(StringUtils.defaultString(message.getInput())));
             return row;
         }
-        if (Wakes.KIND.equals(message.getEventKind()) && Requests.silent(message)) {
+        if (Wakes.onHerOwn(message) && Requests.silent(message)) {
             // she thought of writing and did not: the user has nothing to see
             row.setVisible(false);
             return row;

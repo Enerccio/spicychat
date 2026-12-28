@@ -62,6 +62,9 @@ public interface GroupTalk {
     /** The personas go on by themselves. */
     void letThemTalk(GroupChat chat) throws Exception;
 
+    /** She alone says something to the emoji the user left at what she said. @return false when a round runs already */
+    boolean answerReaction(GroupMember member) throws Exception;
+
     /** The member speaks next. */
     void letSpeak(GroupMember member) throws Exception;
 
