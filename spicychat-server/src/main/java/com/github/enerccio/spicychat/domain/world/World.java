@@ -17,8 +17,9 @@ import java.util.Map;
  * @param fields the values of the built-in properties but the lore; one that is set nowhere is missing
  * @param custom the user's own properties, by their name in lower case, in the order the outermost group has them first
  * @param lore   the lore of all the groups, the outermost first; empty when there is none
+ * @param categories what the personas fill in themselves, by the name in lower case, with what it is about (may be empty)
  */
-public record World(Map<GroupField, Value> fields, Map<String, Value> custom, List<Value> lore) {
+public record World(Map<GroupField, Value> fields, Map<String, Value> custom, List<Value> lore, Map<String, Value> categories) {
 
     /** A value and the group it comes from. */
     public record Value(String name, String text, PersonaGroup group) {
@@ -29,6 +30,7 @@ public record World(Map<GroupField, Value> fields, Map<String, Value> custom, Li
         Map<GroupField, Value> fields = new EnumMap<>(GroupField.class);
         Map<String, Value> custom = new LinkedHashMap<>();
         List<Value> lore = new ArrayList<>();
+        Map<String, Value> categories = new LinkedHashMap<>();
         for (PersonaGroup group : chain.reversed()) {
             for (GroupField field : GroupField.values()) {
                 String text = StringUtils.strip(field.of(group));
@@ -47,8 +49,14 @@ public record World(Map<GroupField, Value> fields, Map<String, Value> custom, Li
                     custom.put(own.getName().strip().toLowerCase(Locale.ROOT), new Value(own.getName().strip(), own.getText().strip(), group));
                 }
             }
+            for (NamedText category : group.getCategories()) {
+                String name = StringUtils.normalizeSpace(StringUtils.defaultString(category.getName()));
+                if (!name.isEmpty()) {
+                    categories.put(name.toLowerCase(Locale.ROOT), new Value(name, StringUtils.normalizeSpace(StringUtils.defaultString(category.getText())), group));
+                }
+            }
         }
-        return new World(fields, custom, lore);
+        return new World(fields, custom, lore, categories);
     }
 
     /** The properties as a prompt has them, a line or a paragraph each; null when there are none. */

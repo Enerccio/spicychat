@@ -190,6 +190,6 @@ class AbilitiesTest extends PlatformTestBase {
         var page = panel.create();
         panel.refresh();
         List<Boolean> boxes = page.getChildren().filter(Checkbox.class::isInstance).map(box -> ((Checkbox) box).getValue()).toList();
-        assertThat(boxes).containsExactly(true, false, true, true, true, false);
+        assertThat(boxes).containsExactly(true, false, true, false, true, true, false);
     }
 }

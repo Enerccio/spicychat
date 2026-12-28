@@ -93,6 +93,11 @@ public class PersonaGroup extends ExtendableEntity {
     @Transient
     private List<NamedText> custom = new ArrayList<>();
 
+    /** What the personas in it fill in themselves in each chat, such as where they are: the name, and what it is about. */
+    @ExtendedAttribute(inject = true, injectPrefix = "categories")
+    @Transient
+    private List<NamedText> categories = new ArrayList<>();
+
     public String getName() {
         return name;
     }
@@ -190,6 +195,17 @@ public class PersonaGroup extends ExtendableEntity {
 
     public void setCustom(List<NamedText> custom) {
         this.custom = custom == null ? new ArrayList<>() : new ArrayList<>(custom);
+    }
+
+    public List<NamedText> getCategories() {
+        if (categories == null) {
+            categories = new ArrayList<>();
+        }
+        return categories;
+    }
+
+    public void setCategories(List<NamedText> categories) {
+        this.categories = categories == null ? new ArrayList<>() : new ArrayList<>(categories);
     }
 
     public String getMedium() {

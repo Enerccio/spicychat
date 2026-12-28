@@ -13,6 +13,7 @@ import com.github.enerccio.llm.commons.domain.service.impl.ExtendableServiceImpl
 import com.github.enerccio.llm.commons.domain.traits.CommonTx;
 import com.github.enerccio.llm.commons.domain.traits.CommonTxReadOnly;
 import com.github.enerccio.llm.commons.utils.AppClock;
+import com.github.enerccio.spicychat.chat.CategoryStore;
 import com.github.enerccio.spicychat.chat.Elsewhere;
 import com.github.enerccio.spicychat.domain.model.*;
 import com.github.enerccio.spicychat.domain.repository.GroupChatRepository;
@@ -66,6 +67,8 @@ public class GroupChatServiceImpl extends ExtendableServiceImpl<GroupChat, Group
     private Elsewhere elsewhere;
     @Autowired
     private PersonaLoreService personaLoreService;
+    @Autowired
+    private CategoryStore categoryStore;
     @Autowired
     @Lazy
     private GroupChatService self;
@@ -418,7 +421,9 @@ public class GroupChatServiceImpl extends ExtendableServiceImpl<GroupChat, Group
         }
         for (GroupLine line : first.values()) {
             Joi joi = joiService.find(line.getMember().getConversation().getJoi().getId());
-            personaLoreService.takeBack(joi, summarizerService.takeBack(joi, line.getMessage()));
+            List<ChatMessage> messages = summarizerService.takeBack(joi, line.getMessage());
+            personaLoreService.takeBack(joi, messages);
+            categoryStore.takeBack(messages);
             elsewhere.forget(joi);
         }
         // not in one transaction with the above: a summary that is stored meanwhile waits for it and would hold the database

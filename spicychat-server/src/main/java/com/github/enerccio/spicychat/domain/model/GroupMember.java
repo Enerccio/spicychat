@@ -6,12 +6,14 @@ import com.github.enerccio.llm.commons.domain.traits.CleanupReference;
 import com.github.enerccio.llm.commons.domain.traits.CleanupReference.Policy;
 import com.github.enerccio.llm.commons.domain.traits.ExtendedAttribute;
 import jakarta.persistence.*;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 /** A persona in a group chat, also one who left. She has one row and one conversation there, however often she comes and goes. */
 @Entity
 @Table(name = "group_members")
-public class GroupMember extends ExtendableEntity implements KnowsElsewhere {
+public class GroupMember extends ExtendableEntity implements KnowsElsewhere, FillsCategories {
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "chat_id", nullable = false)
@@ -39,6 +41,10 @@ public class GroupMember extends ExtendableEntity implements KnowsElsewhere {
     @ExtendedAttribute
     @Transient
     private Date elsewhereCovered;
+
+    @ExtendedAttribute(inject = true, injectPrefix = "categoryValues")
+    @Transient
+    private List<CategoryValue> categoryValues = new ArrayList<>();
 
     public GroupChat getChat() {
         return chat;
@@ -92,5 +98,18 @@ public class GroupMember extends ExtendableEntity implements KnowsElsewhere {
     @Override
     public void setElsewhereCovered(Date elsewhereCovered) {
         this.elsewhereCovered = elsewhereCovered;
+    }
+
+    @Override
+    public List<CategoryValue> getCategoryValues() {
+        if (categoryValues == null) {
+            categoryValues = new ArrayList<>();
+        }
+        return categoryValues;
+    }
+
+    @Override
+    public void setCategoryValues(List<CategoryValue> values) {
+        this.categoryValues = values == null ? new ArrayList<>() : new ArrayList<>(values);
     }
 }

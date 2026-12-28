@@ -39,7 +39,7 @@ They are in `docker-compose.yml`. Apply a change with `docker compose up -d`.
 | `ports` | `127.0.0.1:8100:8080` is for this computer and a reverse proxy on it. `8100:8080` opens it to your network |
 | `volumes` | `./data` is the data folder |
 | `-Xmx1g` | the most memory for the server. Raise it when many large 3D models are used at once |
-| `SPICYCHAT_EXTENSIONS` | what to install of `anthropic`, `google-genai`, `grok` (providers of models) and `prompt-history` (a log of what the models were sent). They are kept at the server's version |
+| `SPICYCHAT_EXTENSIONS` | what to install of `anthropic`, `google-genai`, `grok` (providers of models), `name-provider`, `name-generator`, `place-provider` ([names and places](personas.md#names-and-places) for the wizards and personas) and `prompt-history` (a log of what the models were sent). They are kept at the server's version |
 | `SPICYCHAT_API_PUBLIC_URL` | the address from outside, for pairing phones. Set it behind a proxy |
 | `SPICYCHAT_TRUSTED_PROXIES` | the proxies whose word about the address of a visitor is taken. The value in the file fits a proxy on the same computer |
 | `SPICYCHAT_ALLOW_PERSISTENT_LOGIN` | `false` hides *Save login* |

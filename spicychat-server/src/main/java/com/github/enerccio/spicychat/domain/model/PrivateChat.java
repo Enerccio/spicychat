@@ -12,14 +12,16 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 /**
  * The chat of a persona with one profile of the user. The profile never changes.
  */
 @Entity
 @Table(name = "private_chats")
-public class PrivateChat extends ExtendableEntity implements KnowsElsewhere, WakesUp {
+public class PrivateChat extends ExtendableEntity implements KnowsElsewhere, WakesUp, FillsCategories {
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "conversation_id", nullable = false)
@@ -54,6 +56,10 @@ public class PrivateChat extends ExtendableEntity implements KnowsElsewhere, Wak
     @ExtendedAttribute
     @Transient
     private Date elsewhereCovered;
+
+    @ExtendedAttribute(inject = true, injectPrefix = "categoryValues")
+    @Transient
+    private List<CategoryValue> categoryValues = new ArrayList<>();
 
     public Conversation getConversation() {
         return conversation;
@@ -127,5 +133,18 @@ public class PrivateChat extends ExtendableEntity implements KnowsElsewhere, Wak
     @Override
     public void setWakesAt(Date wakesAt) {
         this.wakesAt = wakesAt;
+    }
+
+    @Override
+    public List<CategoryValue> getCategoryValues() {
+        if (categoryValues == null) {
+            categoryValues = new ArrayList<>();
+        }
+        return categoryValues;
+    }
+
+    @Override
+    public void setCategoryValues(List<CategoryValue> values) {
+        this.categoryValues = values == null ? new ArrayList<>() : new ArrayList<>(values);
     }
 }

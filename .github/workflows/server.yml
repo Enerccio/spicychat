@@ -73,14 +73,14 @@ jobs:
         run: mvn -DskipTests -Pproduction install -pl spicychat-server -am
 
       - name: Build the extensions
-        run: mvn -DskipTests package -pl llm-vaadin-commons-extensions/anthropic,llm-vaadin-commons-extensions/google-genai,llm-vaadin-commons-extensions/grok,llm-vaadin-commons-extensions/prompt-history
+        run: mvn -DskipTests package -pl llm-vaadin-commons-extensions/anthropic,llm-vaadin-commons-extensions/google-genai,llm-vaadin-commons-extensions/grok,llm-vaadin-commons-extensions/name-generator,llm-vaadin-commons-extensions/name-provider,llm-vaadin-commons-extensions/place-provider,llm-vaadin-commons-extensions/prompt-history
 
       - name: Collect artifacts
         run: |
           mkdir dist
           cp spicychat-server/target/spicychat-server-*.war dist/
           # the bundle is named by its artifact (grok-<version>.jar): in a release it needs to say whose it is
-          for jar in llm-vaadin-commons-extensions/anthropic/target/*.jar llm-vaadin-commons-extensions/google-genai/target/*.jar llm-vaadin-commons-extensions/grok/target/*.jar llm-vaadin-commons-extensions/prompt-history/target/*.jar; do
+          for jar in llm-vaadin-commons-extensions/anthropic/target/*.jar llm-vaadin-commons-extensions/google-genai/target/*.jar llm-vaadin-commons-extensions/grok/target/*.jar llm-vaadin-commons-extensions/name-generator/target/*.jar llm-vaadin-commons-extensions/name-provider/target/*.jar llm-vaadin-commons-extensions/place-provider/target/*.jar llm-vaadin-commons-extensions/prompt-history/target/*.jar; do
             cp "$jar" "dist/spicychat-extension-$(basename "$jar")"
           done
           ls -l dist
@@ -140,7 +140,7 @@ jobs:
         # bind mount created by Docker (root-owned, the entrypoint fixes the owner)
         run: |
           mkdir "$RUNNER_TEMP/data"
-          docker run -d --name smoke -e SPICYCHAT_EXTENSIONS=anthropic,google-genai,grok,prompt-history -p 18080:8080 -v "$RUNNER_TEMP/data:/var/spicychat/data" spicychat-smoke
+          docker run -d --name smoke -e SPICYCHAT_EXTENSIONS=anthropic,google-genai,grok,name-generator,name-provider,place-provider,prompt-history -p 18080:8080 -v "$RUNNER_TEMP/data:/var/spicychat/data" spicychat-smoke
           for i in $(seq 1 240); do
             if [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:18080/health")" = "200" ]; then
               echo "SpicyChat is up after ${i}s"

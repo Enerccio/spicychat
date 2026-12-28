@@ -7,7 +7,10 @@ import com.github.enerccio.llm.commons.utils.UIUtils;
 import com.github.enerccio.spicychat.domain.model.Ability;
 import com.github.enerccio.spicychat.domain.service.AbilityService;
 import com.github.enerccio.spicychat.loc.S_L;
+import com.github.enerccio.llm.commons.ui.widgets.ToolSelectionButton;
+import com.github.enerccio.spicychat.chat.NameTools;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -22,6 +25,8 @@ public class AbilitiesPanel implements SettingsTabContributor.Panel {
     private Localization loc;
     @Autowired
     private AbilityService abilityService;
+    @Autowired
+    private NameTools nameTools;
 
     private final VerticalLayout layout = new VerticalLayout();
 
@@ -51,5 +56,24 @@ public class AbilitiesPanel implements SettingsTabContributor.Panel {
             });
             layout.add(box);
         }
+        layout.add(names());
+    }
+
+    /** Which names and places can be looked up, by the wizards too. */
+    private Component names() throws Exception {
+        ToolSelectionButton lists = new ToolSelectionButton();
+        lists.setValue(nameTools.selection());
+        lists.addValueChangeListener(chosen -> {
+            try {
+                nameTools.select(chosen);
+            } catch (Exception failed) {
+                UIUtils.internalServerError(loc, failed);
+            }
+        });
+        Span hint = new Span(loc.getValue(lists.isVisible() ? S_L.HELP_NAME_LISTS : S_L.HINT_NO_NAME_LISTS));
+        hint.addClassName(CssStyles.HINT_TEXT);
+        VerticalLayout names = new VerticalLayout(new H4(loc.getValue(S_L.LABEL_NAME_LISTS)), hint, lists);
+        names.setPadding(false);
+        return names;
     }
 }

@@ -295,7 +295,7 @@ What a chat is in the story: messages on the phone, a talk in person, a terminal
 room. The built-in ones can be duplicated, and the user writes their own, in User Settings, which also has the default (phone).
 
 The nearest choice wins: the persona (for her private chats) or the group chat, then the group it is in, then the groups around that, then the default. One that was deleted counts as no choice.
-The persona wizard is told the medium too, so the first message and the example lines fit it.
+The persona wizard is told the medium too, so the first message and the example lines fit it. It is also told how the 3D body looks that the user chose for a new persona, or the active one of a persona who is reworked.
 
 ### 4.14 What a medium can do
 
@@ -339,7 +339,7 @@ An idea of the user: something to do in a chat instead of writing, such as *Tip*
 
 An idea of the user: functions that fit an assistant, such as switching bodies, do not fit every persona. Built.
 
-- **Six abilities,** each a few functions: read and write files, organize files, make up lore (4.17), change the mood, change clothes, switch bodies. Organizing files and switching bodies are off until someone allows them.
+- **Seven abilities,** each a few functions: read and write files, organize files, make up lore (4.17), look up names (4.18), change the mood, change clothes, switch bodies. Organizing files, looking up names and switching bodies are off until someone allows them.
 - **Where:** a choice on the persona goes before those of the groups around her, the nearest first, then the user's default in User Settings. Kept as extended attributes, so there is no migration.
 - What she may not do is neither offered nor named in her prompt. The choice changes seldom, so the prompt cache holds.
 
@@ -354,6 +354,25 @@ An idea of the user. Asked for the name of a parent, she makes one up; it holds 
 - **Undo, roll back and *Write it anew*** take back the lore of what they take back. A fact the user has changed is the user's and stays.
 - **The user** sees the list at the persona and can change it or take out what does not fit. It is one more ability (4.16). Without it she writes nothing new, and what is there still holds.
 - A table of its own (`V2__persona_lore.sql`), as it is looked up by persona and message. At most 100 facts of 400 characters.
+
+### 4.18 Names and places
+
+An idea of the user: models take the same few names again and again. Built.
+
+- **The platform's extensions** `name-provider` (real names of about 100 countries), `name-generator` (new names after about 1,400 lists) and `place-provider` (real places) come with the image. `SPICYCHAT_EXTENSIONS` installs them.
+- **The wizards** use whatever is installed. **A persona** only when she may: one more ability, off at first, as it adds functions to her prompt and a round to a reply.
+- The user chooses the lists in User Settings; at first all count. A long result is cut, and the model is told to ask with a filter.
+
+### 4.19 Categories a persona fills in
+
+An idea of the user. A group defines categories, a name and what it is about, such as *Location: where you are right now*. Built.
+
+- **Inherited** by the groups below; one of the same name replaces the outer one. A persona in no group with categories has none of it.
+- **She fills one in** with `set_category` when it comes up, and again when it changes. It belongs to one chat, for each member in a group chat.
+- **Never in the system prompt,** which has only the names of the categories. She knows a value from her own call in the history. When that was summarized during a talk, or the user changed the value, it is told once after the
+  user's words. So the cache holds.
+- **A night opens them again:** once the day is summarized as a whole and nobody wrote for 45 minutes. A summary during a talk, or after a pause on the same day, takes nothing.
+- **Undo, roll back and *Write it anew*** bring back the value before. The user sees and changes the values in the panel beside the chat on the web.
 
 ## 5. Phases
 

@@ -12,7 +12,7 @@ conversation, memories, body and voice, and the pages of those).
 | `joi-core` | the core and its protocol, a submodule |
 | `spicychat-server` | the application |
 | `spicychat-ios` | the iPhone app ([ios-app.md](ios-app.md)), built with `tools/build_ios.sh`, not by Maven |
-| `spicychat-extensions` | builds the extensions that come with it: model providers and the prompt history |
+| `spicychat-extensions` | builds the extensions that come with it: model providers, names and places, and the prompt history |
 
 ## What the application gives the core
 

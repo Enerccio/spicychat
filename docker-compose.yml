@@ -21,7 +21,7 @@ services:
       # the address the server is reached at from outside, for pairing phones
       # - SPICYCHAT_API_PUBLIC_URL=https://chat.example.com
       # providers besides OpenAI-compatible servers, and a log of all prompts; put into data/extensions at the start
-      # - SPICYCHAT_EXTENSIONS=anthropic,google-genai,grok,prompt-history
+      # - SPICYCHAT_EXTENSIONS=anthropic,google-genai,grok,name-generator,name-provider,place-provider,prompt-history
     extra_hosts:
       # a model server on the same host: http://host.docker.internal:<port>
       - "host.docker.internal:host-gateway"

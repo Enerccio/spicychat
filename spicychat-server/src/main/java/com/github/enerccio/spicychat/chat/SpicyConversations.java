@@ -63,6 +63,9 @@ public class SpicyConversations implements ConversationContext {
     @Lazy
     private Lore lore;
     @Autowired
+    @Lazy
+    private NameTools nameTools;
+    @Autowired
     private ChatMediumService chatMediumService;
     @Autowired
     private AbilityService abilityService;
@@ -194,6 +197,8 @@ public class SpicyConversations implements ConversationContext {
         data.setElsewhere(elsewhere.of(joi, conversation));
         // after the snapshot: what is settled goes by when that was made
         data.setMadeUp(lore.settled(joi, conversation));
+        data.setCategories(cardTexts.render(Categories.names(world), joi, user));
+        data.setNames(nameTools.hint(card));
         data.setMakesUp(abilityService.allowed(card, Ability.LORE));
         return data;
     }

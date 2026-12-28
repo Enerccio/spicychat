@@ -11,6 +11,7 @@ What you write in a group is known to every persona in it and in the groups insi
 - **A property left empty is taken from the group above.** The dialog shows what that is, and which group it comes from.
 - **Lore adds up:** a persona knows the lore of her group and of all groups above it.
 - **Medium** is what the chats in the group are in the story ([Chat media](#chat-media)).
+- **Categories the personas fill in** are what changes with a persona, such as where she is ([Categories](#categories)).
 - **What personas may do** counts for all personas in the group who have no choice of their own ([What personas may do](#what-personas-may-do)).
 - **Actions** are there for all personas and group chats in the group ([Actions](#actions)).
 - **Moving** asks where to, and whether the days of the story are counted as in the new place.
@@ -61,11 +62,29 @@ What she made up is listed in her dialog under *Lore she made up*. Change what d
 
 When you do not want it, set *Make up lore* to *No* under [What personas may do](#what-personas-may-do). What is in the list still holds until you take it out.
 
+## Categories
+
+A category is something that changes with a persona, such as *Location* or *What she wears*. You name it in a group, and say what it is about. All personas in the group and in the groups inside it have it.
+
+You don't say how it stands: she decides it when it comes up, for example when you ask where she is, and keeps to it until it changes. Each chat has its own, and in a group chat each persona.
+
+- **After a night it is open again.** That is when the day is over and nobody has written for a while. While you talk it stays, also past midnight.
+- The panel beside the chat shows how it stands. Change it there and she hears of it with your next message. Empty it and it is open again. In a group chat it is under *What this persona knows*.
+- *Undo*, *Roll back to here* and *Write it anew* bring back what was there before.
+
+## Names and places
+
+Models like the same few names. With the extensions for names and places the [wizards](#the-wizards) take names from lists instead: real ones of many countries, new ones in the style of a people or a legend, real places.
+
+The administrator installs them ([Settings of the server](server.md)). *User Settings → What personas may do → Names and places* says which lists count; at first all do.
+
+A persona uses them only with *Look up names* under [What personas may do](#what-personas-may-do). It suits one who makes up a lot about herself. A reply with a new name takes a little longer.
+
 ## The wizards
 
 *Persona wizard* and *Group wizard* make a persona or a group with you, in a chat with the model. The draft stands beside the chat and fills while you talk.
 
-1. Choose the group it goes into, and for a persona the kind. Then write what you want, as much or as little as you know.
+1. Choose the group it goes into, and for a persona the kind and her 3D body. Then write what you want, as much or as little as you know.
 2. The model asks what is open, with answers to pick from. Pick one, write your own, or choose *You decide*, and press *Send the answers*. You can also just write on.
 3. It writes the fields on the right, and changes them when you ask for something else. *Ask me questions* and *Write the draft* do what they say with one click.
 4. In the draft you can edit everything, have a field written again (with a wish, such as "more sarcastic"), or lock a field so that the model leaves it alone. It is told what you changed, and the chat says when it wanted to change a locked one.
@@ -74,6 +93,8 @@ When you do not want it, set *Make up lore* to *No* under [What personas may do]
 *Stop* ends an answer; what was written until then stays.
 
 *Rework with the wizard*, in the menu of a card (right click), opens the wizard with what you have already. It changes when you save.
+
+*3D body* lists your 3D models with their pictures. The model reads how the one you choose looks and writes her to fit it, and the new persona has it as her body. The description and the picture of a 3D model are made under *Bodies*; without a description the model does not know how it looks, and the field says so. A persona you rework keeps her body, and the model knows how it looks.
 
 For a persona the model knows the world of the group, the personas in it, and the [medium](#chat-media) of the chat, so a first message fits a phone or a talk in person. For a group it knows the groups around
 it, whose properties it does not repeat, those beside it, and the personas in it. It can add properties of its own, such as *Currency*. The picture and the medium of a group are in its dialog.
@@ -105,6 +126,7 @@ Beside talking and remembering, a persona can do some things by herself. Each is
 | Read and write files | give you texts as files, read what you send. Without it she cannot open your [files](chat.md#files) | yes |
 | Organize files | move, join, edit, search and delete her files. Needs the one above | no |
 | Make up lore | write down what she makes up about herself ([Lore she makes up](#lore-she-makes-up)) | yes |
+| Look up names | take the names she makes up from lists ([Names and places](#names-and-places)) | no |
 | Change the mood | change today's mood when a conversation moves her | yes |
 | Change clothes | change the outfit and the parts of her 3D body | yes |
 | Switch bodies | move into another of her 3D bodies | no |

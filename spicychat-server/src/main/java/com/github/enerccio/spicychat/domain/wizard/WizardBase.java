@@ -19,6 +19,8 @@ import com.github.enerccio.llm.commons.domain.service.inference.LLMChatMessage;
 import com.github.enerccio.llm.commons.domain.service.inference.LLMRole;
 import com.github.enerccio.llm.commons.domain.service.inference.LLMToolCall;
 import com.github.enerccio.llm.commons.domain.service.job.JobCallType;
+import com.github.enerccio.llm.commons.domain.service.tool.ToolSet;
+import com.github.enerccio.spicychat.chat.NameTools;
 import com.github.enerccio.spicychat.defaults.SpicyPromptField;
 import com.github.enerccio.spicychat.domain.model.PersonaDraft;
 import com.github.enerccio.spicychat.domain.model.WizardCall;
@@ -54,12 +56,12 @@ abstract class WizardBase implements Wizard {
     static final String WRITE = "write_fields";
     static final String PROPERTY = "write_property";
     /** How many rounds of functions a turn may take. */
-    private static final int ROUNDS = 8;
+    private static final int ROUNDS = 12;
     private static final int MOST_QUESTIONS = 6;
     private static final int MOST_PROPERTIES = 30;
     private static final long MINUTES = 15;
     /** What the functions and the next answer take, roughly. */
-    private static final int ROOM = 3000;
+    private static final int ROOM = 5000;
 
     /** How many personas or groups beside the draft the model is told of, and how much of each. */
     static final int MOST_NEIGHBOURS = 40;
@@ -75,6 +77,9 @@ abstract class WizardBase implements Wizard {
     private InferenceServices inferenceServices;
     @Autowired
     protected PersonaDraftService personaDraftService;
+
+    @Autowired
+    private NameTools nameTools;
 
     private final FunctionSet functions = functions();
 
@@ -189,7 +194,9 @@ abstract class WizardBase implements Wizard {
         if (ai == null) {
             throw new NoModelException();
         }
-        String system = personaService.render(system(), data(draft));
+        WizardTemplateData told = data(draft);
+        told.setNames(StringUtils.trimToNull(nameTools.tools().hint()));
+        String system = personaService.render(system(), told);
         forget(draft, ai, system, words);
         WizardTemplateData data = new WizardTemplateData();
         data.setChanges(changes(draft));
@@ -302,9 +309,11 @@ abstract class WizardBase implements Wizard {
         InferenceService service = inferenceServices.forAIOrThrow(request.ai());
         List<LLMChatMessage> payload = payload(request);
         Map<String, String> fields = new LinkedHashMap<>(request.fields());
+        ToolSet names = nameTools.tools();
+        FunctionSet offered = names.isEmpty() ? functions : functions.and(names.functions());
         JoiJobs.call(kind(), kind(), JobCallType.LLM, () -> {
             for (int round = 0; round < ROUNDS; round++) {
-                Round answered = round(service, request, payload, listener, token);
+                Round answered = round(service, request, payload, offered, listener, token);
                 WizardMessage message = new WizardMessage();
                 message.setText(StringUtils.trimToNull(answered.text()));
                 message.setReasoning(StringUtils.trimToNull(answered.reasoning()));
@@ -313,10 +322,11 @@ abstract class WizardBase implements Wizard {
                     String result;
                     boolean failed = false;
                     try {
-                        result = call(call, request, message, fields, written);
+                        result = !names.isEmpty() && names.functions().contains(call.getName()) ? lookUp(names.functions(), call, token)
+                                : call(call, request, message, fields, written);
                     } catch (IllegalArgumentException e) {
                         failed = true;
-                        result = "Error: " + e.getMessage() + ". Nothing of this call was written; call the function again, corrected.";
+                        result = "Error: " + StringUtils.removeEnd(e.getMessage(), ".") + ". Nothing of this call was written; call the function again, corrected.";
                     }
                     message.getCalls().add(new WizardCall(call.getName(), StringUtils.defaultIfBlank(call.getArguments(), "{}"), call.getSignature(), result, failed));
                 }
@@ -367,7 +377,7 @@ abstract class WizardBase implements Wizard {
     private record Round(String text, String reasoning, List<LLMToolCall> calls) {
     }
 
-    private Round round(InferenceService service, Request asked, List<LLMChatMessage> payload, Listener listener, CancellationToken token) throws Exception {
+    private Round round(InferenceService service, Request asked, List<LLMChatMessage> payload, FunctionSet functions, Listener listener, CancellationToken token) throws Exception {
         if (token.isCancelled()) {
             throw new CancellationException("Stopped");
         }
@@ -457,6 +467,16 @@ abstract class WizardBase implements Wizard {
     }
 
     // --- the functions ---
+
+    /** Asks an extension for names or places. What goes wrong is told to the model, as with the other functions. */
+    private static String lookUp(FunctionSet names, LLMToolCall call, CancellationToken token) throws Exception {
+        try {
+            return names.call(call.getName(), StringUtils.defaultIfBlank(call.getArguments(), "{}"), Runnable::run, token::isCancelled).get(1, TimeUnit.MINUTES);
+        } catch (ExecutionException | TimeoutException e) {
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            throw new IllegalArgumentException(StringUtils.defaultIfBlank(cause.getMessage(), cause.getClass().getSimpleName()));
+        }
+    }
 
     private String call(LLMToolCall call, Request request, WizardMessage message, Map<String, String> fields, Map<String, String> written) {
         JsonObject arguments = arguments(call.getArguments());

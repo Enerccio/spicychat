@@ -51,6 +51,28 @@ public class SpicyChatTemplateData extends ChatTemplateData {
     @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_MAKES_UP)
     private boolean makesUp;
 
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_NAMES)
+    private String names;
+
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_CATEGORIES)
+    private String categories;
+
+    public String getCategories() {
+        return categories;
+    }
+
+    public void setCategories(String categories) {
+        this.categories = categories;
+    }
+
+    public String getNames() {
+        return names;
+    }
+
+    public void setNames(String names) {
+        this.names = names;
+    }
+
     public String getMadeUp() {
         return madeUp;
     }

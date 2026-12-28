@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
 
   <!-- The extensions that come with SpicyChat: OSGi bundles (JARs) the server loads at runtime (Administration, Extensions, or the extensions folder of
-       the data folder). All are the platform's (the submodule llm-vaadin-commons-extensions): the model providers and the prompt history. -->
+       the data folder). All are the platform's (the submodule llm-vaadin-commons-extensions): the model providers, the names and places, and the prompt history. -->
   <parent>
     <groupId>io.github.enerccio</groupId>
     <artifactId>spicychat-parent</artifactId>
@@ -20,6 +20,9 @@
     <module>../llm-vaadin-commons-extensions/anthropic</module>
     <module>../llm-vaadin-commons-extensions/google-genai</module>
     <module>../llm-vaadin-commons-extensions/grok</module>
+    <module>../llm-vaadin-commons-extensions/name-generator</module>
+    <module>../llm-vaadin-commons-extensions/name-provider</module>
+    <module>../llm-vaadin-commons-extensions/place-provider</module>
     <module>../llm-vaadin-commons-extensions/prompt-history</module>
   </modules>
 </project>

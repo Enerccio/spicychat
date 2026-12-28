@@ -18,6 +18,8 @@ public enum Ability {
     SORT_FILES("sort-files", false, S_L.LABEL_ABILITY_SORT_FILES, S_L.HELP_ABILITY_SORT_FILES, "copy_file", "delete_file", "grep_files", "merge_files", "move_file",
             "regex_replace_in_file", "replace_in_file", "unzip_file", WorkspaceTools.LIST_IMAGES, WorkspaceTools.SAVE_IMAGE),
     LORE("lore", true, S_L.LABEL_ABILITY_LORE, S_L.HELP_ABILITY_LORE, Lore.ADD_LORE),
+    /** The functions are those of the extensions that are installed: {@code NameTools} offers them. */
+    NAMES("names", false, S_L.LABEL_ABILITY_NAMES, S_L.HELP_ABILITY_NAMES),
     MOOD("mood", true, S_L.LABEL_ABILITY_MOOD, S_L.HELP_ABILITY_MOOD, MoodTools.SET_MOOD),
     CLOTHES("clothes", true, S_L.LABEL_ABILITY_CLOTHES, S_L.HELP_ABILITY_CLOTHES, BodyTools.CHANGE_BODY_PART, BodyTools.LIST_OUTFITS, BodyTools.SET_OUTFIT),
     BODIES("bodies", false, S_L.LABEL_ABILITY_BODIES, S_L.HELP_ABILITY_BODIES, BodyTools.LIST_BODIES, BodyTools.SWITCH_BODY);

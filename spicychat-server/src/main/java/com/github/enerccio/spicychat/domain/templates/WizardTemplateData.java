@@ -39,6 +39,28 @@ public class WizardTemplateData extends JoiTemplateData {
     @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_WISH)
     private String wish;
 
+    @SpicyTemplateDescription(loc = S_L.DESC_TEMPLATE_NAMES)
+    private String names;
+
+    @SpicyTemplateDescription(loc = S_L.DESC_WIZARD_BODY)
+    private String body;
+
+    public String getBody() {
+        return body;
+    }
+
+    public void setBody(String body) {
+        this.body = body;
+    }
+
+    public String getNames() {
+        return names;
+    }
+
+    public void setNames(String names) {
+        this.names = names;
+    }
+
     public String getKind() {
         return kind;
     }

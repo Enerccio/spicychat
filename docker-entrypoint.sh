@@ -9,7 +9,7 @@ set -e
 
 DATA_DIR="${SPICYCHAT_DATA:-/var/spicychat/data}"
 
-# The extensions named in SPICYCHAT_EXTENSIONS (anthropic, google-genai, grok, prompt-history), copied from the image at every start, so that they fit the
+# The extensions named in SPICYCHAT_EXTENSIONS (anthropic, google-genai, grok, name-generator, name-provider, place-provider, prompt-history), copied from the image at every start, so that they fit the
 # server after an update. The JARs of other versions go; an extension the administrator stopped stays stopped (the flag file <jar>.STOPPED).
 install_extensions() {
     for name in $(echo "${SPICYCHAT_EXTENSIONS:-}" | tr ',' ' '); do

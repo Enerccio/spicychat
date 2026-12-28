@@ -15,6 +15,7 @@ import com.github.enerccio.llm.commons.utils.AppClock;
 import com.github.enerccio.llm.commons.domain.service.impl.ExtendableServiceImpl;
 import com.github.enerccio.llm.commons.domain.traits.CommonTx;
 import com.github.enerccio.llm.commons.domain.traits.CommonTxReadOnly;
+import com.github.enerccio.spicychat.chat.CategoryStore;
 import com.github.enerccio.spicychat.chat.CardTexts;
 import com.github.enerccio.spicychat.chat.Elsewhere;
 import com.github.enerccio.spicychat.chat.Wakes;
@@ -53,6 +54,8 @@ public class PrivateChatServiceImpl extends ExtendableServiceImpl<PrivateChat, P
     private Elsewhere elsewhere;
     @Autowired
     private PersonaLoreService personaLoreService;
+    @Autowired
+    private CategoryStore categoryStore;
     @Autowired
     @Lazy
     private Wakes wakes;
@@ -143,6 +146,7 @@ public class PrivateChatServiceImpl extends ExtendableServiceImpl<PrivateChat, P
     private List<ChatMessage> takeBack(Joi joi, ChatMessage first) throws Exception {
         List<ChatMessage> gone = summarizerService.takeBack(joi, first);
         personaLoreService.takeBack(joi, gone);
+        categoryStore.takeBack(gone);
         elsewhere.forget(joi);
         PrivateChat chat = getRepository().findOf(first.getConversation());
         if (chat != null) {

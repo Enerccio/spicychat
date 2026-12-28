@@ -1,7 +1,12 @@
 package com.github.enerccio.spicychat.domain.wizard;
 
+import com.github.enerccio.joi.domain.bodies.Appearance;
+import com.github.enerccio.joi.domain.model.impl.Body;
 import com.github.enerccio.joi.domain.model.impl.Joi;
+import com.github.enerccio.joi.domain.model.impl.Model;
+import com.github.enerccio.joi.domain.service.BodyService;
 import com.github.enerccio.joi.domain.service.JoiService;
+import com.github.enerccio.joi.domain.service.ModelService;
 import com.github.enerccio.llm.commons.domain.traits.CommonTx;
 import com.github.enerccio.spicychat.defaults.SpicyDefaults;
 import com.github.enerccio.spicychat.defaults.SpicyPromptField;
@@ -37,6 +42,10 @@ public class PersonaWizardImpl extends WizardBase implements PersonaWizard {
     private PersonaCardService personaCardService;
     @Autowired
     private PersonaGroupService personaGroupService;
+    @Autowired
+    private ModelService modelService;
+    @Autowired
+    private BodyService bodyService;
     @Autowired
     private ChatMediumService chatMediumService;
 
@@ -103,8 +112,22 @@ public class PersonaWizardImpl extends WizardBase implements PersonaWizard {
         // one who is reworked may have a medium of her own
         PersonaCard reworked = reworked(draft);
         data.setMedium(StringUtils.trimToNull(chatMediumService.effective(reworked == null ? null : reworked.getMedium(), group).text()));
+        Body body = reworked == null ? null : bodyService.active(reworked.getJoi());
+        Model chosen = reworked == null ? chosen(draft) : null;
+        data.setBody(StringUtils.trimToNull(body != null ? bodyService.appearance(body) : chosen != null ? Appearance.of(chosen) : null));
         data.setOthers(people(personaCardService, group, draft.getPersonaUuid()));
         return data;
+    }
+
+    /** The 3D model a new persona gets, null for none or one that is gone. */
+    private Model chosen(PersonaDraft draft) throws Exception {
+        Model model = draft.getModelUuid() == null ? null : modelService.findForUser(draft.getModelUuid());
+        return model == null || model.isDeleted() || !model.renderable() ? null : model;
+    }
+
+    @Override
+    public List<Model> bodies() throws Exception {
+        return modelService.findAllByName().stream().filter(Model::renderable).toList();
     }
 
     /** The personas in the group, a line each, without the one with the uuid; null for nobody. */
@@ -148,6 +171,13 @@ public class PersonaWizardImpl extends WizardBase implements PersonaWizard {
         PersonaCard card = reworked(draft);
         if (card == null) {
             card = personaCardService.create(name, personaGroupService.findForUser(draft.getGroupUuid()));
+            Model model = chosen(draft);
+            if (model != null) {
+                // her first body is the one she is in
+                Body body = bodyService.create(card.getJoi(), model.getName());
+                body.setModel(model);
+                bodyService.changed(bodyService.save(body));
+            }
         } else if (!name.equals(personaCardService.name(card))) {
             joiService.update(card.getJoi(), joi -> joi.setAssistantName(name));
         }

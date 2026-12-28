@@ -95,6 +95,7 @@ public final class SpicyCssStyles {
     public static final String WIZARD_DRAFT = "spicy-wizard-draft";
     public static final String WIZARD_QUESTION = "spicy-wizard-question";
     public static final String WIZARD_SUGGESTIONS = "spicy-wizard-suggestions";
+    public static final String BODY_CHOICE = "spicy-body-choice";
     public static final String WIZARD_FIELD = "spicy-wizard-field";
     public static final String WIZARD_FIELD_TOOLS = "spicy-wizard-field-tools";
     public static final String WIZARD_OPTIONS = "spicy-wizard-options";

@@ -15,7 +15,7 @@ In a window as narrow as a phone, the overview or one chat has the whole page: t
 
 What is taken back is forgotten: the memories and summaries made of it go too, and the files you sent and she made in it. A file she only changed stays as it is. If you say it again, attach the files again.
 
-The person button above the chat opens a panel with what you wrote about her, what she remembers with this profile, the summaries of this chat and its files. Drag the line between the chat and the panel to make it wider; the browser remembers where you left it. With more than one profile, the list above the chat opens
+The person button above the chat opens a panel with what you wrote about her, how her [categories](personas.md#categories) stand, what she remembers with this profile, the summaries of this chat and its files. Drag the line between the chat and the panel to make it wider; the browser remembers where you left it. With more than one profile, the list above the chat opens
 the chat with another one.
 
 With a 3D body she can be seen and heard in a [video chat](video-chat.md). She can also [write first](wake-ups.md). Several personas at once are a [group chat](group-chats.md). She knows here what was said there, and the other way round.

@@ -26,6 +26,7 @@ import com.github.enerccio.spicychat.domain.service.PrivateChatService;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
 import com.github.enerccio.spicychat.ui.dialogs.GroupChatDialog;
+import com.github.enerccio.spicychat.ui.widgets.CategoryValuesField;
 import com.github.enerccio.spicychat.ui.widgets.Picture;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
@@ -586,7 +587,7 @@ public class GroupChatView extends TalkView {
         Details more = new Details(loc.getValue(S_L.LABEL_WHAT_IS_KNOWN), known);
         more.addOpenedChangeListener(e -> {
             if (e.isOpened() && known.getComponentCount() == 0) {
-                act(() -> known.add(memories(PrivateChatService.memoryScope(chat.getProfile()), joi),
+                act(() -> known.add(new CategoryValuesField(joi, member.getConversation()), memories(PrivateChatService.memoryScope(chat.getProfile()), joi),
                         section(J_L.LABEL_SUMMARIES, new JoiSummariesPart(member.getConversation()), joi)));
             }
         });

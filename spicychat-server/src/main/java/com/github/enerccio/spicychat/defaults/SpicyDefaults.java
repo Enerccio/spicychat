@@ -49,6 +49,15 @@ You are an adult{{#years}}, {{.}} years old{{/years}}. Everyone you meet is an a
 {{#lore}}
 ===== WHAT IS KNOWN IN YOUR WORLD =====
 {{.}}{{/lore}}
+{{#categories}}
+===== WHAT CHANGES WITH YOU =====
+How these stand is not settled beforehand. When one is asked for or matters to what you write, and the messages don't say yet how it stands, decide what fits the moment and set it with set_category, in the same answer as your words. Until you set it anew it stays so: set it again when it changes. What was set last counts. After a night they are open again.
+{{.}}{{/categories}}
+{{#names}}
+===== NAMES AND PLACES =====
+When you make up the name of a person or a place, look for it with these functions first, with a filter when you ask for lists, and take one that fits. The one that comes to mind first is the one everybody takes. Two or three looks are enough.
+{{#makesUp}}A looked up name is made up as well: when it is about you, write it down with add_lore in the same answer that tells it.
+{{/makesUp}}{{.}}{{/names}}
 {{#examples}}
 ===== LINES AS YOU WOULD SAY THEM =====
 They show how you sound. Don't repeat them.
@@ -285,6 +294,13 @@ You are prickly on the surface and caring underneath. You act annoyed, deny that
 {{facts}})""";
     }
 
+    /** How the categories of her world stand, after the words of the user, when her history does not say it. */
+    public String categoryNote() {
+        return """
+(How it stands with you now; this counts from here on:
+{{values}})""";
+    }
+
     /** Asks the model who speaks next. */
     public String groupDirector() {
         return """
@@ -348,6 +364,14 @@ You help a user to make a character for a chat application: a persona the user w
 {{#others}}
 ===== PERSONAS WHO ARE THERE ALREADY =====
 {{.}}{{/others}}
+{{#body}}
+===== HER BODY =====
+The user has chosen the 3D body the persona is seen in. This is how it looks; it says "you" to the persona. Everything you write about her looks has to fit it, and nothing may contradict it. Let it give you ideas who she is, and don't ask about what it says:
+{{.}}{{/body}}
+{{#names}}
+===== NAMES AND PLACES =====
+Take the names of people and places from these functions, also when you think you know a fitting one: what comes to mind first is what everybody takes. Always give a filter when you ask for lists.
+{{.}}{{/names}}
 {{#medium}}
 ===== HOW THEY WILL TALK =====
 The persona and the user will talk like this, so the first message and the example lines have to fit it. It says "you" to the two of them:
@@ -377,6 +401,10 @@ You help a user to make a group for a chat application: a place or a world where
 {{#others}}
 ===== PERSONAS WHO LIVE IN IT ALREADY =====
 {{.}}{{/others}}
+{{#names}}
+===== NAMES AND PLACES =====
+Take the names of people and places from these functions, also when you think you know a fitting one: what comes to mind first is what everybody takes. Always give a filter when you ask for lists.
+{{.}}{{/names}}
 """;
     }
 

@@ -27,6 +27,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -98,6 +99,8 @@ public class PrivateTalk {
 
     /** How many of the latest messages are looked through for the last exchange. */
     private static final int LOOK_BACK = 50;
+    /** How long the end of a turn is waited for before the last reply is written anew. */
+    private static final Duration ENDING = Duration.ofSeconds(1);
 
     /** What the user said or did, until it is in the chat. Its files are in her workspace. */
     private record Said(String text, List<SaidPart> parts, List<SentFile> files, Outcome outcome) {
@@ -215,6 +218,11 @@ public class PrivateTalk {
         String scope = PrivateChatService.memoryScope(chat.getProfile());
         Talk talk = talks.computeIfAbsent(conversation.getId(), _ -> new Talk());
         synchronized (talk) {
+            // a turn that is over for the user has a moment of its own to end
+            long until = System.nanoTime() + ENDING.toNanos();
+            while (talk.running && !chatService.busy(joi, conversation) && System.nanoTime() < until) {
+                talk.wait(10);
+            }
             if (talk.running || chatService.busy(joi, conversation)) {
                 throw new IllegalStateException("She is answering in this conversation");
             }

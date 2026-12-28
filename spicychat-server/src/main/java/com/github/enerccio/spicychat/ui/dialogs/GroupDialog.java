@@ -27,6 +27,7 @@ import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
@@ -59,6 +60,8 @@ public class GroupDialog extends Dialog {
     private final Map<GroupField, TextArea> areas = new EnumMap<>(GroupField.class);
     private final Div own = new Div();
     private final List<OwnRow> rows = new ArrayList<>();
+    private final Div categories = new Div();
+    private final List<OwnRow> categoryRows = new ArrayList<>();
     private Button saveButton;
     private MediumSelect medium;
     private ActionsField actions;
@@ -118,13 +121,14 @@ public class GroupDialog extends Dialog {
             content.add(above);
         }
         own.addClassName(SpicyCssStyles.OWN_PROPERTIES);
-        group.getCustom().forEach(this::addOwn);
-        Button addButton = new Button(loc.getValue(S_L.LABEL_ADD_PROPERTY), Solid.PLUS.create(), e -> addOwn(new NamedText()));
+        group.getCustom().forEach(property -> addRow(property, own, rows, S_L.LABEL_PROPERTY_TEXT));
+        Button addButton = new Button(loc.getValue(S_L.LABEL_ADD_PROPERTY), Solid.PLUS.create(), e -> addRow(new NamedText(), own, rows, S_L.LABEL_PROPERTY_TEXT));
+        Div filledIn = categories(inherited);
         actions = new ActionsField(group.getActions(), group.getParent(), () -> {
         });
         abilities = new AbilitiesField(group::ability, group.getParent(), (_, _) -> {
         });
-        content.add(own, addButton, abilities, actions);
+        content.add(own, addButton, filledIn, abilities, actions);
         add(content);
 
         Button cancelButton = new Button(loc.getValue(L.LABEL_CANCEL), e -> close());
@@ -135,24 +139,44 @@ public class GroupDialog extends Dialog {
         DialogShortcuts.submitWith(saveButton, nameField);
     }
 
-    private void addOwn(NamedText property) {
+    /** What the personas in the group fill in themselves. */
+    private Div categories(World inherited) {
+        Span hint = new Span(loc.getValue(S_L.HELP_CATEGORIES));
+        hint.addClassName(CssStyles.HINT_TEXT);
+        Div box = new Div(new H4(loc.getValue(S_L.LABEL_CATEGORIES)), hint);
+        box.setWidthFull();
+        if (!inherited.categories().isEmpty()) {
+            Div above = new Div();
+            above.addClassName(SpicyCssStyles.INHERITED);
+            inherited.categories().values().forEach(value -> above.add(new Div(new Text(value.name() + (value.text().isEmpty() ? "" : ": " + value.text()) + " ("
+                    + String.format(loc.getValue(S_L.MSG_INHERITED_FROM), value.group().getName()) + ")"))));
+            box.add(above);
+        }
+        categories.addClassName(SpicyCssStyles.OWN_PROPERTIES);
+        group.getCategories().forEach(category -> addRow(category, categories, categoryRows, S_L.LABEL_CATEGORY_ABOUT));
+        box.add(categories, new Button(loc.getValue(S_L.LABEL_ADD_CATEGORY), Solid.PLUS.create(),
+                e -> addRow(new NamedText(), categories, categoryRows, S_L.LABEL_CATEGORY_ABOUT)));
+        return box;
+    }
+
+    private void addRow(NamedText property, Div list, List<OwnRow> rows, S_L label) {
         TextField name = new TextField(loc.getValue(L.LABEL_NAME));
         name.setValue(StringUtils.defaultString(property.getName()));
-        TextArea text = new TextArea(loc.getValue(S_L.LABEL_PROPERTY_TEXT));
+        TextArea text = new TextArea(loc.getValue(label));
         text.setValue(StringUtils.defaultString(property.getText()));
         OwnRow row = new OwnRow(name, text);
         Div line = new Div(name, text);
         line.addClassName(SpicyCssStyles.OWN_PROPERTY);
         Button remove = new Button(Solid.TRASH.create(), e -> {
             rows.remove(row);
-            own.remove(line);
+            list.remove(line);
         });
         remove.setThemeName("error tertiary");
         remove.setTooltipText(loc.getValue(L.LABEL_REMOVE));
         remove.setAriaLabel(loc.getValue(L.LABEL_REMOVE));
         line.add(remove);
         rows.add(row);
-        own.add(line);
+        list.add(line);
     }
 
     private void save() {
@@ -183,6 +207,8 @@ public class GroupDialog extends Dialog {
             areas.forEach((field, area) -> field.set(stored, StringUtils.trimToNull(area.getValue())));
             stored.setCustom(rows.stream().filter(row -> StringUtils.isNoneBlank(row.name().getValue(), row.text().getValue()))
                     .map(row -> new NamedText(row.name().getValue().strip(), row.text().getValue().strip())).toList());
+            stored.setCategories(categoryRows.stream().filter(row -> StringUtils.isNotBlank(row.name().getValue()))
+                    .map(row -> new NamedText(row.name().getValue().strip(), StringUtils.strip(row.text().getValue()))).toList());
             pictureService.link(personaGroupService.save(stored), before, picture);
         } catch (Exception e) {
             UIUtils.internalServerError(loc, e);
@@ -195,6 +221,11 @@ public class GroupDialog extends Dialog {
     /** The area of a property, for tests. */
     public TextArea area(GroupField field) {
         return areas.get(field);
+    }
+
+    /** Adds a category, for tests. */
+    public void addCategoryForTest(String name, String about) {
+        addRow(new NamedText(name, about), categories, categoryRows, S_L.LABEL_CATEGORY_ABOUT);
     }
 
     /** For tests. */

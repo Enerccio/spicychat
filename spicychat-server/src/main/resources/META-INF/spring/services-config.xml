@@ -73,6 +73,9 @@
         <property name="repository" ref="personaLoreRepository" />
     </bean>
     <bean class="com.github.enerccio.spicychat.chat.Lore" />
+    <bean class="com.github.enerccio.spicychat.chat.NameTools" />
+    <bean class="com.github.enerccio.spicychat.chat.CategoryStore" />
+    <bean class="com.github.enerccio.spicychat.chat.Categories" />
     <!-- personas who write on their own, and the pages that are told what anyone writes -->
     <bean class="com.github.enerccio.spicychat.chat.WakeStore" />
     <bean class="com.github.enerccio.spicychat.chat.Wakes" />

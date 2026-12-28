@@ -36,6 +36,16 @@ the message of her turn, after it is stored.
 - `PersonaLoreService.takeBack` deletes the facts of messages that are taken back, in private and group chats.
 - `{{makesUp}}` says whether she has the function. Without it the facts stay in the prompt.
 
+`Categories` offers `set_category` when the world of the chat has categories (`PersonaGroup.categories`, put together in `World.categories`). The master prompt has only their names (`{{categories}}`).
+
+- The values are an attribute of the chat (`FillsCategories`: `PrivateChat` and `GroupMember`), written by `CategoryStore`. It is a list in the order of writing, the last of a category counts; so taking back a message
+  (`CategoryValue.message`) brings the one before back.
+- She is told of a value (`SpicyPromptField.CATEGORY_NOTE`, kept in `ChatMessage.addition`) when no message since the last summary has her call or a note with it. Otherwise her history says it already.
+- Values from before the end of the last whole summary (not `Summary.partial`, so a day or more) are taken out at the next look, unless somebody wrote in the last 45 minutes (`Categories.REST`).
+
+`NameTools` gives the functions of the extensions for names and places, through the platform's `ToolService`, to the wizards and to a persona with the ability `NAMES`. That ability has no function names of its own, as they are the
+extensions'. A result longer than 6,000 characters is cut. The choice of the user is a `ToolSelection` in the settings (`spicychat.names`). The hints of the extensions go into the prompts as `{{names}}`.
+
 A medium has a list of `ChatFeature`s: what can be done in its chats. The built-in ones have theirs in `SpicyDefaults`, the user's own keep the keys with their text. `ChatMediumService.has(conversation, feature)` answers for the
 functions, the pages and the API. For a new feature add a constant, its text in `S_L`, and a tool provider that asks `has`. The functions of the features follow from the medium alone, never from the turn, for the prompt cache.
 
@@ -106,7 +116,7 @@ message than the last, so a second click changes nothing. The button is under ev
 - `Picture`, `PictureField`, `PhotosField`: pictures are resources of the user (`PictureService`). An upload has no owner until the entity is saved and is swept after an hour without one.
   `PictureService.link` tells the watchers (`watch`) whose picture changed: the open chats put it in place (`Picture.replace`), and the streams of the phones get `reload`.
 - `ModelPhotoDialog`: takes her picture from the core's `ModelViewer`, with a frame (`setCutout`), dragging that turns or moves (`setDragMoves`) and `shoot`, which uploads what is in the frame. Outfit and animation are only set in the viewer.
-- `LoreField`: the list of her made up facts in her dialog.
+- `LoreField`: the list of her made up facts in her dialog. `CategoryValuesField`: how her categories stand, in the panel beside the chat.
 
 A class that uses an injected service in its constructor needs `@Configurable(preConstruction = true)`.
 
@@ -117,9 +127,10 @@ A class that uses an injected service in its constructor needs `@Configurable(pr
 - A turn: `say`, `ask`, `write` or `rewrite` puts the message of the user into the draft and gives a `Request` of copies; `run` asks the model on another thread and tells each round to a listener; `take` puts the
   round into the draft on the page; `end` takes the message of the user back when nothing was answered.
 - The functions `ask_user`, `write_fields` and, for a group, `write_property` are only described to the model. `WizardBase` reads the calls itself, also those written as text (`WrittenCalls`), and answers what was
-  written, locked or wrong (an age under 18). A turn ends when the model calls nothing, asks the user, or after eight rounds.
+  written, locked or wrong (an age under 18). A turn ends when the model calls nothing, asks the user, or after twelve rounds. The functions of `NameTools` are run between the rounds, their results stay in the draft.
 - **Prompt cache:** the system prompt and the functions are the same for every request of a draft. What the user changed or locked by hand goes into the new message (`SpicyPromptField.WIZARD_TURN`), which is
   stored as it was sent (`WizardMessage.sent`). `PersonaDraft.known` is what the model knows of the fields. The session is the kind of the wizard with the uuid of the draft.
+- `PersonaDraft.modelUuid` is the 3D model chosen for a new persona: `PersonaWizardImpl` puts its description (`Appearance.of`) into the system prompt (`{{body}}`), and `finish` makes her first body of it.
 - When the chat no longer fits, `PersonaDraft.since` moves on to where about half of the room is free, and the whole draft is told again.
 - `PersonaDraft` holds the drafts of both (`kind`). Everything in it is an extended attribute. A property of a group the user or the model made up has the key `own:<name>`.
 - `{{char}}` and `{{user}}` stay as they are in the prompts of the wizards (`WizardTemplateData`), since the model writes them into the fields.

@@ -37,6 +37,11 @@ public class PersonaDraft extends ExtendableEntity {
     @Transient
     private String reworkedGroupUuid;
 
+    /** The 3D model the body of a new persona is made of, null for none. */
+    @ExtendedAttribute
+    @Transient
+    private String modelUuid;
+
     /** The key of a built-in template, or the uuid of one of the user. */
     @ExtendedAttribute
     @Transient
@@ -107,6 +112,14 @@ public class PersonaDraft extends ExtendableEntity {
 
     public void setReworkedGroupUuid(String reworkedGroupUuid) {
         this.reworkedGroupUuid = reworkedGroupUuid;
+    }
+
+    public String getModelUuid() {
+        return modelUuid;
+    }
+
+    public void setModelUuid(String modelUuid) {
+        this.modelUuid = modelUuid;
     }
 
     public String getTemplate() {

@@ -1,5 +1,14 @@
 package com.github.enerccio.spicychat;
 
+import com.github.enerccio.spicychat.domain.wizard.PersonaWizard;
+import java.util.Map;
+import com.vaadin.flow.component.select.Select;
+import com.github.enerccio.llm.commons.domain.service.CancellationToken;
+import com.github.enerccio.joi.domain.model.impl.Model;
+import com.github.enerccio.joi.domain.bodies.Appearance;
+import com.vaadin.flow.component.textfield.TextField;
+import com.github.enerccio.spicychat.domain.model.NamedText;
+import com.github.enerccio.spicychat.ui.widgets.CategoryValuesField;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.github.enerccio.joi.domain.bodies.TestCharacter;
@@ -117,6 +126,8 @@ class PagesTest extends PlatformTestBase {
     private MessageNotices notices;
     @Autowired
     private PersonaDraftService drafts;
+    @Autowired
+    private PersonaWizard personaWizard;
     @Autowired
     private PersonaService personaService;
     @Autowired
@@ -422,6 +433,65 @@ class PagesTest extends PlatformTestBase {
     private static <T extends Component> void find(com.vaadin.flow.dom.Element in, Class<T> type, List<T> found) {
         in.getComponent().filter(type::isInstance).map(type::cast).ifPresent(found::add);
         in.getChildren().forEach(child -> find(child, type, found));
+    }
+
+    @Test
+    void thePersonaWizardGivesHerTheChosenBody() throws Exception {
+        PersonaCard mira = persona("Mira", null);
+        assertThat(find(wizardPage(new PersonaDraft()), Select.class)).as("no 3D model: nothing to choose").noneMatch(one -> "3D body".equals(one.getLabel()));
+        TestCharacter.embody(joiService.find(mira.getJoi().getId()), modelService, bodyService, packService);
+        Model model = modelService.findAllByName().getFirst();
+        PersonaDraft draft = new PersonaDraft();
+        Select<Model> bodies = (Select<Model>) find(wizardPage(draft), Select.class).stream().filter(one -> "3D body".equals(one.getLabel())).findFirst().orElseThrow();
+        bodies.setValue(model);
+        assertThat(draft.getModelUuid()).isEqualTo(model.getUuid());
+        assertThat(bodies.getHelperText() == null).as("says when it is not described").isEqualTo(Appearance.of(model) != null);
+
+        model.setAppearance("You have short red hair and a scar.");
+        modelService.save(model);
+        draft.setFields(Map.of("name", "Vera", "about", "Quiet."));
+        draft = drafts.save(draft);
+        var setting = personaService.getUserSetting();
+        setting.setChatModel(createAI().getId());
+        settingService.save(setting);
+        llm.enqueue(MockLLMResponse.text("There."));
+        personaWizard.run(personaWizard.say(draft, "Someone"), (message, written) -> {
+        }, new CancellationToken());
+        assertThat(llm.getCompletionRequests().getLast().getPromptText()).contains("===== HER BODY =====", "short red hair and a scar");
+
+        personaWizard.finish(draft);
+        PersonaCard vera = cards.findIn(null).stream().filter(one -> !one.getUuid().equals(mira.getUuid())).findFirst().orElseThrow();
+        assertThat(bodyService.active(vera.getJoi()).getModel().getId()).isEqualTo(model.getId());
+    }
+
+    private static PersonaWizardDialog wizardPage(PersonaDraft draft) throws Exception {
+        PersonaWizardDialog dialog = new PersonaWizardDialog(draft, () -> {
+        });
+        dialog.create();
+        return dialog;
+    }
+
+    @Test
+    void aGroupHasCategoriesAndTheChatShowsHowTheyStand() throws Exception {
+        PersonaGroup house = groups.create("House", null);
+        GroupDialog dialog = new GroupDialog(house, () -> {
+        });
+        dialog.create();
+        dialog.addCategoryForTest(" Location ", "where you are");
+        dialog.addCategoryForTest("", "nothing");
+        dialog.saveForTest();
+        house = groups.findForUser(house.getUuid());
+        assertThat(house.getCategories()).extracting(NamedText::getName).containsExactly("Location");
+        PersonaCard mira = persona("Mira", house);
+        PrivateChat chat = chats.open(mira, profiles.preferred());
+        llm.enqueue(MockLLMResponse.text("Here.").andToolCall("set_category", "{\"category\":\"Location\",\"value\":\"on the pier\"}"));
+        Joi joi = joiService.find(mira.getJoi().getId());
+        chatService.chat(joi, new TurnInput("Where?", null, false, false).in(chat.getConversation()), null).get(30, TimeUnit.SECONDS);
+        TextField field = find(new CategoryValuesField(joi, chat.getConversation()), TextField.class).getFirst();
+        assertThat(field.getLabel()).isEqualTo("Location");
+        assertThat(field.getValue()).isEqualTo("on the pier");
+        PersonaCard bram = persona("Bram", null);
+        assertThat(new CategoryValuesField(bram.getJoi(), chats.open(bram, profiles.preferred()).getConversation()).isVisible()).isFalse();
     }
 
     @Test

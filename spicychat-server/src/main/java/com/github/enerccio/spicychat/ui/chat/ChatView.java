@@ -37,6 +37,7 @@ import com.github.enerccio.spicychat.domain.service.UserProfileService;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
 import com.github.enerccio.spicychat.ui.video.VideoStage;
+import com.github.enerccio.spicychat.ui.widgets.CategoryValuesField;
 import com.github.enerccio.spicychat.ui.widgets.Picture;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
@@ -657,7 +658,7 @@ public class ChatView extends TalkView {
         title.addClassName(SpicyCssStyles.CHAT_HEAD_NAME);
         Div persona = new Div(picture, title, markdown(StringUtils.defaultString(card.getAbout()).replace("{{char}}", name).replace("{{user}}", chat.getProfile().getName())));
         persona.addClassName(SpicyCssStyles.PERSONA_INFO);
-        side.add(persona, memories(scope, joi), section(J_L.LABEL_SUMMARIES, new JoiSummariesPart(conversation), joi), files(joi));
+        side.add(persona, new CategoryValuesField(joi, conversation), memories(scope, joi), section(J_L.LABEL_SUMMARIES, new JoiSummariesPart(conversation), joi), files(joi));
     }
 
     private Component files(Joi joi) throws Exception {

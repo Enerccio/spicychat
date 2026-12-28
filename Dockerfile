@@ -42,7 +42,7 @@ RUN mvn install -B -DskipTests -Pproduction -f /build/pom.xml -pl spicychat-serv
     && find "$HOME/.m2/repository/io/github/enerccio/spicychat-server" -name '*.war' -delete \
     && rm -rf spicychat-server/node_modules "$HOME/.vaadin" "$HOME/.npm" "$HOME/.cache"
 
-# The extensions that come with SpicyChat: the model providers Anthropic Claude, Google Gemini and xAI Grok, and the prompt history. The JARs are in the
+# The extensions that come with SpicyChat: the model providers Anthropic Claude, Google Gemini and xAI Grok, the names and places, and the prompt history. The JARs are in the
 # image, but the server loads only those in the extensions folder of the data folder: the entrypoint copies the ones named in SPICYCHAT_EXTENSIONS.
 # One Maven run, not in parallel (-T): the AspectJ weaving of a thread per CPU runs out of heap.
 FROM builder AS extensions
@@ -50,10 +50,13 @@ FROM builder AS extensions
 COPY llm-vaadin-commons-extensions/anthropic/src ./llm-vaadin-commons-extensions/anthropic/src
 COPY llm-vaadin-commons-extensions/google-genai/src ./llm-vaadin-commons-extensions/google-genai/src
 COPY llm-vaadin-commons-extensions/grok/src ./llm-vaadin-commons-extensions/grok/src
+COPY llm-vaadin-commons-extensions/name-generator/src ./llm-vaadin-commons-extensions/name-generator/src
+COPY llm-vaadin-commons-extensions/name-provider/src ./llm-vaadin-commons-extensions/name-provider/src
+COPY llm-vaadin-commons-extensions/place-provider/src ./llm-vaadin-commons-extensions/place-provider/src
 COPY llm-vaadin-commons-extensions/prompt-history/src ./llm-vaadin-commons-extensions/prompt-history/src
 RUN mkdir /jars \
-    && mvn package -B -Dmaven.test.skip=true -f /build/pom.xml -pl llm-vaadin-commons-extensions/anthropic,llm-vaadin-commons-extensions/google-genai,llm-vaadin-commons-extensions/grok,llm-vaadin-commons-extensions/prompt-history \
-    && for name in anthropic google-genai grok prompt-history; do mkdir "/jars/$name" && cp llm-vaadin-commons-extensions/$name/target/*.jar "/jars/$name/"; done
+    && mvn package -B -Dmaven.test.skip=true -f /build/pom.xml -pl llm-vaadin-commons-extensions/anthropic,llm-vaadin-commons-extensions/google-genai,llm-vaadin-commons-extensions/grok,llm-vaadin-commons-extensions/name-generator,llm-vaadin-commons-extensions/name-provider,llm-vaadin-commons-extensions/place-provider,llm-vaadin-commons-extensions/prompt-history \
+    && for name in anthropic google-genai grok name-generator name-provider place-provider prompt-history; do mkdir "/jars/$name" && cp llm-vaadin-commons-extensions/$name/target/*.jar "/jars/$name/"; done
 
 # What draws the photos a persona sends of herself: the page of the core (joi-core/renderer, photo.html) and a Chromium without a window to open it in.
 # The browser is Playwright's build of it, which there is for x86_64 and arm64 (Ubuntu's package is a snap, which a container can't run).
