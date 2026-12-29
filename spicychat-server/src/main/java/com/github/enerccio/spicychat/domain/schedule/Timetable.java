@@ -84,7 +84,7 @@ public record Timetable(List<ScheduleEntry> entries, ZoneId zone) {
         return entries.stream().map(entry -> {
             List<String> days = entry.getDays().stream().map(DayOfWeek::valueOf).map(day -> monday.with(day).atTime(LocalTime.parse(entry.getFrom())).atOffset(here)
                     .withOffsetSameInstant(there).getDayOfWeek().name()).toList();
-            return new ScheduleEntry(days, moved(entry.getFrom(), here, there), moved(entry.getUntil(), here, there), entry.getWhat(), entry.getWhere());
+            return new ScheduleEntry(days, moved(entry.getFrom(), here, there), moved(entry.getUntil(), here, there), entry.getWhat(), entry.getWhere()).with(entry.getMoods());
         }).toList();
     }
 
@@ -175,7 +175,7 @@ public record Timetable(List<ScheduleEntry> entries, ZoneId zone) {
     }
 
     /** The days in short: {@code Mon-Fri, Sun}. */
-    static String days(List<String> names) {
+    public static String days(List<String> names) {
         List<DayOfWeek> days = names.stream().map(DayOfWeek::valueOf).sorted().toList();
         if (days.size() == 7) {
             return "Daily";

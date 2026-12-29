@@ -390,12 +390,12 @@ An idea of the user, the reverse of the actions (4.15): "Send me 250$ in cash". 
 
 Two ideas of the user. Built.
 
-- **The schedule** is an option of a persona: days and times of the week, what she does and where. It goes by the clock of the server. Without one she decides herself where she is, as before.
+- **The schedule** is an option of a persona: days and times of the week, what she does and where. Its times are those of her time zone, without one those of the server. Without a schedule she decides herself where she is, as before.
 - **When a talk starts,** after 45 minutes of rest, where she is comes from the schedule: it fills the category for it (*Location*, *Place*, *Where* or *Whereabouts*; one who has none gets *Location*). What she or the
   user wrote since the entry began is newer and stays. When the entry is over and nothing is planned, the category is open again.
 - **She is told after the user's words,** each once: what is still planned for the day when a talk starts, what begins within half an hour, what begins and what is over during a talk. During a talk she moves by herself, so
   she can play being on her way. The system prompt says only that there is a schedule, so the cache holds.
-- **A time zone** is a second option. With it every message carries the real date and time there, and the times of the schedule are told in that zone. The days of the story still count (3.3).
+- **A time zone** is a second option. With it every message carries the real date and time there, and the times of the schedule are those of the zone: the editor moves them when the zone changes, stores them so, and shows the time of the server below. The days of the story still count (3.3).
 - **Without a time zone she knows no weekdays,** so she knows only what is planned for the day. With one her system prompt has the whole week.
 - **The persona wizard** writes the schedule as lines ("Mon-Fri 09:00-17:00 | Work | the archive"), only when the user wants one.
 - **Moods** can be chosen for each entry: which ones can be rolled then, and with what weight. An entry without a choice leaves the moods as at any other time.

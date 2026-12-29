@@ -654,6 +654,7 @@
     min-width: 0;
 }
 
+.spicy-schedule-entry > .spicy-schedule-server,
 .spicy-schedule-entry > .spicy-schedule-moods {
     flex: 1 1 100%;
 }

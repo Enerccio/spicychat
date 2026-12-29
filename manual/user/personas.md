@@ -76,7 +76,7 @@ You don't say how it stands: she decides it when it comes up, for example when y
 
 ## Schedule
 
-A persona can live by a week with fixed hours, such as work or training. In her settings, tab *Persona*, tick **Lives by a weekly schedule** and add the times: the days, from when until when, what she does and where. An end before the start is on the next day. The times are those of the server; its clock stands above the list.
+A persona can live by a week with fixed hours, such as work or training. In her settings, tab *Persona*, tick **Lives by a weekly schedule** and add the times: the days, from when until when, what she does and where. An end before the start is on the next day. The times are those of the server, or of her [time zone](#time-zone) if she has one; the clock stands above the list.
 
 - **When you start to chat,** she is where the schedule has her, and knows what is still planned for the day. Where she is stands in the category *Location* in the panel beside the chat. If a group has a category *Place*, *Where* or *Whereabouts*, that one is used.
 - **Half an hour before** something begins she hears of it with your next message, so she can get ready or say that she has to go. She also hears when it begins and when it is over.
@@ -96,7 +96,9 @@ While you chat, her mood stays, also when something of the schedule begins; she 
 
 ### Time zone
 
-A persona counts the days of her story and knows no dates. Give her a **time zone**, below the schedule, and she is told the real day, date and time there with every message. The times of her schedule are then told in her zone, and she knows her whole week. You still enter them in the time of the server.
+A persona counts the days of her story and knows no dates. Give her a **time zone**, below the schedule, and she is told the real day, date and time there with every message. She also knows her whole week.
+
+The times of her schedule are then those of the zone. When you choose one, the times that are there move with it, so that everything stays at the same moment: 09:00 in Prague becomes 17:00 in Tokyo. Below each time stands when that is on the server. Clocks that go forward or back count too: work at 09:00 in Tokyo stays at 09:00 there, and the time on the server changes.
 
 ## Names and places
 

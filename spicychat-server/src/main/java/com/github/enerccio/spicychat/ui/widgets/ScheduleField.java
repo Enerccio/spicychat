@@ -7,6 +7,7 @@ import com.github.enerccio.llm.commons.loc.L;
 import com.github.enerccio.llm.commons.loc.Localization;
 import com.flowingcode.vaadin.addons.fontawesome.FontAwesome.Solid;
 import com.github.enerccio.llm.commons.utils.AppClock;
+import com.github.enerccio.spicychat.chat.Schedules;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
 import com.github.enerccio.spicychat.domain.model.ScheduleEntry;
 import com.github.enerccio.spicychat.domain.schedule.Timetable;
@@ -28,9 +29,11 @@ import org.springframework.beans.factory.annotation.Configurable;
 
 import java.time.DayOfWeek;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -56,6 +59,7 @@ public class ScheduleField extends Div {
 
     private final List<Mood> known;
     private final Checkbox on;
+    private final Span clock = hint("");
     private final Div week = new Div();
     private final Div list = new Div();
     private final List<Row> rows = new ArrayList<>();
@@ -151,6 +155,8 @@ public class ScheduleField extends Div {
         private final TextField what = text(S_L.LABEL_SCHEDULE_WHAT, S_L.PLACEHOLDER_SCHEDULE_WHAT);
         private final TextField where = text(S_L.LABEL_SCHEDULE_WHERE, S_L.PLACEHOLDER_SCHEDULE_WHERE);
 
+        /** When it is by the clock of the server, for a persona with another. */
+        private final Span server = hint("");
         private final Moods moods;
 
         Row(ScheduleEntry entry) {
@@ -159,9 +165,7 @@ public class ScheduleField extends Div {
             days.setItems(DayOfWeek.values());
             days.setItemLabelGenerator(day -> day.getDisplayName(TextStyle.SHORT, getLocale() == null ? Locale.ENGLISH : getLocale()));
             if (entry != null) {
-                days.setValue(entry.getDays().stream().map(DayOfWeek::valueOf).collect(Collectors.toSet()));
-                from.setValue(LocalTime.parse(entry.getFrom()));
-                until.setValue(LocalTime.parse(entry.getUntil()));
+                times(entry);
                 what.setValue(entry.getWhat());
                 where.setValue(StringUtils.defaultString(entry.getWhere()));
             }
@@ -173,13 +177,51 @@ public class ScheduleField extends Div {
             remove.setThemeName("error tertiary");
             remove.setTooltipText(loc.getValue(L.LABEL_REMOVE));
             remove.setAriaLabel(loc.getValue(L.LABEL_REMOVE));
-            add(days, from, until, what, where, remove, moods);
+            add(days, from, until, what, where, remove, server, moods);
+            server.addClassName(SpicyCssStyles.SCHEDULE_SERVER);
+            showServer();
             addClassNames(SpicyCssStyles.ACTION_ROW, SpicyCssStyles.SCHEDULE_ENTRY);
             days.addValueChangeListener(e -> changed(e.isFromClient()));
             from.addValueChangeListener(e -> changed(e.isFromClient()));
             until.addValueChangeListener(e -> changed(e.isFromClient()));
             what.addValueChangeListener(e -> changed(e.isFromClient()));
             where.addValueChangeListener(e -> changed(e.isFromClient()));
+        }
+
+        private void times(ScheduleEntry entry) {
+            days.setValue(entry.getDays().stream().map(DayOfWeek::valueOf).collect(Collectors.toSet()));
+            from.setValue(LocalTime.parse(entry.getFrom()));
+            until.setValue(LocalTime.parse(entry.getUntil()));
+        }
+
+        /** The same moments by another clock. One that is not complete keeps what stands there. */
+        private void move(ZoneId before, ZoneId after) {
+            if (right()) {
+                ScheduleEntry moved = in(before, after, entry());
+                times(moved);
+                stored = stored == null ? null : moved;
+            }
+            showServer();
+        }
+
+        private boolean right() {
+            return !days.isEmpty() && !what.isEmpty() && !from.isEmpty() && !until.isEmpty() && !from.getValue().equals(until.getValue());
+        }
+
+        private ScheduleEntry entry() {
+            return Timetable.checked(new ScheduleEntry(days.getValue().stream().map(DayOfWeek::name).toList(), from.getValue().toString(), until.getValue().toString(),
+                    what.getValue(), where.getValue()).with(moods.take(stored == null ? null : stored.getMoods())));
+        }
+
+        private void showServer() {
+            boolean other = !sameClock() && right();
+            server.setVisible(other);
+            if (other) {
+                ScheduleEntry there = in(shown(), server(), entry());
+                DateTimeFormatter time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(getLocale() == null ? Locale.ENGLISH : getLocale());
+                server.setText(String.format(loc.getValue(S_L.LABEL_SCHEDULE_SERVER), Timetable.days(there.getDays()), time.format(LocalTime.parse(there.getFrom())),
+                        time.format(LocalTime.parse(there.getUntil()))));
+            }
         }
 
         private TimePicker time(S_L label, String value) {
@@ -203,11 +245,11 @@ public class ScheduleField extends Div {
 
         /** Takes what is on the page when it is complete. A new entry that nobody has finished yet is not marked. */
         private void take() {
-            boolean right = !days.isEmpty() && !what.isEmpty() && !from.isEmpty() && !until.isEmpty() && !from.getValue().equals(until.getValue());
+            boolean right = right();
             if (right) {
-                stored = Timetable.checked(new ScheduleEntry(days.getValue().stream().map(DayOfWeek::name).toList(), from.getValue().toString(), until.getValue().toString(),
-                        what.getValue(), where.getValue()).with(moods.take(stored == null ? null : stored.getMoods())));
+                stored = entry();
             }
+            showServer();
             days.setErrorMessage(loc.getValue(S_L.ERROR_SCHEDULE_ENTRY));
             days.setInvalid(!right && (stored != null || !days.isEmpty() && !what.isEmpty()));
         }
@@ -232,14 +274,11 @@ public class ScheduleField extends Div {
                 changed();
             }
         });
-        ZoneId server = AppClock.INSTANCE.getZone();
-        String now = AppClock.now().toInstant().atZone(server).format(DateTimeFormatter.ofPattern("EEE HH:mm", Locale.ENGLISH));
         week.addClassName(SpicyCssStyles.ACTIONS);
         list.addClassName(SpicyCssStyles.ACTIONS);
-        week.add(hint(String.format(loc.getValue(S_L.HELP_SCHEDULE_CLOCK), now, server.getId())), list,
+        week.add(clock, list,
                 new Button(loc.getValue(S_L.LABEL_ADD_SCHEDULE_ENTRY), Solid.PLUS.create(), e -> addRow(null).what.focus()));
         week.setVisible(card.isScheduled());
-        card.getSchedule().forEach(this::addRow);
         zone = new ComboBox<>(loc.getValue(S_L.LABEL_TIME_ZONE));
         Set<String> zones = new TreeSet<>(ZoneId.getAvailableZoneIds().stream().filter(id -> id.contains("/") && !id.startsWith("Etc/") && !id.startsWith("SystemV/")).toList());
         zones.add("UTC");
@@ -249,14 +288,50 @@ public class ScheduleField extends Div {
         zone.setItems(zones);
         zone.setClearButtonVisible(true);
         zone.setValue(card.getTimeZone());
+        Schedules.written(card).forEach(this::addRow);
+        showClock();
         zone.setHelperText(loc.getValue(S_L.HELP_TIME_ZONE));
         zone.setWidth("min(24rem, 100%)");
         zone.addValueChangeListener(e -> {
+            ZoneId before = zone(e.getOldValue());
+            rows.forEach(row -> row.move(before, shown()));
+            showClock();
             if (e.isFromClient()) {
                 onZone.accept(e.getValue());
             }
         });
         add(new H4(loc.getValue(S_L.LABEL_SCHEDULE)), help, on, week, zone);
+    }
+
+    private static ZoneId server() {
+        return AppClock.INSTANCE.getZone();
+    }
+
+    private static ZoneId zone(String id) {
+        return StringUtils.isBlank(id) ? server() : ZoneId.of(id);
+    }
+
+    /** The zone of the times on the page. */
+    private ZoneId shown() {
+        return zone(zone.getValue());
+    }
+
+    private boolean sameClock() {
+        Instant now = AppClock.now().toInstant();
+        return shown().getRules().getOffset(now).equals(server().getRules().getOffset(now));
+    }
+
+    private static ScheduleEntry in(ZoneId from, ZoneId to, ScheduleEntry entry) {
+        return new Timetable(List.of(entry), from).in(to, AppClock.now().toInstant()).getFirst();
+    }
+
+    private static String now(ZoneId zone) {
+        return AppClock.now().toInstant().atZone(zone).format(DateTimeFormatter.ofPattern("EEE HH:mm", Locale.ENGLISH));
+    }
+
+    private void showClock() {
+        clock.setText(zone.isEmpty() ? String.format(loc.getValue(S_L.HELP_SCHEDULE_CLOCK), now(server()), server().getId())
+                : String.format(loc.getValue(S_L.HELP_SCHEDULE_ZONE), shown().getId(), now(shown()), now(server()), server().getId()));
     }
 
     private List<Mood> moods() {
@@ -283,6 +358,17 @@ public class ScheduleField extends Div {
     private void changed() {
         rows.forEach(Row::take);
         onChange.accept(on.getValue(), rows.stream().map(row -> row.stored).filter(Objects::nonNull).toList());
+    }
+
+    /** The field of the zone, for tests. */
+    public ComboBox<String> getZone() {
+        return zone;
+    }
+
+    /** What stands below the times of an entry, null for nothing; for tests. */
+    public String serverForTest(int index) {
+        Span server = rows.get(index).server;
+        return server.isVisible() ? server.getText() : null;
     }
 
     /** Gives an entry moods as the user does, for tests; none for those of any time. */

@@ -104,10 +104,15 @@ public class PersonaCard extends ExtendableEntity {
     @Transient
     private Boolean scheduled;
 
-    /** What she does every week, in the time of the server. */
+    /** What she does every week, in the time of {@link #scheduleZone}. */
     @ExtendedAttribute(inject = true, injectPrefix = "schedule")
     @Transient
     private List<ScheduleEntry> schedule = new ArrayList<>();
+
+    /** The id of the time zone the times of {@link #schedule} are those of, null for the server's. The service moves them when {@link #timeZone} becomes another. */
+    @ExtendedAttribute
+    @Transient
+    private String scheduleZone;
 
     /** The id of the time zone whose real time she is told with every message; null when she knows only the days of her story. */
     @ExtendedAttribute
@@ -240,6 +245,14 @@ public class PersonaCard extends ExtendableEntity {
 
     public void setSchedule(List<ScheduleEntry> schedule) {
         this.schedule = schedule == null ? new ArrayList<>() : new ArrayList<>(schedule);
+    }
+
+    public String getScheduleZone() {
+        return scheduleZone;
+    }
+
+    public void setScheduleZone(String scheduleZone) {
+        this.scheduleZone = scheduleZone;
     }
 
     public String getTimeZone() {

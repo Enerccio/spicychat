@@ -319,6 +319,8 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_SCHEDULE_ON, "Lives by a weekly schedule");
         setValue(S_L.HELP_SCHEDULE, "What is the same every week, such as work or training. When a talk starts, where she is comes from the schedule. She hears of what comes next half an hour before, so that she can get ready. Without a schedule she decides herself where she is.");
         setValue(S_L.HELP_SCHEDULE_CLOCK, "The times are those of the server, where it is now %s (%s).");
+        setValue(S_L.HELP_SCHEDULE_ZONE, "The times are those of %s, where it is now %s. On the server it is %s (%s).");
+        setValue(S_L.LABEL_SCHEDULE_SERVER, "On the server: %s, %s to %s");
         setValue(S_L.LABEL_SCHEDULE_DAYS, "Days");
         setValue(S_L.LABEL_SCHEDULE_FROM, "From");
         setValue(S_L.LABEL_SCHEDULE_UNTIL, "Until");
@@ -334,7 +336,7 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.ERROR_SCHEDULE_MOODS, "Tick at least one mood.");
         setValue(S_L.ERROR_SCHEDULE_LINE, "A line each, such as: Mon-Fri 09:00-17:00 | Work at the front desk | the city archive");
         setValue(S_L.LABEL_TIME_ZONE, "Time zone");
-        setValue(S_L.HELP_TIME_ZONE, "With one she is told the real date and time there with every message. Empty: she knows only the days of her story.");
+        setValue(S_L.HELP_TIME_ZONE, "With one she is told the real date and time there with every message, and the times above are those of the zone. Empty: she knows only the days of her story.");
         setValue(S_L.LABEL_PROMPT_SCHEDULE, "What is due of the schedule");
         setValue(S_L.LABEL_PROMPT_CLOCK, "The real time with a message");
         setValue(S_L.DESC_SCHEDULE_PLAN, "At the start of a talk: what is still planned for the day, a line each.");

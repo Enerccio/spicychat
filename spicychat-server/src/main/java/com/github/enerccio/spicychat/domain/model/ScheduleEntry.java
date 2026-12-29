@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Something a persona does every week at the same time ({@code Timetable} reads it): on these days, from one time of the server to another. */
+/** Something a persona does every week at the same time ({@code Timetable} reads it): on these days, from one time to another. */
 public class ScheduleEntry {
 
     /** The days it begins on, by the name of the {@link java.time.DayOfWeek}. */

@@ -44,6 +44,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -90,24 +91,38 @@ public class Schedules implements InitializingBean, MoodRules {
 
     /** The zone the user gave the persona, null for none. */
     public static ZoneId zone(PersonaCard card) {
+        return card == null ? null : zone(card.getTimeZone());
+    }
+
+    private static ZoneId zone(String id) {
         try {
-            return card == null || StringUtils.isBlank(card.getTimeZone()) ? null : ZoneId.of(card.getTimeZone());
+            return StringUtils.isBlank(id) ? null : ZoneId.of(id);
         } catch (DateTimeException e) {
             return null;
         }
     }
 
+    private static Timetable stored(PersonaCard card) {
+        ZoneId zone = zone(card.getScheduleZone());
+        return new Timetable(card.getSchedule(), zone == null ? AppClock.INSTANCE.getZone() : zone);
+    }
+
+    /** Her week as the user reads and writes it: in the time of her zone, without one in that of the server. */
+    public static List<ScheduleEntry> written(PersonaCard card) {
+        return Objects.equals(card.getScheduleZone(), card.getTimeZone()) ? card.getSchedule() : stored(card).in(told(card), AppClock.now().toInstant());
+    }
+
     /** Null when the persona lives by none. */
     private static Timetable timetable(PersonaCard card) {
-        return card == null || !card.isScheduled() || card.getSchedule().isEmpty() ? null : new Timetable(card.getSchedule(), AppClock.INSTANCE.getZone());
+        return card == null || !card.isScheduled() || card.getSchedule().isEmpty() ? null : stored(card);
     }
 
     public static boolean scheduled(PersonaCard card) {
         return timetable(card) != null;
     }
 
-    /** The zone of the times she reads: hers, or that of the server. */
-    private static ZoneId told(PersonaCard card) {
+    /** The zone of the times she and the user read: hers, or that of the server. */
+    public static ZoneId told(PersonaCard card) {
         ZoneId own = zone(card);
         return own == null ? AppClock.INSTANCE.getZone() : own;
     }

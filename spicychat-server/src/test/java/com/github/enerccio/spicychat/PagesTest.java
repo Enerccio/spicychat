@@ -1,5 +1,10 @@
 package com.github.enerccio.spicychat;
 
+import com.github.enerccio.llm.commons.utils.AppClock;
+import java.time.ZoneId;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.Clock;
 import com.github.enerccio.spicychat.domain.wizard.PersonaWizard;
 import java.util.Map;
 import com.vaadin.flow.component.select.Select;
@@ -564,6 +569,27 @@ class PagesTest extends PlatformTestBase {
         part.load(mira.getJoi());
         part.getSchedule().moodsForTest(0, Map.of());
         assertThat(cards.findForUser(mira.getUuid()).getSchedule().getFirst().getMoods()).as("those of any time").isNull();
+
+        assertThat(part.getSchedule().serverForTest(0)).as("one clock").isNull();
+        part.getSchedule().moodsForTest(0, Map.of("grumpy", 3));
+        // in winter, after what was stored
+        AppClock.set(Clock.offset(Clock.system(ZoneId.of("Europe/Prague")), Duration.between(Instant.now(), Instant.parse("2099-01-12T08:00:00Z"))));
+        try {
+            part.getSchedule().getZone().setValue("Asia/Tokyo");
+            assertThat(part.getSchedule().serverForTest(0)).matches("On the server: Mon, Tue, (09:00|9:00.AM) to (17:00|5:00.PM)");
+            stored = cards.findForUser(mira.getUuid());
+            stored.setTimeZone("Asia/Tokyo");
+            stored = cards.save(stored);
+            assertThat(Timetable.text(stored.getSchedule())).isEqualTo("Mon, Tue 17:00-01:00 | Work | the archive");
+            assertThat(stored.getSchedule().getFirst().getMoods()).containsOnly(Map.entry("grumpy", 3));
+            // what is on the page is that already
+            part.getSchedule().addForTest(Set.of(DayOfWeek.WEDNESDAY), "02:00", "03:00", "Sleep", "");
+            assertThat(part.getSchedule().serverForTest(1)).matches(".* Tue, (18:00|6:00.PM) to .*");
+            stored = cards.findForUser(mira.getUuid());
+            assertThat(Timetable.text(stored.getSchedule())).isEqualTo("Mon, Tue 17:00-01:00 | Work | the archive\nWed 02:00-03:00 | Sleep");
+        } finally {
+            AppClock.reset();
+        }
     }
 
     @Test

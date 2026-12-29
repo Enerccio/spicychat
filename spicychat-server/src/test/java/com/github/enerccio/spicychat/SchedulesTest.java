@@ -169,6 +169,15 @@ class SchedulesTest extends PlatformTestBase {
         assertThat(say("2026-12-28T10:01").getAddition()).isEqualTo("(Where you are it is Monday, 28 December 2026, 18:01.)");
         assertThat(llm.getCompletionRequests().getLast().getPromptText()).as("the cache holds").startsWith(first);
 
+        mira = cards.findForUser(mira.getUuid());
+        assertThat(Timetable.text(mira.getSchedule())).as("kept in her time").startsWith("Mon-Fri 17:00-01:00 | Work");
+        // the clocks of the server go forward an hour, those in Tokyo stay
+        assertThat(say("2027-07-05T10:30").getAddition()).contains("Monday, 5 July 2027, 17:30", "- 17:00 to 01:00: Work");
+        mira = cards.findForUser(mira.getUuid());
+        mira.setTimeZone(null);
+        mira = cards.save(mira);
+        assertThat(Timetable.text(mira.getSchedule())).as("the server's time in summer").startsWith("Mon-Fri 10:00-18:00 | Work");
+
         PersonaCard wrong = cards.findForUser(mira.getUuid());
         wrong.setTimeZone("Mars/Olympus");
         assertThatThrownBy(() -> cards.save(wrong)).isInstanceOf(IllegalArgumentException.class);

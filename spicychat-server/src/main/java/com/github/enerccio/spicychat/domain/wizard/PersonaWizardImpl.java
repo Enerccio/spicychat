@@ -10,6 +10,7 @@ import com.github.enerccio.joi.domain.service.ModelService;
 import com.github.enerccio.llm.commons.domain.traits.CommonTx;
 import com.github.enerccio.spicychat.defaults.SpicyDefaults;
 import com.github.enerccio.spicychat.defaults.SpicyPromptField;
+import com.github.enerccio.spicychat.chat.Schedules;
 import com.github.enerccio.spicychat.domain.model.ScheduleEntry;
 import com.github.enerccio.spicychat.domain.schedule.Timetable;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
@@ -165,7 +166,7 @@ public class PersonaWizardImpl extends WizardBase implements PersonaWizard {
         part(parts, "About", card.getAbout(), name);
         part(parts, "Past", card.getBackstory(), name);
         part(parts, "Looks", card.getLooks(), name);
-        part(parts, "Schedule", card.isScheduled() ? Timetable.text(card.getSchedule()) : null, name);
+        part(parts, "Schedule", card.isScheduled() ? Timetable.text(Schedules.written(card)) : null, name);
         part(parts, "Lines as " + name + " would say them", card.getExamples(), name);
         List<PersonaLore> settled = personaLoreService.findAllOf(card.getJoi());
         part(parts, "Settled since, in the words of " + name, settled.isEmpty() ? null : String.join("\n", settled.stream().map(fact -> "- " + fact.getText()).toList()), name);
@@ -214,7 +215,7 @@ public class PersonaWizardImpl extends WizardBase implements PersonaWizard {
         fields.put(WizardField.EXAMPLES.key(), card.getExamples());
         fields.put(WizardField.FIRST_MESSAGE.key(), card.getFirstMessage());
         fields.put(WizardField.TALKATIVENESS.key(), card.getTalkativeness() == null ? null : card.getTalkativeness().toString());
-        fields.put(WizardField.SCHEDULE.key(), Timetable.text(card.getSchedule()));
+        fields.put(WizardField.SCHEDULE.key(), Timetable.text(Schedules.written(card)));
         fields.values().removeIf(StringUtils::isBlank);
         draft.setFields(fields);
     }
@@ -245,9 +246,10 @@ public class PersonaWizardImpl extends WizardBase implements PersonaWizard {
         card.setFirstMessage(fields.get(WizardField.FIRST_MESSAGE.key()));
         card.setTalkativeness(number(fields.get(WizardField.TALKATIVENESS.key())));
         List<ScheduleEntry> schedule = Timetable.parse(fields.get(WizardField.SCHEDULE.key()));
-        if (!Objects.equals(Timetable.text(schedule), Timetable.text(card.getSchedule()))) {
+        if (!Objects.equals(Timetable.text(schedule), Timetable.text(Schedules.written(card)))) {
             // one that was written is lived by; one that stays as it was may be switched off
-            card.setSchedule(Timetable.withMoodsOf(schedule, card.getSchedule()));
+            card.setSchedule(Timetable.withMoodsOf(schedule, Schedules.written(card)));
+            card.setScheduleZone(card.getTimeZone());
             card.setScheduled(!schedule.isEmpty());
         }
         personaCardService.save(card);

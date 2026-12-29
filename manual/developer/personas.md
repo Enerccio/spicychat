@@ -51,7 +51,7 @@ the message of her turn, after it is stored.
   category gets *Location*.
 - `Schedules` is also the `MoodRules` of the core. `rollsAgain`: nobody talked with her for `MOOD_REST`, in any conversation, and her mood is not newer than the last message. `weights`: the moods of the entry that is going on (`ScheduleEntry.moods`,
   null for the usual ones). A mood that is gone is not rolled; when none is left, the usual weights count. The lines of the wizard have no moods, so `Timetable.withMoodsOf` keeps those of the entries they come from.
-- The times are those of the server's zone (`AppClock`), told in hers when she has one. The master prompt has `{{scheduled}}`, `{{realTime}}` and, only with a zone, `{{week}}`.
+- The entries are kept in the time of `PersonaCard.scheduleZone` (null: the server's, `AppClock`). `PersonaCardService.save` moves them when `timeZone` is another, so the two are the same after it. `Schedules.written` gives them as the user reads them. The master prompt has `{{scheduled}}`, `{{realTime}}` and, only with a zone, `{{week}}`.
 
 `NameTools` gives the functions of the extensions for names and places, through the platform's `ToolService`, to the wizards and to a persona with the ability `NAMES`. That ability has no function names of its own, as they are the
 extensions'. A result longer than 6,000 characters is cut. The choice of the user is a `ToolSelection` in the settings (`spicychat.names`). The hints of the extensions go into the prompts as `{{names}}`.
@@ -144,7 +144,7 @@ message than the last, so a second click changes nothing. The button is under ev
 - `ModelPhotoDialog`: takes her picture from the core's `ModelViewer`, with a frame (`setCutout`), dragging that turns or moves (`setDragMoves`) and `shoot`, which uploads what is in the frame. Outfit and animation are only set in the viewer.
 - A chat is narrow (`SpicyCssStyles.CHAT_NARROW`) by its measured width, not by a container query: in the engine of the iPhone, a scrolled area inside a container goes back to its top when something is added.
   `SpicyJavascriptLibrary.stayAtEnd` keeps a chat at its end while it grows or the keyboard opens, until the user scrolls up.
-- `LoreField`: the list of her made up facts in her dialog. `CategoryValuesField`: how her categories stand, in the panel beside the chat. `ScheduleField`: her week with the moods of each time, and her time zone.
+- `LoreField`: the list of her made up facts in her dialog. `CategoryValuesField`: how her categories stand, in the panel beside the chat. `ScheduleField`: her week with the moods of each time, in the time of her zone with that of the server below, and the zone.
 
 A class that uses an injected service in its constructor needs `@Configurable(preConstruction = true)`.
 

@@ -42,6 +42,9 @@ public class PersonaCardServiceImpl extends ExtendableServiceImpl<PersonaCard, P
         if (card.getTimeZone() != null && Schedules.zone(card) == null) {
             throw new IllegalArgumentException("There is no time zone " + card.getTimeZone());
         }
+        // the same moments in the time of the zone she has now; there they stay when the clocks of the server change
+        card.setSchedule(Schedules.written(card));
+        card.setScheduleZone(card.getTimeZone());
         if (card.getGroup() != null && personaGroupService.findForUser(card.getGroup().getUuid()) == null) {
             throw new IllegalArgumentException("The group does not exist");
         }

@@ -135,6 +135,7 @@ public class PersonaCardPart implements JoiDialogPart {
         schedule = new ScheduleField(card, (on, entries) -> store(stored -> {
             stored.setScheduled(on);
             stored.setSchedule(entries);
+            stored.setScheduleZone(stored.getTimeZone());
         }), zone -> store(stored -> stored.setTimeZone(zone)));
         layout.add(schedule);
         layout.add(new LoreField(joi));
