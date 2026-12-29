@@ -398,6 +398,9 @@ Two ideas of the user. Built.
 - **A time zone** is a second option. With it every message carries the real date and time there, and the times of the schedule are told in that zone. The days of the story still count (3.3).
 - **Without a time zone she knows no weekdays,** so she knows only what is planned for the day. With one her system prompt has the whole week.
 - **The persona wizard** writes the schedule as lines ("Mon-Fri 09:00-17:00 | Work | the archive"), only when the user wants one.
+- **Moods** can be chosen for each entry: which ones can be rolled then, and with what weight. An entry without a choice leaves the moods as at any other time.
+- **Her mood is rolled** with the first message of a day and with the first one after two hours in which nobody talked with her in any chat, by what she does then. During a talk it stays, also when something begins. One the
+  user chose since the last talk stays too. This is the core's `MoodRules`; Joi keeps one roll a day.
 - In a group chat the same holds for each member. No migration: attributes of the persona.
 
 ## 5. Phases

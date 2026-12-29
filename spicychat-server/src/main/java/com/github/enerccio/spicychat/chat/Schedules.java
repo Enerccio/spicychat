@@ -8,7 +8,9 @@ import com.github.enerccio.joi.domain.model.impl.ChatMessage;
 import com.github.enerccio.joi.domain.collections.ChatMessageType;
 import com.github.enerccio.joi.domain.model.impl.Conversation;
 import com.github.enerccio.joi.domain.model.impl.Joi;
+import com.github.enerccio.joi.domain.persona.MoodRules;
 import com.github.enerccio.joi.domain.service.ChatMessageService;
+import com.github.enerccio.joi.domain.service.ConversationService;
 import com.github.enerccio.joi.domain.service.PersonaService;
 import com.github.enerccio.llm.commons.domain.service.inference.LLMChatMessage;
 import com.github.enerccio.llm.commons.utils.AppClock;
@@ -41,6 +43,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -49,8 +52,10 @@ import java.util.stream.Collectors;
  * <p>
  * What she is told of her schedule follows from the time of the message before alone: at the start of a talk what is planned for the day, and during
  * it once what begins soon, what begins and what is over. So a message that is taken back is told again.
+ * <p>
+ * It also says when her mood is rolled anew, and which moods what she does by the schedule leaves.
  */
-public class Schedules implements InitializingBean {
+public class Schedules implements InitializingBean, MoodRules {
 
     private static final Logger log = LoggerFactory.getLogger(Schedules.class);
 
@@ -58,6 +63,8 @@ public class Schedules implements InitializingBean {
     static final Duration AHEAD = Duration.ofMinutes(30);
     /** How many messages back the last one that was said is looked for. */
     private static final int LOOKED_AT = 50;
+    /** How long nobody talked with her, in any of her chats, before the next message rolls her mood anew. */
+    static final Duration MOOD_REST = Duration.ofHours(2);
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH);
     private static final DateTimeFormatter LOCAL = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy, HH:mm", Locale.ENGLISH);
@@ -66,6 +73,8 @@ public class Schedules implements InitializingBean {
     private ChatService chatService;
     @Autowired
     private ChatMessageService chatMessageService;
+    @Autowired
+    private ConversationService conversationService;
     @Autowired
     private PersonaService personaService;
     @Autowired
@@ -143,7 +152,11 @@ public class Schedules implements InitializingBean {
 
     /** Whether a message now starts a new talk. */
     private static boolean rested(ChatMessage last, Instant now) {
-        return last == null || (last.getResponseEnd() == null ? last.getSentAt() : last.getResponseEnd()).toInstant().plus(Categories.REST).isBefore(now);
+        return last == null || end(last).plus(Categories.REST).isBefore(now);
+    }
+
+    private static Instant end(ChatMessage message) {
+        return (message.getResponseEnd() == null ? message.getSentAt() : message.getResponseEnd()).toInstant();
     }
 
     /**
@@ -173,6 +186,29 @@ public class Schedules implements InitializingBean {
         boolean over = since != null && StringUtils.isNotBlank(now.getText())
                 && timetable.between(since, moment).stream().anyMatch(one -> one.end().isAfter(since) && !one.end().isAfter(moment));
         return over ? new CategoryValue(category, "", from.toEpochMilli(), null) : null;
+    }
+
+    // --- her mood ---
+
+    /** When a talk starts after a longer rest. A mood somebody set since the last one stays. */
+    @Override
+    public boolean rollsAgain(Joi joi) throws Exception {
+        ChatMessage last = null;
+        for (Conversation conversation : conversationService.findAllOf(joi)) {
+            ChatMessage here = last(joi, conversation);
+            if (here != null && (last == null || end(here).isAfter(end(last)))) {
+                last = here;
+            }
+        }
+        return last != null && !end(last).plus(MOOD_REST).isAfter(AppClock.now().toInstant()) && !joi.getMoodSince().toInstant().isAfter(end(last));
+    }
+
+    /** Those of what is going on by her schedule. */
+    @Override
+    public Map<String, Integer> weights(Joi joi) throws Exception {
+        Timetable timetable = timetable(personaCardService.of(joi));
+        Occurrence current = timetable == null ? null : timetable.at(AppClock.now().toInstant());
+        return current == null ? null : current.entry().getMoods();
     }
 
     // --- what she is told ---

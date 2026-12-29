@@ -654,6 +654,31 @@
     min-width: 0;
 }
 
+.spicy-schedule-entry > .spicy-schedule-moods {
+    flex: 1 1 100%;
+}
+
+/* a mood each: the tick with its name, the weight, how likely it is */
+.spicy-schedule-moods > div {
+    display: grid;
+    grid-template-columns: minmax(0, 12rem) 6.5rem 2.75rem;
+    align-items: center;
+    gap: var(--lumo-space-xs) var(--lumo-space-s);
+    margin-block-start: var(--lumo-space-xs);
+}
+
+.spicy-schedule-moods > span {
+    display: block;
+}
+
+.spicy-schedule-moods > .spicy-schedule-error {
+    color: var(--lumo-error-text-color);
+}
+
+.spicy-schedule-moods vaadin-integer-field {
+    padding: 0;
+}
+
 .spicy-action-head {
     display: flex;
     flex-wrap: wrap;

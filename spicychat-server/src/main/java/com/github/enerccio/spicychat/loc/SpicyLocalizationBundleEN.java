@@ -328,6 +328,10 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.PLACEHOLDER_SCHEDULE_WHERE, "the city archive");
         setValue(S_L.LABEL_ADD_SCHEDULE_ENTRY, "Add a time");
         setValue(S_L.ERROR_SCHEDULE_ENTRY, "Needs a day, what is done, and an end that is not the start.");
+        setValue(S_L.LABEL_SCHEDULE_MOODS, "Other moods at this time");
+        setValue(S_L.HELP_SCHEDULE_MOODS, "Untick a mood that does not fit. The number says how likely one is beside the others. The mood is rolled with the first message of a day, and with the first one after two hours without a chat.");
+        setValue(S_L.LABEL_MOOD_WEIGHT, "Roll weight of %s");
+        setValue(S_L.ERROR_SCHEDULE_MOODS, "Tick at least one mood.");
         setValue(S_L.ERROR_SCHEDULE_LINE, "A line each, such as: Mon-Fri 09:00-17:00 | Work at the front desk | the city archive");
         setValue(S_L.LABEL_TIME_ZONE, "Time zone");
         setValue(S_L.HELP_TIME_ZONE, "With one she is told the real date and time there with every message. Empty: she knows only the days of her story.");

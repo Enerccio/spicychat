@@ -1,7 +1,9 @@
 package com.github.enerccio.spicychat.domain.model;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Something a persona does every week at the same time ({@code Timetable} reads it): on these days, from one time of the server to another. */
 public class ScheduleEntry {
@@ -15,6 +17,8 @@ public class ScheduleEntry {
     private String what;
     /** Where she is then, null when it is not said. */
     private String where;
+    /** The moods that are rolled then, each with its weight; null for those she has at other times. */
+    private Map<String, Integer> moods;
 
     public ScheduleEntry() {
     }
@@ -25,6 +29,12 @@ public class ScheduleEntry {
         this.until = until;
         this.what = what;
         this.where = where;
+    }
+
+    /** The same with these moods. */
+    public ScheduleEntry with(Map<String, Integer> moods) {
+        setMoods(moods);
+        return this;
     }
 
     public List<String> getDays() {
@@ -65,5 +75,13 @@ public class ScheduleEntry {
 
     public void setWhere(String where) {
         this.where = where;
+    }
+
+    public Map<String, Integer> getMoods() {
+        return moods;
+    }
+
+    public void setMoods(Map<String, Integer> moods) {
+        this.moods = moods == null ? null : new LinkedHashMap<>(moods);
     }
 }

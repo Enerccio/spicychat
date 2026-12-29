@@ -15,7 +15,9 @@ import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -30,6 +32,8 @@ public record Timetable(List<ScheduleEntry> entries, ZoneId zone) {
 
     public static final int MOST = 50;
     public static final int LONGEST = 200;
+    /** The largest weight of a mood. */
+    public static final int HEAVIEST = 100;
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH);
     private static final Pattern LINE = Pattern.compile("^(.+?)\\s+(\\d{1,2}:\\d{2})\\s*(?:-|–|to)\\s*(\\d{1,2}:\\d{2})\\s*\\|([^|]*)(?:\\|([^|]*))?$", Pattern.CASE_INSENSITIVE);
@@ -117,7 +121,35 @@ public record Timetable(List<ScheduleEntry> entries, ZoneId zone) {
             throw new IllegalArgumentException("An entry of the schedule begins and ends at the same time");
         }
         // the line form divides with it
-        return new ScheduleEntry(days.stream().map(DayOfWeek::name).toList(), TIME.format(from), TIME.format(until), what.replace('|', '/'), where == null ? null : where.replace('|', '/'));
+        return new ScheduleEntry(days.stream().map(DayOfWeek::name).toList(), TIME.format(from), TIME.format(until), what.replace('|', '/'), where == null ? null : where.replace('|', '/'))
+                .with(moods(entry.getMoods()));
+    }
+
+    /** Those that can be rolled; null for none. */
+    private static Map<String, Integer> moods(Map<String, Integer> moods) {
+        Map<String, Integer> rolled = new LinkedHashMap<>();
+        if (moods != null) {
+            moods.forEach((key, weight) -> {
+                if (weight != null && weight > 0) {
+                    rolled.put(key, Math.min(weight, HEAVIEST));
+                }
+            });
+        }
+        return rolled.isEmpty() ? null : rolled;
+    }
+
+    /**
+     * Entries that were read from lines, which say nothing of moods, with the moods of the entries they come from: the one with the same line, else one
+     * that does the same.
+     */
+    public static List<ScheduleEntry> withMoodsOf(List<ScheduleEntry> read, List<ScheduleEntry> before) {
+        for (ScheduleEntry entry : read) {
+            String line = text(List.of(entry));
+            before.stream().filter(old -> line.equals(text(List.of(old)))).findFirst()
+                    .or(() -> before.stream().filter(old -> old.getMoods() != null && entry.getWhat().equalsIgnoreCase(old.getWhat())).findFirst())
+                    .ifPresent(old -> entry.setMoods(old.getMoods()));
+        }
+        return read;
     }
 
     public static List<ScheduleEntry> checked(List<ScheduleEntry> entries) {

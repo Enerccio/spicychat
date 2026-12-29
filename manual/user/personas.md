@@ -86,6 +86,14 @@ A persona can live by a week with fixed hours, such as work or training. In her 
 
 Unticking it keeps the list for later. The [wizard](#the-wizards) can write the schedule too.
 
+### Moods
+
+She is in one mood at a time. It is rolled with your first message of a day, and with the first one after two hours in which nobody talked with her, in any chat. How likely each mood is stands in *User Settings*, under *Moods*.
+
+A time of the schedule can have **other moods**. Tick *Other moods at this time* and untick what does not fit, such as *Sleepy* in the training hall. The number beside a mood says how likely it is compared with the others, and the share stands next to it. The choice counts when the mood is rolled at that time.
+
+While you chat, her mood stays, also when something of the schedule begins; she can still change it herself. A mood you choose in her settings stays until the next roll after you have chatted.
+
 ### Time zone
 
 A persona counts the days of her story and knows no dates. Give her a **time zone**, below the schedule, and she is told the real day, date and time there with every message. The times of her schedule are then told in her zone, and she knows her whole week. You still enter them in the time of the server.

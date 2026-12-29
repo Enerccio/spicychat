@@ -76,6 +76,8 @@ public final class SpicyCssStyles {
     public static final String ACTIONS = "spicy-actions";
     public static final String ABILITIES = "spicy-abilities";
     public static final String SCHEDULE_ENTRY = "spicy-schedule-entry";
+    public static final String SCHEDULE_ERROR = "spicy-schedule-error";
+    public static final String SCHEDULE_MOODS = "spicy-schedule-moods";
     public static final String PHOTO = "spicy-photo";
     public static final String PHOTO_CONTROLS = "spicy-photo-controls";
     public static final String PHOTO_VIEW = "spicy-photo-view";

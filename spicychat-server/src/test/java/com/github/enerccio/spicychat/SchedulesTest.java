@@ -1,5 +1,9 @@
 package com.github.enerccio.spicychat;
 
+import com.github.enerccio.joi.domain.service.PersonaService;
+import com.github.enerccio.joi.domain.persona.MoodSetting;
+import com.github.enerccio.joi.domain.persona.Mood;
+import java.util.Map;
 import com.github.enerccio.joi.domain.model.impl.ChatMessage;
 import com.github.enerccio.joi.domain.service.ChatMessageService;
 import com.github.enerccio.joi.domain.service.JoiService;
@@ -52,6 +56,8 @@ class SchedulesTest extends PlatformTestBase {
     private PrivateTalk privateTalk;
     @Autowired
     private JoiService joiService;
+    @Autowired
+    private PersonaService personaService;
     @Autowired
     private ChatMessageService messages;
 
@@ -166,5 +172,70 @@ class SchedulesTest extends PlatformTestBase {
         PersonaCard wrong = cards.findForUser(mira.getUuid());
         wrong.setTimeZone("Mars/Olympus");
         assertThatThrownBy(() -> cards.save(wrong)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private String mood() throws Exception {
+        return joiService.find(mira.getJoi().getId()).getMood();
+    }
+
+    /** Moods of which only one can be rolled, so that the roll is known. */
+    private void moods(int entry, String mood) throws Exception {
+        mira = cards.findForUser(mira.getUuid());
+        mira.getSchedule().get(entry).setMoods(Map.of(mood, 1));
+        mira = cards.save(mira);
+    }
+
+    @Test
+    void herMoodIsRolledAfterARestByWhatShePlans() throws Exception {
+        for (Mood mood : personaService.moods()) {
+            MoodSetting setting = new MoodSetting(mood.key());
+            setting.setWeight(mood.key().equals("happy") ? 1 : 0);
+            personaService.saveMood(setting);
+        }
+        moods(0, "focused");
+        moods(1, "playful");
+        ChatMessage first = say("2026-12-28T08:05");
+        assertThat(mood()).as("nothing is planned").isEqualTo("happy");
+        assertThat(first.getMood()).isEqualTo("happy");
+        say("2026-12-28T09:30");
+        assertThat(mood()).as("in the middle of a talk").isEqualTo("happy");
+        assertThat(say("2026-12-28T11:40").getMood()).as("two hours of rest, at work").isEqualTo("focused");
+        say("2026-12-28T13:00");
+        assertThat(mood()).isEqualTo("focused");
+        say("2026-12-28T17:30");
+        assertThat(mood()).as("the weights of any time").isEqualTo("happy");
+
+        // one the user chose since the last talk stays
+        at("2026-12-28T18:10");
+        joiService.saveMood(joiService.find(mira.getJoi().getId()), "grumpy", AppClock.now());
+        say("2026-12-28T19:40");
+        assertThat(mood()).isEqualTo("grumpy");
+
+        // a mood that is gone is not rolled
+        moods(0, "gone");
+        say("2026-12-29T10:00");
+        assertThat(mood()).isEqualTo("happy");
+        moods(0, "focused");
+        mira.setScheduled(false);
+        mira = cards.save(mira);
+        say("2026-12-29T14:00");
+        assertThat(mood()).as("switched off").isEqualTo("happy");
+    }
+
+    @Test
+    void aTalkInAnotherChatIsNoRest() throws Exception {
+        moods(0, "focused");
+        moods(1, "playful");
+        UserProfile profile = new UserProfile();
+        profile.setName("Sam");
+        PrivateChat sam = chats.open(mira, profiles.save(profile));
+        PrivateChat alexs = alex;
+        say("2026-12-28T16:00");
+        assertThat(mood()).isEqualTo("focused");
+        alex = sam;
+        say("2026-12-28T17:30");
+        alex = alexs;
+        say("2026-12-28T18:30");
+        assertThat(mood()).as("she talked with Sam an hour ago").isEqualTo("focused");
     }
 }

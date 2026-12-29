@@ -1,5 +1,6 @@
 package com.github.enerccio.spicychat;
 
+import java.util.Map;
 import com.github.enerccio.spicychat.domain.model.ScheduleEntry;
 import com.github.enerccio.spicychat.domain.schedule.Timetable;
 import org.junit.jupiter.api.Test;
@@ -55,5 +56,16 @@ class TimetableTest {
     void anotherZoneMayBeOnAnotherDay() {
         List<ScheduleEntry> there = timetable.in(ZoneId.of("Asia/Tokyo"), at("2026-12-28T12:00"));
         assertThat(Timetable.text(there)).isEqualTo("Mon-Fri 17:00-01:00 | Work | the archive\nSat, Sun 06:00-10:00 | Bar shift");
+    }
+
+    @Test
+    void theLinesOfTheWizardKeepTheMoods() {
+        List<ScheduleEntry> before = Timetable.parse("Mon 09:00-17:00 | Work | the archive\nTue 18:00-19:00 | Training\nWed 09:00-10:00 | Rest");
+        before.get(0).setMoods(Map.of("focused", 2));
+        before.get(1).setMoods(Map.of("playful", 1));
+        List<ScheduleEntry> after = Timetable.withMoodsOf(Timetable.parse("Mon 09:00-17:00 | Work | the archive\nThu 18:00-19:00 | training\nFri 09:00-10:00 | Church"), before);
+        assertThat(after).extracting(ScheduleEntry::getMoods).containsExactly(Map.of("focused", 2), Map.of("playful", 1), null);
+        assertThat(Timetable.checked(after.getFirst()).getMoods()).containsOnly(Map.entry("focused", 2));
+        assertThat(Timetable.checked(after.getFirst().with(Map.of("focused", 0))).getMoods()).as("none can be rolled").isNull();
     }
 }

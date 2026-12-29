@@ -555,10 +555,15 @@ class PagesTest extends PlatformTestBase {
         part.getSchedule().addForTest(Set.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY), "09:00", "17:00", "Work", "the archive");
         part.getSchedule().addForTest(Set.of(), "18:00", "19:00", "Training", "");
         part.getSchedule().addForTest(Set.of(DayOfWeek.FRIDAY), "18:00", "18:00", "Training", "");
+        // the first is the empty one the page begins with
+        part.getSchedule().moodsForTest(1, Map.of("grumpy", 3, "focused", 200));
         PersonaCard stored = cards.findForUser(mira.getUuid());
         assertThat(stored.isScheduled()).isTrue();
+        assertThat(stored.getSchedule().getFirst().getMoods()).containsOnly(Map.entry("grumpy", 3), Map.entry("focused", Timetable.HEAVIEST));
         assertThat(Timetable.text(stored.getSchedule())).as("only what is complete").isEqualTo("Mon, Tue 09:00-17:00 | Work | the archive");
         part.load(mira.getJoi());
+        part.getSchedule().moodsForTest(0, Map.of());
+        assertThat(cards.findForUser(mira.getUuid()).getSchedule().getFirst().getMoods()).as("those of any time").isNull();
     }
 
     @Test

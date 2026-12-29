@@ -247,7 +247,7 @@ public class PersonaWizardImpl extends WizardBase implements PersonaWizard {
         List<ScheduleEntry> schedule = Timetable.parse(fields.get(WizardField.SCHEDULE.key()));
         if (!Objects.equals(Timetable.text(schedule), Timetable.text(card.getSchedule()))) {
             // one that was written is lived by; one that stays as it was may be switched off
-            card.setSchedule(schedule);
+            card.setSchedule(Timetable.withMoodsOf(schedule, card.getSchedule()));
             card.setScheduled(!schedule.isEmpty());
         }
         personaCardService.save(card);
