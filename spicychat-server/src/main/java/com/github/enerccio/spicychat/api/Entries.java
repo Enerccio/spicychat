@@ -1,5 +1,6 @@
 package com.github.enerccio.spicychat.api;
 
+import java.util.Map;
 import com.github.enerccio.joi.domain.chat.turn.SaidPart;
 import com.github.enerccio.joi.domain.chat.turn.TurnInput;
 import com.github.enerccio.joi.domain.collections.ChatMessageType;
@@ -12,6 +13,7 @@ import com.github.enerccio.spicychat.api.ApiRecords.TalkFile;
 import com.github.enerccio.spicychat.api.ApiRecords.TalkReaction;
 import com.github.enerccio.spicychat.api.ApiRecords.TalkRequest;
 import com.github.enerccio.spicychat.chat.PhotoTools;
+import com.github.enerccio.spicychat.chat.VoiceTools;
 import com.github.enerccio.spicychat.chat.Reactions;
 import com.github.enerccio.spicychat.chat.Requests;
 import com.github.enerccio.spicychat.chat.Wakes;
@@ -67,7 +69,7 @@ public class Entries {
             return entries;
         }
         entries.add(new TalkEntry(id, id, "persona", personaCardService.name(card), card.getPicture(), StringUtils.defaultString(message.getResponse()), List.of(),
-                workspace(message.madeFilePaths()), iso(message.getSentAt()), null, list(Reactions.onHers(message, chat.getProfile())), request(message)));
+                workspace(message.madeFilePaths(), VoiceTools.of(message)), iso(message.getSentAt()), null, list(Reactions.onHers(message, chat.getProfile())), request(message)));
         return entries;
     }
 
@@ -82,7 +84,7 @@ public class Entries {
         for (int i = 0; i < parts.size(); i++) {
             SaidPart part = parts.get(i);
             entries.add(new TalkEntry(i == 0 ? id : id + "." + i, exchange, part.action() ? ACTION : "user", chat.getProfile().getHandle(), chat.getProfile().getPicture(),
-                    StringUtils.defaultString(part.text()), part.images(), workspace(part.files()), iso(at), null, i == parts.size() - 1 ? reactions : List.of()));
+                    StringUtils.defaultString(part.text()), part.images(), workspace(part.files(), Map.of()), iso(at), null, i == parts.size() - 1 ? reactions : List.of()));
         }
         return entries;
     }
@@ -117,7 +119,7 @@ public class Entries {
                 for (String uuid : line.getFiles()) {
                     Resource resource = resourceService.findForUser(uuid);
                     if (resource != null) {
-                        files.add(new TalkFile(Base64.getUrlEncoder().withoutPadding().encodeToString(uuid.getBytes(StandardCharsets.UTF_8)), resource.getOriginalName(), false));
+                        files.add(new TalkFile(Base64.getUrlEncoder().withoutPadding().encodeToString(uuid.getBytes(StandardCharsets.UTF_8)), resource.getOriginalName(), false, null));
                     }
                 }
             }
@@ -125,7 +127,8 @@ public class Entries {
                 picture = line.getMember() == null ? null : card(line.getMember()).getPicture();
                 if (line.getMessage() != null) {
                     // each member has files of their own: the id says whose
-                    line.getMessage().madeFilePaths().forEach(path -> files.add(new TalkFile(encoded(line.getMember().getUuid() + path), name(path), PhotoTools.isPicture(path))));
+                    Map<String, String> voices = VoiceTools.of(line.getMessage());
+                    line.getMessage().madeFilePaths().forEach(path -> files.add(new TalkFile(encoded(line.getMember().getUuid() + path), name(path), PhotoTools.isPicture(path), voices.get(path))));
                 }
             }
             default -> {
@@ -148,8 +151,8 @@ public class Entries {
         return personaCardService.of(joiService.find(message.getJoi().getId()));
     }
 
-    private static List<TalkFile> workspace(List<String> paths) {
-        return paths.stream().map(path -> new TalkFile(encoded(path), name(path), PhotoTools.isPicture(path))).toList();
+    private static List<TalkFile> workspace(List<String> paths, Map<String, String> voices) {
+        return paths.stream().map(path -> new TalkFile(encoded(path), name(path), PhotoTools.isPicture(path), voices.get(path))).toList();
     }
 
     private static String name(String path) {

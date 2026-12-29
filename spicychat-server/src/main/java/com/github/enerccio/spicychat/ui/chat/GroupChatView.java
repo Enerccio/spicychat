@@ -1,5 +1,6 @@
 package com.github.enerccio.spicychat.ui.chat;
 
+import com.github.enerccio.spicychat.chat.VoiceTools;
 import com.flowingcode.vaadin.addons.fontawesome.FontAwesome.Solid;
 import com.github.enerccio.joi.domain.chat.ChatService;
 import com.github.enerccio.joi.domain.chat.turn.TurnControllerEvent.Registration;
@@ -242,7 +243,7 @@ public class GroupChatView extends TalkView {
             bubble.add(markdown(line.getText()));
         }
         if (line.getMessage() != null && !line.getMessage().madeFilePaths().isEmpty()) {
-            bubble.add(files(line.getMember().getConversation().getJoi(), PrivateChatService.memoryScope(chat.getProfile()), line.getMessage().madeFilePaths()));
+            bubble.add(files(line.getMember().getConversation().getJoi(), PrivateChatService.memoryScope(chat.getProfile()), line.getMessage().madeFilePaths(), VoiceTools.of(line.getMessage())));
         }
         Requests.Asked asked = Requests.of(line.getMessage());
         if (asked != null) {

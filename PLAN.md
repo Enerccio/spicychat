@@ -300,7 +300,7 @@ The persona wizard is told the medium too, so the first message and the example 
 
 ### 4.14 What a medium can do
 
-An idea of the user. A medium also says which **features** its chats have, so a phone can do what a letter can't. The mapping, the reactions and the photos are built; the rest is still an idea.
+An idea of the user. A medium also says which **features** its chats have, so a phone can do what a letter can't. The mapping, the reactions, the photos and the voice messages are built; the clips are still an idea.
 
 - **The mapping:** the features are a fixed list in the code, each with its functions for the persona and its part of the page. A medium holds the keys of those it has; the built-in ones come with a sensible set,
   and the user ticks them for their own media. Kept with the medium as an extended attribute, so there is no migration and no table: only code can add a feature.
@@ -310,7 +310,7 @@ An idea of the user. A medium also says which **features** its chats have, so a 
 |---|---|---|
 | Reactions (built) | she tags a message with an emoji, instead of or beside an answer; the user can tag hers, and she is told with the next message, or answers it by herself when no message comes within a minute. In a group chat the personas tag each other's too, and all are told | phone |
 | Photos (built) | she sends a photo of her 3D body: pose, expression, framing, in the outfit she wears | phone |
-| Voice messages | she sends an answer as sound, with the voice she has | phone, radio |
+| Voice messages (built) | she sends an answer as sound, with the voice she has | phone, radio |
 | Short clips | as a picture, but a few seconds of an animation | phone, later |
 
 A tag of the user alone starts no turn: she answers when the user writes, or a wake-up tells her.
@@ -323,6 +323,13 @@ A photo of 768x1024 takes 4 to 5 seconds on an Apple M4, starting the browser in
 - The photo is a file of hers in `/photos`: it stands under her message and goes with it. A model that sees images is shown it and told that it is she on it, and that the user did not send it; in a group chat the others are told what she said is on it.
 - The image has the browser (about 250 MB, for x86-64 and ARM); `WITH_CAMERA=false` leaves it out.
 - Open: a background that fits the scene, and the time of day in the light.
+
+**Voice messages.** Her function `send_voice_message` takes the words; the server speaks them with her TTS model and voice actor, in the delivery of her mood.
+
+- It is her whole answer and ends the turn. She is offered it when she has a voice and no video chat is open: there everything she says is heard. She chooses when: asked for one, or now and then.
+- The audio is a file of hers in `/voice`, an MP3 where ffmpeg is there. Her words stay in her history with the call, and in a group chat the others are told them.
+- The user hears it on the web and in the app, and can open the words as text. At most 1500 characters, about a minute and a half.
+- When the speech server fails, nothing is sent and she writes instead.
 
 A clip of 4 seconds means 60 frames or more, joined by the ffmpeg that is in the image already: possible in the background, but not while the user waits.
 
@@ -398,6 +405,7 @@ Two ideas of the user. Built.
 - **A time zone** is a second option. With it every message carries the real date and time there, and the times of the schedule are those of the zone: the editor moves them when the zone changes, stores them so, and shows the time of the server below. The days of the story still count (3.3).
 - **Without a time zone she knows no weekdays,** so she knows only what is planned for the day. With one her system prompt has the whole week.
 - **The persona wizard** writes the schedule as lines ("Mon-Fri 09:00-17:00 | Work | the archive"), only when the user wants one.
+- **Her card** says what she does now and where, on the page and in the app. Nothing stands there when nothing is planned.
 - **Moods** can be chosen for each entry: which ones can be rolled then, and with what weight. An entry without a choice leaves the moods as at any other time.
 - **Her mood is rolled** with the first message of a day and with the first one after two hours in which nobody talked with her in any chat, by what she does then. During a talk it stays, also when something begins. One the
   user chose since the last talk stays too. This is the core's `MoodRules`; Joi keeps one roll a day.

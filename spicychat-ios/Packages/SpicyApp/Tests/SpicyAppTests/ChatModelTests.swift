@@ -278,6 +278,35 @@ private func page(_ entries: [TalkEntry], more: Bool = false) -> TalkPage {
     }
 }
 
+@Suite struct VoiceTests {
+    @Test func aVoiceMessageHasWordsToCopyAndALength() throws {
+        let said = try JSONDecoder().decode([TalkFile].self, from: Data(#"[{"id":"a","name":"voice-1.mp3","image":false,"voice":"The lamp is lit."},{"id":"b","name":"b.txt"}]"#.utf8))
+        #expect(said.map(\.voice) == ["The lamp is lit.", nil])
+        let entry = TalkEntry(id: "m", kind: "persona", text: "", images: [], files: said)
+        #expect(entry.words == "The lamp is lit.")
+    }
+
+    @MainActor @Test func playsPausesAndEnds() throws {
+        // half a second of silence, 8 kHz, 8 bits
+        func number(_ value: UInt32) -> Data { withUnsafeBytes(of: value.littleEndian) { Data($0) } }
+        var wav = Data("RIFF".utf8) + number(4036) + Data("WAVEfmt ".utf8) + number(16)
+        wav += Data([1, 0, 1, 0]) + number(8000) + number(8000) + Data([1, 0, 8, 0]) + Data("data".utf8) + number(4000)
+        wav += Data(repeating: 128, count: 4000)
+        #expect(VoicePlayer.duration(wav) == 0.5)
+        #expect(VoicePlayer.duration(Data()) == nil)
+        #expect(VoicePlayer.clock(75.4) == "1:15")
+        let player = VoicePlayer()
+        try player.toggle("a", wav)
+        #expect(player.current == "a")
+        player.seek("a", to: 0.25)
+        #expect(player.position("a") > 0.2 && player.position("b") == 0)
+        try player.toggle("b", wav)
+        #expect(player.current == "b" && player.position("a") == 0)
+        player.stop()
+        #expect(player.current == nil && !player.playing)
+    }
+}
+
 @Suite struct PushWordsTests {
     /// Sealed by the server (`PushCipher`), with the key 0, 1, 2, ... 31.
     @Test func opensWhatTheServerSealed() {

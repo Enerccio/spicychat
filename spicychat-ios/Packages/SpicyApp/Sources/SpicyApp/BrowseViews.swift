@@ -118,6 +118,7 @@ struct GroupView: View {
     let app: AppModel
     let group: String?
     @State private var settings = false
+    @Environment(\.scenePhase) private var scene
 
     private let columns = [GridItem(.adaptive(minimum: 155), spacing: 14)]
 
@@ -131,7 +132,7 @@ struct GroupView: View {
                 }
                 ForEach(app.personas(in: group), id: \.id) { persona in
                     Button { Task { await app.open(persona) } } label: {
-                        Tile(picture: persona.picture, name: persona.name + (persona.age.map { ", \($0)" } ?? ""), detail: persona.about, unread: persona.unread, symbol: "person.fill")
+                        Tile(picture: persona.picture, name: persona.name + (persona.age.map { ", \($0)" } ?? ""), detail: persona.about, now: persona.now, unread: persona.unread, symbol: "person.fill")
                     }
                     .contextMenu {
                         ForEach(app.overview?.profiles ?? [], id: \.id) { profile in
@@ -154,6 +155,13 @@ struct GroupView: View {
             }
         }
         .refreshable { await app.refresh() }
+        // what the personas do now changes with the clock
+        .task(id: scene) {
+            while scene == .active, !Task.isCancelled {
+                await app.refresh()
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
         .navigationTitle(group.flatMap { app.group($0)?.name } ?? "SpicyChat")
         .toolbar {
             if group == nil {
@@ -169,6 +177,8 @@ struct Tile: View {
     let picture: String?
     let name: String
     let detail: String
+    /// What a persona does now by her schedule. It lies on the picture, so that the cards stay of one size.
+    var now: String?
     let unread: Int
     let symbol: String
 
@@ -176,8 +186,14 @@ struct Tile: View {
         VStack(alignment: .leading, spacing: 0) {
             PictureView(id: picture, symbol: symbol)
                 .frame(height: 150).frame(maxWidth: .infinity).clipped()
+                .overlay(alignment: .bottomLeading) {
+                    if let now {
+                        Text(now).font(.caption).foregroundStyle(.white).lineLimit(2).padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(.black.opacity(0.65), in: .rect(cornerRadius: 10)).padding(8).accessibilityLabel("Now: \(now)")
+                    }
+                }
             VStack(alignment: .leading, spacing: 3) {
-                Text(name).font(.headline).lineLimit(1)
+                Text(name).font(.headline).lineLimit(1).accessibilitySortPriority(1)
                 // an empty text takes no space, and the tiles would not be of one size
                 Text(detail.isEmpty ? " " : detail).font(.caption).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true).accessibilityHidden(detail.isEmpty)
             }

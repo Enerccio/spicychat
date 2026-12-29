@@ -121,6 +121,17 @@ public class Schedules implements InitializingBean, MoodRules {
         return timetable(card) != null;
     }
 
+    /** What her schedule says she does now and where, in one line for the user; null for nothing. */
+    public static String now(PersonaCard card, String name) {
+        Timetable timetable = timetable(card);
+        Timetable.Occurrence now = timetable == null ? null : timetable.at(AppClock.now().toInstant());
+        if (now == null) {
+            return null;
+        }
+        String where = now.entry().getWhere();
+        return (now.entry().getWhat() + (StringUtils.isBlank(where) ? "" : " · " + where)).replace("{{char}}", name).replace("{{user}}", "you");
+    }
+
     /** The zone of the times she and the user read: hers, or that of the server. */
     public static ZoneId told(PersonaCard card) {
         ZoneId own = zone(card);

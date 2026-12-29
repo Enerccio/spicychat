@@ -51,7 +51,9 @@ the message of her turn, after it is stored.
   category gets *Location*.
 - `Schedules` is also the `MoodRules` of the core. `rollsAgain`: nobody talked with her for `MOOD_REST`, in any conversation, and her mood is not newer than the last message. `weights`: the moods of the entry that is going on (`ScheduleEntry.moods`,
   null for the usual ones). A mood that is gone is not rolled; when none is left, the usual weights count. The lines of the wizard have no moods, so `Timetable.withMoodsOf` keeps those of the entries they come from.
-- The entries are kept in the time of `PersonaCard.scheduleZone` (null: the server's, `AppClock`). `PersonaCardService.save` moves them when `timeZone` is another, so the two are the same after it. `Schedules.written` gives them as the user reads them. The master prompt has `{{scheduled}}`, `{{realTime}}` and, only with a zone, `{{week}}`.
+- The entries are kept in the time of `PersonaCard.scheduleZone` (null: the server's, `AppClock`). `PersonaCardService.save` moves them when `timeZone` is another, so the two are the same after it. `Schedules.written` gives them as the user reads them.
+- `Schedules.now` is the line on her card: on the page, which asks again every 30 seconds while somebody looks at it (`BrowseView.showNow`), and in `PersonaTile.now` of the overview, which the app loads every minute while it shows the cards.
+- The master prompt has `{{scheduled}}`, `{{realTime}}` and, only with a zone, `{{week}}`.
 
 `NameTools` gives the functions of the extensions for names and places, through the platform's `ToolService`, to the wizards and to a persona with the ability `NAMES`. That ability has no function names of its own, as they are the
 extensions'. A result longer than 6,000 characters is cut. The choice of the user is a `ToolSelection` in the settings (`spicychat.names`). The hints of the extensions go into the prompts as `{{names}}`.
@@ -84,6 +86,11 @@ export JOI_PHOTO_PAGE=$PWD/joi-core/renderer/dist-photo
 ```
 
 `JOI_BROWSER` names the browser; without it, it is Chrome.app on a Mac, else a Chromium on the PATH. `JOI_BROWSER_ARGS` are more arguments for it. The tests put a script in its place.
+
+`VoiceTools` is the third (`VOICE`): `send_voice_message`, offered when she has a TTS model and an actor with a voice, and no video chat is open. It ends the turn (`endsTurn`), and the call is kept (`TurnProperties.keep`), so her history has the words.
+`TtsService.speak` renders them in pieces of up to 400 characters, `ClipWriter` joins these, and `Ffmpeg` makes an MP3 of a WAV. The file is `/voice/voice-<random>`, one of the files she made in the turn. `VoiceTools.of` reads path and words from
+the calls of a message, for the pages, the API (`TalkFile.voice`), a group chat and the notifications. A reply that repeats the spoken words is emptied before it is stored. The page plays it with `VoiceMessage`: the audio is loaded whole
+when it comes into view, as browsers on an iPhone play a link only from a server that answers ranges.
 
 `ProfilePhotoTools` offers `list_profile_photos` and `view_profile_photo` in private and group chats when the model of the turn is multimodal. A function's result is text only, so the photo follows in a message after the round
 (`afterRound`, the core's `TOOL_IMAGES` template). It is not stored with the turn: she looks again when she wants to.

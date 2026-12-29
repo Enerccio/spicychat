@@ -224,7 +224,7 @@ class RequestsTest extends PlatformTestBase {
         llm.enqueue(MockLLMResponse.text("Well, well"));
         talk.say(there, "Bram, did you see?", List.of(), List.of());
         await(() -> !talk.busy(there));
-        assertThat(told()).contains("Mira:  [asks Alex: Kiss me]", "(Alex says YES to what Mira asked for: \"Kiss me\")").doesNotContain("Alex: \n");
+        assertThat(told()).contains("Mira: [asks Alex: Kiss me]", "(Alex says YES to what Mira asked for: \"Kiss me\")").doesNotContain("Alex: \n");
     }
 
     @Test

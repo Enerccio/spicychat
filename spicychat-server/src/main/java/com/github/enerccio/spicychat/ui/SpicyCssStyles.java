@@ -14,6 +14,7 @@ public final class SpicyCssStyles {
     public static final String TILE_BIO = "spicy-tile-bio";
     public static final String TILE_META = "spicy-tile-meta";
     public static final String TILE_UNREAD = "spicy-tile-unread";
+    public static final String TILE_NOW = "spicy-tile-now";
     public static final String TILE_ACTIONS = "spicy-tile-actions";
     public static final String BROWSE_PATH = "spicy-browse-path";
     public static final String BROWSE_PATH_HERE = "spicy-browse-path-here";
@@ -93,6 +94,7 @@ public final class SpicyCssStyles {
     public static final String PERSONA_INFO = "spicy-persona-info";
     /** A field that takes pasted pictures, see {@link SpicyJavascriptLibrary#pastePictures}. */
     public static final String PASTES_PICTURES = "spicy-pastes-pictures";
+    public static final String VOICE_MESSAGE = "spicy-voice-message";
     public static final String PHOTOS = "spicy-photos";
     public static final String PHOTOS_LIST = "spicy-photos-list";
     public static final String PHOTOS_ROW = "spicy-photos-row";

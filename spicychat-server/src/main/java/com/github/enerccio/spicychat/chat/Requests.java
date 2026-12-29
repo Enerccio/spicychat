@@ -1,5 +1,6 @@
 package com.github.enerccio.spicychat.chat;
 
+import java.util.stream.Collectors;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -334,10 +335,10 @@ public class Requests implements TurnToolProvider {
         return StringUtils.isBlank(message.getResponse()) && message.madeFilePaths().isEmpty() && of(message) == null;
     }
 
-    /** What she wrote with what she asks for, in one text; empty for nothing. */
+    /** What she wrote or said in a voice message with what she asks for, in one text; empty for nothing. */
     public static String words(ChatMessage message) {
         Asked asked = of(message);
-        String words = StringUtils.defaultString(message.getResponse()).strip();
+        String words = (StringUtils.defaultString(message.getResponse()).strip() + VoiceTools.of(message).values().stream().map(said -> "\n🎤 " + said).collect(Collectors.joining())).strip();
         return asked == null ? words : (words + "\n" + asked.shown()).strip();
     }
 

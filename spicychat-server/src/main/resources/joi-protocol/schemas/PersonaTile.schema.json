@@ -28,6 +28,13 @@
       "type": "string",
       "description": "The start of what is written about her, in one line."
     },
+    "now": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "What her schedule says she does now and where, in one line; null for nothing."
+    },
     "group": {
       "type": [
         "string",
@@ -53,6 +60,7 @@
     "name",
     "age",
     "about",
+    "now",
     "group",
     "picture",
     "unread"

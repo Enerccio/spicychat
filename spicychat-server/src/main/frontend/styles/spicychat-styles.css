@@ -115,6 +115,36 @@
     text-align: center;
 }
 
+/* what she does now, over the lower edge of the picture: the tiles stay of one size */
+.spicy-tile-now {
+    position: absolute;
+    right: var(--lumo-space-s);
+    bottom: var(--lumo-space-s);
+    left: var(--lumo-space-s);
+    display: flex;
+    pointer-events: none;
+}
+
+.spicy-tile-now[hidden] {
+    display: none;
+}
+
+.spicy-tile-now > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    /* no padding above and below: a third line would show in it */
+    border: solid transparent;
+    border-width: 0.2em 0.6em;
+    border-radius: 0.8em;
+    background: rgb(0 0 0 / 65%);
+    color: #fff;
+    font-size: var(--lumo-font-size-s);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
 .spicy-tile-actions {
     display: flex;
     flex-wrap: wrap;
@@ -453,6 +483,22 @@
     max-width: min(100%, 20rem);
     max-height: 26rem;
     border-radius: var(--lumo-border-radius-m);
+}
+
+.spicy-voice-message {
+    width: 20rem;
+    max-width: 100%;
+}
+
+.spicy-voice-message > audio {
+    display: block;
+    width: 100%;
+    height: 2.5rem;
+}
+
+.spicy-voice-message > vaadin-details {
+    margin: 0;
+    font-size: var(--lumo-font-size-s);
 }
 
 .spicy-talk-file-gone {

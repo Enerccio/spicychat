@@ -10,6 +10,7 @@ import com.github.enerccio.joi.domain.service.JoiService;
 import com.github.enerccio.llm.commons.test.PlatformTestBase;
 import com.github.enerccio.llm.commons.test.llm.MockLLMResponse;
 import com.github.enerccio.llm.commons.utils.AppClock;
+import com.github.enerccio.spicychat.chat.Schedules;
 import com.github.enerccio.spicychat.chat.Categories;
 import com.github.enerccio.spicychat.chat.PrivateTalk;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
@@ -156,6 +157,21 @@ class SchedulesTest extends PlatformTestBase {
         assertThat(say("2026-12-28T10:00").getAddition()).isNull();
         assertThat(system()).doesNotContain("YOUR SCHEDULE", "set_category", "WHAT CHANGES WITH YOU");
         assertThat(cards.findForUser(mira.getUuid()).getSchedule()).as("it is kept").hasSize(2);
+    }
+
+    @Test
+    void herCardSaysWhatSheDoesNow() throws Exception {
+        at("2026-12-28T10:00");
+        assertThat(Schedules.now(mira, "Mira")).isEqualTo("Work with you's files · the archive");
+        at("2026-12-28T17:30");
+        assertThat(Schedules.now(mira, "Mira")).as("nothing is planned").isNull();
+        at("2026-12-28T18:00");
+        assertThat(Schedules.now(mira, "Mira")).isEqualTo("Training · the gym");
+        mira.setTimeZone("Asia/Tokyo");
+        mira = cards.save(mira);
+        assertThat(Schedules.now(mira, "Mira")).as("the same moment").isEqualTo("Training · the gym");
+        mira.setScheduled(false);
+        assertThat(Schedules.now(mira, "Mira")).as("switched off").isNull();
     }
 
     @Test

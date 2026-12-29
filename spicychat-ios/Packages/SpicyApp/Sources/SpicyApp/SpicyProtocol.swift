@@ -259,6 +259,8 @@ public struct PersonaTile: Codable, Hashable, Sendable {
     public var age: Int?
     /// The start of what is written about her, in one line.
     public var about: String
+    /// What her schedule says she does now and where, in one line; null for nothing.
+    public var now: String?
     /// The id of the group she is in, null at the top.
     public var group: String?
     /// The id of her picture.
@@ -266,12 +268,13 @@ public struct PersonaTile: Codable, Hashable, Sendable {
     /// How many of her messages in private chats were not read yet.
     public var unread: Int
 
-    public init(id: String, joi: String, name: String, age: Int? = nil, about: String, group: String? = nil, picture: String? = nil, unread: Int) {
+    public init(id: String, joi: String, name: String, age: Int? = nil, about: String, now: String? = nil, group: String? = nil, picture: String? = nil, unread: Int) {
         self.id = id
         self.joi = joi
         self.name = name
         self.age = age
         self.about = about
+        self.now = now
         self.group = group
         self.picture = picture
         self.unread = unread
@@ -480,11 +483,14 @@ public struct TalkFile: Codable, Hashable, Sendable {
     public var name: String
     /// Whether it is a picture to show in the message, such as a photo a persona sent of herself.
     public var image: Bool?
+    /// What a persona says in it, when it is a voice message to play in the message; null for any other file.
+    public var voice: String?
 
-    public init(id: String, name: String, image: Bool? = nil) {
+    public init(id: String, name: String, image: Bool? = nil, voice: String? = nil) {
         self.id = id
         self.name = name
         self.image = image
+        self.voice = voice
     }
 }
 

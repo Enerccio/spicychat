@@ -21,7 +21,7 @@ What you write in a group is known to every persona in it and in the groups insi
 
 ## Personas
 
-A card shows her picture, name, age and the start of what you wrote about her. A number on it counts replies you have not seen. Click it to chat. A right click offers a chat with another profile,
+A card shows her picture, name, age and the start of what you wrote about her. A number on it counts replies you have not seen. If she lives by a [schedule](#schedule), a line on the picture says what she does right now and where. Click it to chat. A right click offers a chat with another profile,
 reworking her with the wizard, and changing the order.
 
 *New persona* asks for a name and opens her dialog. The *Persona* tab has:
@@ -219,3 +219,4 @@ The field shows what counts while you choose nothing, and where it comes from. I
 
 - *Emoji reactions*: the personas tag messages with an emoji, and you theirs ([Reactions](chat.md#reactions)). Of the built-in media only the phone has them.
 - *Photos*: a persona with a 3D body sends pictures of herself ([Photos](chat.md#photos)). Of the built-in media only the phone has them.
+- *Voice messages*: a persona with a voice can answer with sound ([Voice messages](chat.md#voice-messages)). Of the built-in media the phone and the radio have them.

@@ -11,7 +11,9 @@ public enum ChatFeature {
     /** She tags a message with an emoji, and the user hers. */
     REACTIONS("reactions", S_L.LABEL_FEATURE_REACTIONS),
     /** She sends photos of herself, drawn from her 3D body. */
-    PHOTOS("photos", S_L.LABEL_FEATURE_PHOTOS);
+    PHOTOS("photos", S_L.LABEL_FEATURE_PHOTOS),
+    /** She sends voice messages, spoken with the voice she has. */
+    VOICE("voice", S_L.LABEL_FEATURE_VOICE);
 
     private final String key;
     private final S_L label;

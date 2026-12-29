@@ -11,6 +11,7 @@ import com.github.enerccio.llm.commons.domain.security.service.ApiKeyService;
 import com.github.enerccio.llm.commons.domain.service.InferenceServices;
 import com.github.enerccio.llm.commons.test.PlatformTestBase;
 import com.github.enerccio.llm.commons.test.llm.MockLLMResponse;
+import com.github.enerccio.spicychat.domain.schedule.Timetable;
 import com.github.enerccio.spicychat.api.ApiRecords;
 import com.github.enerccio.spicychat.chat.Wakes;
 import com.github.enerccio.spicychat.domain.model.*;
@@ -262,12 +263,16 @@ class ChatsApiTest extends PlatformTestBase {
         inner.setParent(outer);
         groups.save(inner);
         PersonaCard lena = cards.create("Lena", inner);
+        lena.setSchedule(Timetable.parse("Daily 00:00-12:00 | Reading\nDaily 12:00-00:00 | Reading"));
+        lena.setScheduled(true);
+        cards.save(lena);
         JsonObject overview = ok("Overview", "GET", "overview", null);
         assertThat(overview.getAsJsonArray("groups")).extracting(group -> group.getAsJsonObject().get("name").getAsString()).containsExactly("Harbour", "Lighthouse");
         assertThat(overview.getAsJsonArray("groups").get(1).getAsJsonObject().get("parent").getAsString()).isEqualTo(outer.getUuid());
         assertThat(overview.getAsJsonArray("personas")).anySatisfy(persona -> {
             assertThat(persona.getAsJsonObject().get("id").getAsString()).isEqualTo(lena.getUuid());
             assertThat(persona.getAsJsonObject().get("group").getAsString()).isEqualTo(inner.getUuid());
+            assertThat(persona.getAsJsonObject().get("now").getAsString()).isEqualTo("Reading");
         });
         assertThat(overview.getAsJsonArray("profiles")).isNotEmpty();
     }

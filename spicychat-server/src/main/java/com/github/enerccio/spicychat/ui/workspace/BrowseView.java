@@ -11,6 +11,7 @@ import com.github.enerccio.llm.commons.ui.dialogs.TextInputDialog;
 import com.github.enerccio.llm.commons.ui.widgets.LazyContextMenu;
 import com.github.enerccio.llm.commons.ui.widgets.ScrollPanel;
 import com.github.enerccio.llm.commons.utils.UIUtils;
+import com.github.enerccio.spicychat.chat.Schedules;
 import com.github.enerccio.spicychat.domain.model.GroupChat;
 import com.github.enerccio.spicychat.domain.model.GroupMember;
 import com.github.enerccio.spicychat.domain.model.PersonaCard;
@@ -33,6 +34,7 @@ import com.github.enerccio.spicychat.ui.dialogs.GroupWizardDialog;
 import com.github.enerccio.spicychat.ui.dialogs.PersonaWizardDialog;
 import com.github.enerccio.spicychat.ui.dialogs.WizardDialog;
 import com.github.enerccio.spicychat.ui.widgets.Picture;
+import com.vaadin.flow.component.ClientCallable;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.Shortcuts;
@@ -45,12 +47,15 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Configurable;
 
@@ -61,7 +66,10 @@ import org.springframework.beans.factory.annotation.Configurable;
 @Configurable(preConstruction = true)
 public class BrowseView extends VerticalLayout {
 
+    private static final Logger log = LoggerFactory.getLogger(BrowseView.class);
     private static final int BIO = 180;
+    /** How often the page asks what the personas do now, while it is looked at. */
+    private static final int NOW_MILLIS = 30_000;
 
     @Autowired
     private Localization loc;
@@ -91,6 +99,8 @@ public class BrowseView extends VerticalLayout {
     private final Div path = new Div();
     private final TextField search = new TextField();
     private final Div tiles = new Div();
+    /** What says on the tile of a persona what she does now, by her uuid. */
+    private final Map<String, NowLine> now = new HashMap<>();
     private final Span empty = new Span();
     private final Button draftButton;
     /** The group that is shown, null for the top. */
@@ -125,6 +135,52 @@ public class BrowseView extends VerticalLayout {
         ScrollPanel panel = new ScrollPanel(empty, tiles);
         add(header, panel);
         setFlexGrow(1, panel);
+        addAttachListener(_ -> getElement().executeJs("clearInterval(this.nowTimer); this.nowTimer = setInterval(() => {"
+                + " if (!this.isConnected) clearInterval(this.nowTimer);"
+                + " else if (!document.hidden && this.offsetParent) this.$server.showNow(); }, $0)", NOW_MILLIS));
+    }
+
+    /** The line over the picture of a persona with what her schedule says she does now. */
+    private static class NowLine extends Div {
+
+        private final Span text = new Span();
+
+        NowLine() {
+            addClassName(SpicyCssStyles.TILE_NOW);
+            add(text);
+        }
+
+        void show(String now) {
+            setVisible(now != null);
+            text.setText(now == null ? "" : now);
+            // the tile's button has its own label, and one line may be too short for the text
+            getParent().flatMap(Component::getParent).ifPresent(opener -> {
+                if (now == null) {
+                    opener.getElement().removeAttribute("aria-description").removeAttribute("title");
+                } else {
+                    opener.getElement().setAttribute("aria-description", now).setAttribute("title", now);
+                }
+            });
+        }
+    }
+
+    /** Shows anew what the personas on the page do now. */
+    @ClientCallable
+    public void showNow() {
+        try {
+            if (now.isEmpty()) {
+                return;
+            }
+            for (PersonaCard card : personaCardService.findPersonas()) {
+                NowLine line = now.get(card.getUuid());
+                if (line != null) {
+                    line.show(Schedules.now(card, personaCardService.name(card)));
+                }
+            }
+        } catch (Exception e) {
+            // the next time it may work
+            log.warn("What the personas do now could not be shown", e);
+        }
     }
 
     /** Shows what is stored now. */
@@ -136,6 +192,7 @@ public class BrowseView extends VerticalLayout {
         unreadGroups = groupChatService.countUnread();
         draftButton.setVisible(!personaDraftService.findAllIdsForUser().isEmpty());
         tiles.removeAll();
+        now.clear();
         String wanted = StringUtils.strip(search.getValue()).toLowerCase(Locale.ROOT);
         List<PersonaCard> personas = personaCardService.findPersonas();
         if (wanted.isEmpty()) {
@@ -278,8 +335,11 @@ public class BrowseView extends VerticalLayout {
         String name = personaCardService.name(card);
         Span bio = new Span(StringUtils.abbreviate(StringUtils.normalizeSpace(bio(card, name)), BIO));
         bio.addClassName(SpicyCssStyles.TILE_BIO);
+        NowLine line = new NowLine();
+        now.put(card.getUuid(), line);
         Div tile = tile(SpicyCssStyles.TILE_PERSONA, card.getPicture(), name + (card.getAge() == null ? "" : ", " + card.getAge()),
-                unread.getOrDefault(card.getJoi().getId(), 0L), bio, () -> onOpen.accept(card, null));
+                unread.getOrDefault(card.getJoi().getId(), 0L), bio, () -> onOpen.accept(card, null), line);
+        line.show(Schedules.now(card, name));
         Div buttons = buttons(tile);
         buttons.add(button(Solid.PEN.create(), L.LABEL_EDIT, () -> edit(card)), button(Solid.FOLDER_TREE.create(), L.LABEL_MOVE, () -> actions.move(card, this::refreshQuietly)),
                 button(Solid.TRASH.create(), L.LABEL_DELETE, () -> actions.delete(card, this::refreshQuietly)));
@@ -298,9 +358,10 @@ public class BrowseView extends VerticalLayout {
         return StringUtils.defaultString(card.getAbout()).replace("{{char}}", name).replace("{{user}}", "you");
     }
 
-    private Div tile(String type, String picture, String name, long waiting, Component text, Runnable open) {
+    private Div tile(String type, String picture, String name, long waiting, Component text, Runnable open, Component... over) {
         Div shown = new Div(new Picture(picture, name));
         shown.addClassName(SpicyCssStyles.TILE_PICTURE);
+        shown.add(over);
         Span title = new Span(name);
         title.addClassName(SpicyCssStyles.TILE_NAME);
         Div body = new Div(title, text);

@@ -85,6 +85,7 @@
     <bean class="com.github.enerccio.spicychat.chat.ProfilePhotoTools" />
     <bean class="com.github.enerccio.spicychat.chat.ReactionTools" />
     <bean class="com.github.enerccio.spicychat.chat.PhotoTools" />
+    <bean class="com.github.enerccio.spicychat.chat.VoiceTools" />
     <bean class="com.github.enerccio.spicychat.chat.Actions" />
     <bean class="com.github.enerccio.spicychat.chat.Requests" />
     <bean class="com.github.enerccio.spicychat.chat.Reactions" />

@@ -1,5 +1,6 @@
 package com.github.enerccio.spicychat.ui.chat;
 
+import java.util.Map;
 import com.flowingcode.vaadin.addons.fontawesome.FontAwesome.Solid;
 import com.github.enerccio.joi.domain.chat.ChatImages;
 import com.github.enerccio.joi.domain.chat.ChatService;
@@ -35,6 +36,7 @@ import com.github.enerccio.spicychat.chat.Actions;
 import com.github.enerccio.spicychat.domain.model.UserProfile;
 import com.github.enerccio.spicychat.chat.ReactionTools;
 import com.github.enerccio.spicychat.chat.PhotoTools;
+import com.github.enerccio.spicychat.chat.VoiceTools;
 import com.github.enerccio.spicychat.chat.Reactions;
 import com.github.enerccio.spicychat.chat.Requests;
 import com.github.enerccio.spicychat.chat.Wakes;
@@ -47,6 +49,7 @@ import com.github.enerccio.spicychat.ui.SpicyCssStyles;
 import com.github.enerccio.spicychat.ui.SpicyJavascriptLibrary;
 import com.github.enerccio.spicychat.ui.dialogs.WakeDialog;
 import com.github.enerccio.spicychat.ui.widgets.Picture;
+import com.github.enerccio.spicychat.ui.widgets.VoiceMessage;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.Shortcuts;
@@ -509,6 +512,11 @@ abstract class TalkView extends VerticalLayout {
 
     /** Files of her workspace, each to download; one that is gone is only named. */
     protected Component files(Joi joi, String scope, List<String> paths) {
+        return files(joi, scope, paths, Map.of());
+    }
+
+    /** @param voices the paths of those that are voice messages, with what she says in them */
+    protected Component files(Joi joi, String scope, List<String> paths, Map<String, String> voices) {
         Div list = new Div();
         list.addClassName(SpicyCssStyles.TALK_FILES);
         try {
@@ -521,6 +529,10 @@ abstract class TalkView extends VerticalLayout {
                     name.addClassNames(SpicyCssStyles.TALK_FILE, SpicyCssStyles.TALK_FILE_GONE);
                     name.setTitle(loc.getValue(S_L.LABEL_FILE_GONE));
                     list.add(name);
+                    continue;
+                }
+                if (voices.containsKey(text)) {
+                    list.add(new VoiceMessage(inline(joi, scope, path, VoiceTools.type(text)), voices.get(text)));
                     continue;
                 }
                 String picture = PhotoTools.pictureType(path.getName());
@@ -538,16 +550,19 @@ abstract class TalkView extends VerticalLayout {
 
     /** A picture of hers, shown in the message; a click opens it alone. */
     private Component picture(Joi joi, String scope, VirtualPath path, String type) {
-        DownloadHandler shown = DownloadHandler.fromInputStream(event -> {
-            DownloadResponse file = download(joi, scope, path);
-            return file.hasError() ? file : new DownloadResponse(file.getInputStream(), file.getFileName(), type, file.getContentLength());
-        }).inline();
-        Image image = new Image(shown, path.getName());
+        Image image = new Image(inline(joi, scope, path, type), path.getName());
         image.addClassName(SpicyCssStyles.TALK_PICTURE);
         Anchor link = new Anchor(image.getSrc(), "");
         link.setTarget("_blank");
         link.add(image);
         return link;
+    }
+
+    private DownloadHandler inline(Joi joi, String scope, VirtualPath path, String type) {
+        return DownloadHandler.fromInputStream(event -> {
+            DownloadResponse file = download(joi, scope, path);
+            return file.hasError() ? file : new DownloadResponse(file.getInputStream(), file.getFileName(), type, file.getContentLength());
+        }).inline();
     }
 
     protected DownloadResponse download(Joi joi, String scope, VirtualPath path) throws IOException {

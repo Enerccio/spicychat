@@ -282,6 +282,15 @@ class PagesTest extends PlatformTestBase {
         persona("Kairo", null);
         PersonasPart part = part();
         assertThat(html(part)).contains("Aldermoor", "Kairo").doesNotContain("Mira");
+        PersonaCard kairo = cards.findPersonas().stream().filter(card -> card.getGroup() == null).findFirst().orElseThrow();
+        kairo.setSchedule(Timetable.parse("Daily 00:00-12:00 | Mending nets | the pier\nDaily 12:00-00:00 | Mending nets | the pier"));
+        kairo.setScheduled(true);
+        cards.save(kairo);
+        assertThat(html(part)).doesNotContain("Mending nets");
+        part.getBrowse().showNow();
+        assertThat(html(part)).contains("Mending nets · the pier");
+        part.refresh();
+        assertThat(html(part)).contains("Mending nets · the pier");
         part.getBrowse().go(world);
         assertThat(html(part)).contains("Aldermoor", "Mira").doesNotContain("Kairo");
         assertThat(part.getBrowse().getHere()).isEqualTo(world.getUuid());

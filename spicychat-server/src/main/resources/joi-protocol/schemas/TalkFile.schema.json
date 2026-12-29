@@ -19,6 +19,13 @@
         "null"
       ],
       "description": "Whether it is a picture to show in the message, such as a photo a persona sent of herself."
+    },
+    "voice": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "What a persona says in it, when it is a voice message to play in the message; null for any other file."
     }
   },
   "required": [

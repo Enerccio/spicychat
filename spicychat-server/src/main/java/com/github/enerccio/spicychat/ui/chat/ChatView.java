@@ -1,5 +1,6 @@
 package com.github.enerccio.spicychat.ui.chat;
 
+import com.github.enerccio.spicychat.chat.VoiceTools;
 import com.flowingcode.vaadin.addons.fontawesome.FontAwesome.Solid;
 import com.github.enerccio.joi.domain.chat.ChatService;
 import com.github.enerccio.joi.domain.chat.turn.SaidPart;
@@ -301,7 +302,7 @@ public class ChatView extends TalkView {
             bubble.add(markdown(message.getResponse()));
         }
         if (!message.madeFilePaths().isEmpty()) {
-            bubble.add(files(card.getJoi(), scope, message.madeFilePaths()));
+            bubble.add(files(card.getJoi(), scope, message.madeFilePaths(), VoiceTools.of(message)));
         }
         Requests.Asked asked = Requests.of(message);
         if (asked != null) {

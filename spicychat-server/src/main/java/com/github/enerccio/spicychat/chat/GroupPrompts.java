@@ -1,5 +1,6 @@
 package com.github.enerccio.spicychat.chat;
 
+import java.util.Map;
 import com.github.enerccio.joi.domain.model.impl.Joi;
 import com.github.enerccio.joi.domain.service.JoiService;
 import com.github.enerccio.joi.domain.service.PersonaService;
@@ -92,12 +93,15 @@ public class GroupPrompts {
                         continue;
                     }
                     // what the user did is told as its template has it, not as their words
-                    StringBuilder text = new StringBuilder(line.getShown() == null ? line.getName() + ": " : "").append(StringUtils.defaultString(line.getText()));
+                    StringBuilder text = new StringBuilder(line.getShown() == null ? line.getName() + ":" : "")
+                            .append(StringUtils.isBlank(line.getText()) ? "" : " " + line.getText());
                     // the files are named by the core, with where they are in her workspace
                     text.append(" [sent an image]".repeat(line.getImages().size()));
                     List<String> photos = PhotoTools.descriptions(line.getMessage());
                     photos.forEach(photo -> text.append(" [sent a photo of herself").append(photo.isEmpty() ? "" : ": " + photo).append(']'));
-                    if (line.getMessage() != null && line.getMessage().madeFilePaths().size() > photos.size()) {
+                    Map<String, String> voices = VoiceTools.of(line.getMessage());
+                    voices.values().forEach(said -> text.append(" [in a voice message:] ").append(StringUtils.normalizeSpace(said)));
+                    if (line.getMessage() != null && line.getMessage().madeFilePaths().size() > photos.size() + voices.size()) {
                         text.append(" [gave ").append(line.getChat().getProfile().getName()).append(" a file]");
                     }
                     Requests.Asked asked = Requests.of(line.getMessage());

@@ -34,6 +34,7 @@ import com.github.enerccio.spicychat.chat.GroupTalk;
 import com.github.enerccio.spicychat.chat.NewMessages;
 import com.github.enerccio.spicychat.chat.PrivateTalk;
 import com.github.enerccio.spicychat.chat.Reactions;
+import com.github.enerccio.spicychat.chat.Schedules;
 import com.github.enerccio.spicychat.chat.WakeSettings;
 import com.github.enerccio.spicychat.chat.Wakes;
 import com.github.enerccio.spicychat.domain.model.*;
@@ -213,7 +214,7 @@ public class ChatsApi implements JoiApiRoute {
         List<PersonaTile> personas = new ArrayList<>();
         for (PersonaCard card : personaCardService.findPersonas()) {
             String name = personaCardService.name(card);
-            personas.add(new PersonaTile(card.getUuid(), card.getJoi().getUuid(), name, card.getAge(), about(card, name), id(card.getGroup()), card.getPicture(),
+            personas.add(new PersonaTile(card.getUuid(), card.getJoi().getUuid(), name, card.getAge(), about(card, name), Schedules.now(card, name), id(card.getGroup()), card.getPicture(),
                     unread.getOrDefault(card.getJoi().getId(), 0L)));
         }
         Map<Long, Long> unreadLines = groupChatService.countUnread();

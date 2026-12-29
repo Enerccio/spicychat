@@ -57,6 +57,8 @@ struct ChatView: View {
             .sheet(isPresented: $wakes) { WakesView(model: model) }
             .sheet(isPresented: $members) { MembersView(model: model) }
             .quickLookPreview($shownFile)
+            .onChange(of: video != nil) { VoicePlayer.shared.stop() }
+            .onDisappear { VoicePlayer.shared.stop() }
             .fullScreenCover(item: $full) { FullImage(image: $0) }
             .alert("SpicyChat", isPresented: Binding { model.error != nil } set: { if !$0 { model.error = nil } }) {
                 Button("OK") {}
@@ -252,6 +254,8 @@ struct EntryView: View {
                             PictureView(id: picture, symbol: "photo", sent: true).frame(width: 210, height: 280).clipShape(.rect(cornerRadius: 10))
                         }
                         .accessibilityLabel("Photo")
+                    } else if let words = file.voice {
+                        VoiceView(id: SpicyServer.pictureID(model.id, file), words: words, api: model.api)
                     } else {
                         Button { openFile(file) } label: { Label(file.name, systemImage: "doc").lineLimit(1) }
                     }
@@ -268,7 +272,7 @@ struct EntryView: View {
                 if entry.reactions?.contains(where: \.mine) == true {
                     Button("Take the emoji back", systemImage: "face.dashed") { model.react(to: entry, with: nil) }
                 }
-                Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = entry.text }
+                Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = entry.words }
                 if model.canRegenerate(entry) {
                     Button("Write it anew", systemImage: "arrow.triangle.2.circlepath") { model.regenerate(entry) }
                 }

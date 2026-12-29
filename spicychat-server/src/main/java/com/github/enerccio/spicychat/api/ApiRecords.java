@@ -15,7 +15,7 @@ public final class ApiRecords {
     public record GroupTile(String id, String name, String parent, String picture) {
     }
 
-    public record PersonaTile(String id, String joi, String name, Integer age, String about, String group, String picture, long unread) {
+    public record PersonaTile(String id, String joi, String name, Integer age, String about, String now, String group, String picture, long unread) {
     }
 
     public record GroupChatTile(String id, String name, String group, String picture, List<String> members, long unread) {
@@ -69,7 +69,7 @@ public final class ApiRecords {
     public record React(String exchange, String emoji) {
     }
 
-    public record TalkFile(String id, String name, Boolean image) {
+    public record TalkFile(String id, String name, Boolean image, String voice) {
     }
 
     /** {@code POST uploads}. */

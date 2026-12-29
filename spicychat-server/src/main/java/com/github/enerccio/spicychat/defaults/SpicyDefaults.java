@@ -497,7 +497,7 @@ Write the field {{field}} anew, so that it fits the others, and no other field.{
     public List<ChatMedium> chatMedia() {
         return List.of(
                 new ChatMedium("phone", "Phone", """
-You write to each other with a messaging app on your phones, each from wherever you are. You are not in the same place: you can't touch each other or hand anything over, and you know only what is written, sent or told. Messages are short, as people type them.""", List.of(ChatFeature.REACTIONS, ChatFeature.PHOTOS)),
+You write to each other with a messaging app on your phones, each from wherever you are. You are not in the same place: you can't touch each other or hand anything over, and you know only what is written, sent or told. Messages are short, as people type them.""", List.of(ChatFeature.REACTIONS, ChatFeature.PHOTOS, ChatFeature.VOICE)),
                 new ChatMedium("in-person", "In person", """
 You are together in the same place and speak aloud. You see and hear each other, you can touch, point and hand things over, and what one of you does happens in front of the others.""", List.of()),
                 new ChatMedium("terminal", "Terminal", """
@@ -505,7 +505,7 @@ You are connected through a text terminal: a dark screen, a blinking cursor, and
                 new ChatMedium("letters", "Letters", """
 You write letters to each other by hand. Each one travels before it is read, so it can be longer, it tells what happened since the last one, and you don't expect an answer at once. You are not in the same place.""", List.of()),
                 new ChatMedium("radio", "Radio", """
-You speak over a two-way radio. You hear each other's voices through static and see nothing, one speaks at a time, and anyone on the channel could be listening. You are not in the same place.""", List.of()),
+You speak over a two-way radio. You hear each other's voices through static and see nothing, one speaks at a time, and anyone on the channel could be listening. You are not in the same place.""", List.of(ChatFeature.VOICE)),
                 new ChatMedium("astral-projection", "Astral projection", """
 You meet by astral projection: your bodies lie asleep, far apart, and your minds share one dreamlike place. You perceive each other there and hear thoughts as words. The place changes with what you feel and will, a touch is felt like the memory of one, and nothing from there can be taken along when you wake.""", List.of()));
     }
