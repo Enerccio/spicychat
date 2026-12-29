@@ -67,6 +67,13 @@ class VideoChatsTest extends PlatformTestBase {
     private static final class Seen implements VideoChats.Screen {
         final List<String> told = new CopyOnWriteArrayList<>();
 
+        /** The page is told so beside the end of the turn, maybe a moment after it. */
+        void awaitSpoken() throws InterruptedException {
+            for (int i = 0; i < 500 && !told.contains("spoken"); i++) {
+                Thread.sleep(10);
+            }
+        }
+
         @Override
         public void animate(String animation) {
             told.add("animate");
@@ -176,6 +183,7 @@ class VideoChatsTest extends PlatformTestBase {
         Registration open = videoChats.open(joi(), chat.getConversation(), seen);
         say(chat, "And then?");
         assertThat(spoken).hasSizeGreaterThan(1);
+        seen.awaitSpoken();
         assertThat(seen.told.stream().filter("voice 100"::equals)).hasSize(spoken.size());
         assertThat(seen.told).endsWith("spoken");
 
@@ -220,6 +228,7 @@ class VideoChatsTest extends PlatformTestBase {
             exchange.close();
         });
         say(chat, "Again");
+        seen.awaitSpoken();
         assertThat(seen.told).contains("voice 7").endsWith("spoken");
     }
 
