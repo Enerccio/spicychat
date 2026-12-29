@@ -2,6 +2,7 @@ package com.github.enerccio.spicychat.ui.dialogs;
 
 import com.flowingcode.vaadin.addons.fontawesome.FontAwesome.Solid;
 import com.github.enerccio.joi.domain.bodies.BodyState;
+import com.github.enerccio.joi.domain.bodies.ModelColors;
 import com.github.enerccio.joi.domain.bodies.Outfit;
 import com.github.enerccio.joi.domain.model.impl.AnimationPack;
 import com.github.enerccio.joi.domain.model.impl.Body;
@@ -149,6 +150,8 @@ public class ModelPhotoDialog extends Dialog {
             Outfit chosen = outfit.getValue();
             Map<String, String> states = chosen == null ? bodyService.partStates(body, null) : BodyState.wearing(chosen);
             viewer.setToggles(AppearancePanel.toggles(model, BodyState.toggles(model, states)));
+            viewer.setColors(chosen == null ? bodyService.colors(body, null)
+                    : ModelColors.over(ModelColors.over(ModelColors.of(model), body.colorMap()), chosen.colorMap()));
         } catch (Exception e) {
             UIUtils.internalServerError(loc, e);
         }

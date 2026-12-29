@@ -10,7 +10,7 @@
   `play_animation`, `set_stance`, `end_stance`, `set_expression`), her expressions and her stance; the functions for her clothes stay. The master prompt reads `{{videoChat}}`. The functions come first in a prompt, so opening or
   closing the video costs one reading of the whole prompt.
 - **`BodyDirector`** decides what plays, without anything of the page: idle or talking (`AnimationRoles` of the persona, another than the last one when there are several), a gesture once in between, a stance in place of all.
-- **`VideoStage`** shows the body with its parts, plays the animations the director names, and gives the face of her mood to the viewer (`setFace`). Without a voice she talks from the first word to the last; with one,
+- **`VideoStage`** shows the body with its parts and colours, plays the animations the director names, and gives the face of her mood to the viewer (`setFace`). Without a voice she talks from the first word to the last; with one,
   from the first sound to the last. It opens on attach and closes on detach, so a chat in a hidden tab shows and speaks nothing.
 - **`VoicePlayer`** and `spicy-voice.js` play the pieces in their order. Each is fetched at an address of its own for the session and dropped after it was played. The mouth follows the clock of the sound (`joi-lipsync.js`).
 

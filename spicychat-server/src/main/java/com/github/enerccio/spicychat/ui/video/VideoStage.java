@@ -214,6 +214,7 @@ public class VideoStage extends Div {
         Model model = model(body, modelService);
         if (loaded && model != null) {
             viewer.setToggles(AppearancePanel.toggles(model, BodyState.toggles(model, bodyService.partStates(body, null))));
+            viewer.setColors(bodyService.colors(body, null));
         }
     }
 
