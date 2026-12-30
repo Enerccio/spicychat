@@ -323,7 +323,7 @@ public class ChatsApi implements JoiApiRoute {
         Joi joi = joi(single);
         PersonaCard card = personaCardService.of(joi);
         return new Chat(single.getUuid(), "private", personaCardService.name(card), card.getPicture(), card.getUuid(), joi.getUuid(), profile(single.getProfile()), List.of(),
-                chatImageService.canSee(joi, chatService.chatModel(joi)), VideoStage.shows(joi, bodyService, modelService), chatService.busy(joi, single.getConversation()),
+                chatImageService.canSee(joi, chatService.chatModel(joi)), VideoStage.shows(joi, bodyService, modelService), !chatService.unanswered(joi, single.getConversation()).isEmpty(),
                 chatMediumService.has(single.getConversation(), ChatFeature.REACTIONS), deeds(single));
     }
 
@@ -685,10 +685,7 @@ public class ChatsApi implements JoiApiRoute {
         Registration feed = chatService.watch(joi, chat.getConversation(), new ChatService.Feed() {
             @Override
             public void queued(String turn, TurnInput input, Date at) {
-                line.later("typing", () -> {
-                    List<TalkEntry> said = entries.said(chat, turn, input, at);
-                    return new Typing(turn, name, card.getPicture(), said.isEmpty() ? null : said.getFirst(), said.size() < 2 ? List.of() : said.subList(1, said.size()));
-                });
+                line.later("typing", () -> typing(chat, card, name, turn, input, at));
             }
 
             @Override
@@ -721,13 +718,28 @@ public class ChatsApi implements JoiApiRoute {
                 chat.getProfile().setPicture(now.getPicture());
             }
         });
-        line.send("busy", new Busy(chatService.busy(joi, chat.getConversation())));
+        List<ChatService.Unanswered> waiting = chatService.unanswered(joi, chat.getConversation());
+        line.send("busy", new Busy(!waiting.isEmpty()));
+        for (ChatService.Unanswered turn : waiting) {
+            // one that is answered by the time this is sent has been told so before
+            line.later("typing", () -> waits(joi, chat, turn) ? typing(chat, card, name, turn.turn(), turn.input(), turn.at()) : null);
+            line.later("text", () -> turn.text().isEmpty() || !waits(joi, chat, turn) ? null : new TalkText(turn.turn(), turn.text()));
+        }
         return () -> {
             pictured.unregister();
             reacted.unregister();
             feed.unregister();
             failed.unregister();
         };
+    }
+
+    private boolean waits(Joi joi, PrivateChat chat, ChatService.Unanswered turn) {
+        return chatService.unanswered(joi, chat.getConversation()).stream().anyMatch(now -> now.turn().equals(turn.turn()));
+    }
+
+    private Typing typing(PrivateChat chat, PersonaCard card, String name, String turn, TurnInput input, Date at) throws Exception {
+        List<TalkEntry> said = entries.said(chat, turn, input, at);
+        return new Typing(turn, name, card.getPicture(), said.isEmpty() ? null : said.getFirst(), said.size() < 2 ? List.of() : said.subList(1, said.size()));
     }
 
     private Registration watch(GroupChat chat, LiveStream.Line line) {

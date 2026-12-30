@@ -1,5 +1,6 @@
 package com.github.enerccio.spicychat;
 
+import com.github.enerccio.joi.domain.chat.ChatService;
 import com.github.enerccio.joi.domain.model.impl.ChatMessage;
 import com.github.enerccio.joi.domain.model.impl.Joi;
 import com.github.enerccio.joi.domain.service.*;
@@ -41,6 +42,8 @@ class VoiceMessagesTest extends PlatformTestBase {
 
     private static final String OFFERED = "Sends a voice message, spoken with your voice";
 
+    @Autowired
+    private ChatService chatService;
     @Autowired
     private PersonaCardService cards;
     @Autowired
@@ -150,6 +153,18 @@ class VoiceMessagesTest extends PlatformTestBase {
 
     private String body() {
         return llm.getCompletionRequests().getLast().getRawBody();
+    }
+
+    @Test
+    void whatSheWritesIsNotSpoken() throws Exception {
+        giveVoice();
+        ChatMessage written = say("Hello", MockLLMResponse.text("Hello Alex."));
+        long end = System.currentTimeMillis() + 20_000;
+        while (chatService.busy(joi(), chat.getConversation()) && System.currentTimeMillis() < end) {
+            Thread.sleep(10);
+        }
+        assertThat(spoken).isEmpty();
+        assertThat(messages.find(written.getId()).getClipResourceId()).isNull();
     }
 
     @Test

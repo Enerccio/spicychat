@@ -99,6 +99,8 @@ large bodies in calls of an application (`JoiApiRoute.Endpoint`).
 - **Properties:** location, setting (world), period and calendar, tone, rules, relationships, plus the user's own name and text pairs.
 - **Inheritance:** the nearest value wins, so an inner group overrides an outer one. *Lore* is the exception: it adds up from the outermost group inwards. The dialog shows
   the effective value and the group it comes from. The medium of its chats (4.13) is inherited the same way.
+- **Prompt templates:** a group can have its own. An empty one is looked up along the chain: the persona, her group, the groups around it up to the outermost, the user's settings, the built-in text. The wizards use
+  those of the group the draft goes into, and the question who speaks next in a group chat those of the group the chat is in. The descriptions of 3D models have none: a model belongs to the user.
 - **Deleting** a group works as deleting a folder in Marginalia (`FolderActions`, `FolderService`): the dialog says what is in it, and its content moves to the group above (ungrouping, the default) or is
   deleted with it after a second question that counts it. An empty group asks only once.
 
@@ -329,6 +331,7 @@ A photo of 768x1024 takes 4 to 5 seconds on an Apple M4, starting the browser in
 - It is her whole answer and ends the turn. She is offered it when she has a voice and no video chat is open: there everything she says is heard. She chooses when: asked for one, or now and then.
 - The audio is a file of hers in `/voice`, an MP3 where ffmpeg is there. Her words stay in her history with the call, and in a group chat the others are told them.
 - The user hears it on the web and in the app, and can open the words as text. At most 1500 characters, about a minute and a half.
+- What she writes is not spoken. Sound is made only for her voice messages and in the video chat.
 - When the speech server fails, nothing is sent and she writes instead.
 
 A clip of 4 seconds means 60 frames or more, joined by the ffmpeg that is in the image already: possible in the background, but not while the user waits.

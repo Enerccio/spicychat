@@ -1,5 +1,8 @@
 package com.github.enerccio.spicychat;
 
+import com.github.enerccio.llm.commons.domain.service.SettingService;
+import com.github.enerccio.joi.domain.service.PersonaService;
+import com.github.enerccio.joi.domain.persona.JoiPromptField;
 import com.github.enerccio.joi.domain.chat.ChatService;
 import com.github.enerccio.joi.domain.chat.turn.TurnInput;
 import com.github.enerccio.joi.domain.model.impl.ChatMessage;
@@ -39,6 +42,10 @@ class PersonasTest extends PlatformTestBase {
 
     private static final long DAY = 24L * 60 * 60 * 1000;
 
+    @Autowired
+    private SettingService settingService;
+    @Autowired
+    private PersonaService personaService;
     @Autowired
     private PersonaGroupService groups;
     @Autowired
@@ -99,6 +106,44 @@ class PersonasTest extends PlatformTestBase {
 
     private String prompt(int request) {
         return llm.getCompletionRequests().get(request).getPromptText();
+    }
+
+    @Test
+    void aTemplateComesFromTheNearestGroupThatHasOne() throws Exception {
+        PersonaCard card = mira(inn);
+        PrivateChat chat = chats.open(card, profiles.preferred());
+        var field = JoiPromptField.MASTER_TEMPLATE;
+        var setting = personaService.getUserSetting();
+        field.setOfUser(setting, "OF THE USER");
+        settingService.save(setting);
+        world.setTemplate(field, "OF THE WORLD for {{char}}");
+        world = groups.save(world);
+        for (int i = 0; i < 5; i++) {
+            llm.enqueue(MockLLMResponse.text("Yes."));
+        }
+        say(card, chat, "One");
+        assertThat(prompt(0)).as("over the group between").contains("OF THE WORLD for Mira").doesNotContain("OF THE USER");
+        inn = groups.findForUser(inn.getUuid());
+        inn.setTemplate(field, "OF THE INN");
+        inn = groups.save(inn);
+        say(card, chat, "Two");
+        assertThat(prompt(1)).contains("OF THE INN").doesNotContain("OF THE WORLD");
+        joiService.update(card.getJoi(), joi -> field.setOf(joi, "HER OWN"));
+        card = cards.findForUser(card.getUuid());
+        say(card, chat, "Three");
+        assertThat(prompt(2)).contains("HER OWN").doesNotContain("OF THE INN");
+        assertThat(personaService.inherited(card.getJoi(), field)).as("what her empty one stands for").isEqualTo("OF THE INN");
+        // empty is not set: the next one is asked
+        joiService.update(card.getJoi(), joi -> field.setOf(joi, " "));
+        inn = groups.findForUser(inn.getUuid());
+        inn.setTemplate(field, " ");
+        groups.save(inn);
+        card = cards.findForUser(card.getUuid());
+        say(card, chat, "Four");
+        assertThat(prompt(3)).contains("OF THE WORLD for Mira");
+        card = cards.move(card, null, false);
+        say(card, chat, "Five");
+        assertThat(prompt(4)).as("in no group").contains("OF THE USER");
     }
 
     @Test

@@ -1,5 +1,8 @@
 package com.github.enerccio.joi.api;
 
+import com.github.enerccio.joi.domain.chat.turn.TurnControllerEvent.Registration;
+import com.github.enerccio.joi.domain.chat.turn.TurnEvents;
+import java.util.concurrent.CountDownLatch;
 import com.github.enerccio.joi.api.ApiFixtures.Answer;
 import com.github.enerccio.joi.domain.bodies.CharacterStages;
 import com.github.enerccio.joi.domain.bodies.TestCharacter;
@@ -157,6 +160,11 @@ class ChatsApiTest extends PlatformTestBase {
         }
     }
 
+    /** Nobody writes in the chat, and what a turn does after its reply is over too. */
+    private boolean rests(String chat) throws IOException {
+        return !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean() && chatService.running().isEmpty();
+    }
+
     /** A stream the phone keeps open. */
     private final class Live implements ApiSink {
         final List<String[]> events = new CopyOnWriteArrayList<>();
@@ -292,10 +300,10 @@ class ChatsApiTest extends PlatformTestBase {
         assertThat(over.get("turn")).isEqualTo(live.of("typing", "Typing").get("turn"));
         assertThat(over.getAsJsonArray("entries")).extracting(entry -> entry.getAsJsonObject().get("kind").getAsString()).containsExactly("user", "persona");
 
-        until(() -> !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+        until(() -> rests(chat));
         String first = entries(chat).get(0).getAsJsonObject().get("exchange").getAsString();
         ok("Ok", "POST", "chats/" + chat + "/say", "{\"text\": \"Are you sure?\"}");
-        until(() -> entries(chat).size() == 4 && !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+        until(() -> entries(chat).size() == 4 && rests(chat));
         JsonObject page = ok("TalkPage", "GET", "chats/" + chat + "/entries?limit=1", null);
         assertThat(page.get("more").getAsBoolean()).isTrue();
         String last = page.getAsJsonArray("entries").get(0).getAsJsonObject().get("exchange").getAsString();
@@ -308,11 +316,54 @@ class ChatsApiTest extends PlatformTestBase {
         llm.enqueue(MockLLMResponse.text("Quite sure."));
         ok("Ok", "POST", "chats/" + chat + "/regenerate", "{\"exchange\": \"" + last + "\"}");
         until(() -> entries(chat).size() == 4 && "Quite sure.".equals(entries(chat).get(3).getAsJsonObject().get("text").getAsString()));
-        until(() -> !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+        until(() -> rests(chat));
         assertThat(ok("TakenBack", "POST", "chats/" + chat + "/undo", null).get("text").getAsString()).isEqualTo("Are you sure?");
         until(() -> live.names().contains("reload"));
         assertThat(entries(chat)).hasSize(2);
         assertThat(ok("TakenBack", "POST", "chats/" + chat + "/rollback", "{\"exchange\": \"" + first + "\"}").get("count").getAsInt()).isZero();
+    }
+
+    @Test
+    void aPhoneThatComesBackIsToldWhatIsStillUnderWay() throws Exception {
+        String chat = chat();
+        CountDownLatch writes = new CountDownLatch(1);
+        CountDownLatch speaks = new CountDownLatch(1);
+        List<Registration> holds = List.of(chatService.addEventListener(TurnEvents.BEFORE_STORE, (_, chain) -> {
+            writes.await(20, TimeUnit.SECONDS);
+            chain.next();
+        }), chatService.addEventListener(TurnEvents.AFTER_STORE, (_, chain) -> {
+            speaks.await(20, TimeUnit.SECONDS);
+            chain.next();
+        }));
+        try {
+            llm.enqueue(MockLLMResponse.text("The storm is over."));
+            ok("Ok", "POST", "chats/" + chat + "/say", "{\"text\": \"Hello\"}");
+            until(() -> chatService.running().size() == 1 && ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+            until(() -> llm.getCompletionRequests().size() == 1);
+            // in the middle of the reply
+            live = new Live("chats/" + chat + "/events");
+            until(() -> live.names().contains("typing"));
+            assertThat(live.of("busy", "Busy").get("busy").getAsBoolean()).isTrue();
+            assertThat(live.of("typing", "Typing").getAsJsonObject("said").get("text").getAsString()).isEqualTo("Hello");
+            Live first = live;
+            writes.countDown();
+            until(() -> first.names().contains("entries"));
+            assertThat(live.of("entries", "TalkEntries").get("turn")).isEqualTo(live.of("typing", "Typing").get("turn"));
+            live.gone = true;
+            // the reply is there, and what comes after it (her voice) takes its time
+            assertThat(chatService.running()).hasSize(1);
+            assertThat(ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean()).isFalse();
+            live = new Live("chats/" + chat + "/events");
+            until(() -> live.names().contains("busy"));
+            assertThat(live.of("busy", "Busy").get("busy").getAsBoolean()).isFalse();
+            speaks.countDown();
+            until(() -> rests(chat));
+            assertThat(live.names()).doesNotContain("typing", "entries");
+        } finally {
+            writes.countDown();
+            speaks.countDown();
+            holds.forEach(Registration::unregister);
+        }
     }
 
     @Test
@@ -347,7 +398,7 @@ class ChatsApiTest extends PlatformTestBase {
         until(() -> live.names().contains("busy"));
         llm.enqueue(MockLLMResponse.text("Oh!"));
         ok("Ok", "POST", "chats/" + chat + "/act", "{\"action\": \"tip\", \"argument\": \"50\"}");
-        until(() -> entries(chat).size() == 2 && !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+        until(() -> entries(chat).size() == 2 && rests(chat));
         assertThat(live.of("typing", "Typing").getAsJsonObject("said").get("kind").getAsString()).isEqualTo("action");
         assertThat(entries(chat).get(0).getAsJsonObject().get("kind").getAsString()).isEqualTo("action");
         assertThat(entries(chat).get(0).getAsJsonObject().get("text").getAsString()).isEqualTo("You sent 50 credits");
@@ -361,7 +412,7 @@ class ChatsApiTest extends PlatformTestBase {
         assertThat(call("POST", "chats/" + chat + "/act", "{\"action\": \"gift\", \"argument\": \"5\"}").status).as("an app that knows only one").isEqualTo(400);
         llm.enqueue(MockLLMResponse.text("For me?"));
         ok("Ok", "POST", "chats/" + chat + "/act", "{\"action\": \"gift\", \"arguments\": [\"5\", \"For you\"]}");
-        until(() -> entries(chat).size() == 2 && !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+        until(() -> entries(chat).size() == 2 && rests(chat));
         assertThat(entries(chat).get(0).getAsJsonObject().get("text").getAsString()).isEqualTo("You sent 5: For you");
     }
 
@@ -375,14 +426,14 @@ class ChatsApiTest extends PlatformTestBase {
         until(() -> live.names().contains("busy"));
         llm.enqueue(MockLLMResponse.toolCall("ask_user_dance", "{\"where\": \"in the rain\"}"), MockLLMResponse.text("Come."));
         ok("Ok", "POST", "chats/" + chat + "/say", "{\"text\": \"Hello\"}");
-        until(() -> entries(chat).size() == 2 && !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+        until(() -> entries(chat).size() == 2 && rests(chat));
         JsonObject asks = entries(chat).get(1).getAsJsonObject();
         assertThat(asks.get("kind").getAsString()).isEqualTo("persona");
         assertThat(asks.getAsJsonObject("request").get("text").getAsString()).isEqualTo("Dance with me in the rain?");
         assertThat(asks.getAsJsonObject("request").get("answer").getAsString()).isEqualTo("yes_no");
         String answer = "{\"exchange\": \"" + asks.get("exchange").getAsString() + "\", \"accepted\": true}";
         ok("Ok", "POST", "chats/" + chat + "/answer", answer);
-        until(() -> entries(chat).size() == 4 && !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+        until(() -> entries(chat).size() == 4 && rests(chat));
         assertThat(entries(chat).get(2).getAsJsonObject().get("kind").getAsString()).isEqualTo("action");
         assertThat(entries(chat).get(2).getAsJsonObject().get("text").getAsString()).isEqualTo("Yes");
         assertThat(call("POST", "chats/" + chat + "/answer", answer).status).as("answered already").isEqualTo(400);
@@ -396,7 +447,7 @@ class ChatsApiTest extends PlatformTestBase {
         assertThat(ok("Chat", "GET", "chats/" + chat, null).get("reactions").getAsBoolean()).isTrue();
         llm.enqueue(MockLLMResponse.text("The storm is over.").andToolCall("react", "{\"emoji\":\"👍\"}"), MockLLMResponse.toolCall("only_react", "{\"emoji\":\"😂\"}"));
         ok("Ok", "POST", "chats/" + chat + "/say", "{\"text\": \"Hello\"}");
-        until(() -> entries(chat).size() == 2 && !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+        until(() -> entries(chat).size() == 2 && rests(chat));
         JsonObject tagged = entries(chat).get(0).getAsJsonObject().getAsJsonArray("reactions").get(0).getAsJsonObject();
         assertThat(tagged.get("emoji").getAsString()).isEqualTo("👍");
         assertThat(tagged.get("mine").getAsBoolean()).isFalse();
@@ -458,13 +509,13 @@ class ChatsApiTest extends PlatformTestBase {
         ok("Ok", "POST", "chats/" + chat + "/say", "{\"text\": \"Hello\"}");
         until(() -> entries(chat).size() == 2);
         String kept = entries(chat).get(1).getAsJsonObject().get("exchange").getAsString();
-        until(() -> !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+        until(() -> rests(chat));
         String upload = ok("Uploaded", "POST", "uploads?name=notes.txt", "Gale warning").get("id").getAsString();
         llm.enqueue(MockLLMResponse.text("I read it."));
         ok("Ok", "POST", "chats/" + chat + "/say", "{\"files\": [\"" + upload + "\"]}");
         until(() -> entries(chat).size() == 4);
         String file = entries(chat).get(2).getAsJsonObject().getAsJsonArray("files").get(0).getAsJsonObject().get("id").getAsString();
-        until(() -> !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+        until(() -> rests(chat));
         ok("TakenBack", "POST", "chats/" + chat + "/rollback", "{\"exchange\": \"" + kept + "\"}");
         assertThat(entries(chat)).hasSize(2);
         assertThat(call("GET", "chats/" + chat + "/files/" + file, null).status).isEqualTo(404);
@@ -487,7 +538,7 @@ class ChatsApiTest extends PlatformTestBase {
         until(() -> live.names().contains("typing"));
         live.of("typing", "Typing");
         ok("Ok", "POST", "chats/" + chat + "/stop", null);
-        until(() -> !ok("Chat", "GET", "chats/" + chat, null).get("busy").getAsBoolean());
+        until(() -> rests(chat));
         live.of("entries", "TalkEntries");
         assertThat(entries(chat)).anySatisfy(entry -> assertThat(entry.getAsJsonObject().get("text").getAsString()).isEqualTo("Mira, are you there?"));
         assertThat(call("GET", "chats/" + chat + "/video", null).status).isEqualTo(400);

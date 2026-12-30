@@ -68,7 +68,7 @@ Without a 3D body, or on a server without the browser that draws photos ([Instal
 
 ## Voice messages
 
-In a chat on the phone or the radio, a persona with a voice can answer with a voice message: ask for one, or she sends one now and then. Play it in the chat, and open *Show as text* to read what she says.
+In a chat on the phone or the radio, a persona with a voice can answer with a voice message: ask for one, or she sends one when she wants to. What she writes is not spoken. It shows as a play button and a waveform that fills while it plays: click or drag in it to go to a place. Open *Show as text* to read what she says.
 Another [medium](personas.md#chat-media) has it when it is ticked there.
 
 She has a voice when a *TTS model* and a *Voice actor* are chosen for her, under *Model and voice* or in your User Settings. A message is at most a minute and a half long, and she needs the time the speech server takes to speak it.

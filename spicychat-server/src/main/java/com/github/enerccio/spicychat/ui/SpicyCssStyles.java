@@ -95,6 +95,7 @@ public final class SpicyCssStyles {
     /** A field that takes pasted pictures, see {@link SpicyJavascriptLibrary#pastePictures}. */
     public static final String PASTES_PICTURES = "spicy-pastes-pictures";
     public static final String VOICE_MESSAGE = "spicy-voice-message";
+    public static final String VOICE_PLAYER = "spicy-voice-player";
     public static final String PHOTOS = "spicy-photos";
     public static final String PHOTOS_LIST = "spicy-photos-list";
     public static final String PHOTOS_ROW = "spicy-photos-row";

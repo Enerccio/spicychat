@@ -21,6 +21,10 @@ The core's name of a persona is her name; deleting her deletes the `Joi`, and th
 `PersonaGroupService.world(group)` gives the effective properties, each with the group it comes from: the nearest wins, `LORE` adds up from the outside in. `SpicyConversations.templateData` puts the card, the
 world and the profile into `SpicyChatTemplateData`; `SpicyDefaults` has the master template that uses them. `CardTexts` puts the names in for `{{char}}` and `{{user}}`.
 
+`GroupTemplates` is the core's `PromptInheritance`: the prompt templates of the groups, between those of the persona and of the user's settings. `PersonaGroup.templates` keeps them by the name of the template. `PersonaService.render(joi, ...)` and the
+*Templates* tab of a persona follow the chain by themselves. Where there is no persona, `GroupTemplates.of(group, field)` gives the text for `PersonaService.render(joi, field, template, data)`: the wizards take the group of the draft, `GroupDirector` that of the chat.
+`fields()` leaves out the prompts about a 3D model, which are rendered without a persona.
+
 `ChatMediumService` says what a chat is in the story (`{{medium}}`). A choice is a key on the card, the group chat or the group (`medium`), resolved in that order up to the default. The built-in media are in
 `SpicyDefaults.chatMedia`; the user's own and the default are attributes of the user's settings (`spicychat.media`, `spicychat.medium`). A member of a group chat gets the medium of the chat, never her own.
 
@@ -89,7 +93,7 @@ export JOI_PHOTO_PAGE=$PWD/joi-core/renderer/dist-photo
 
 `VoiceTools` is the third (`VOICE`): `send_voice_message`, offered when she has a TTS model and an actor with a voice, and no video chat is open. It ends the turn (`endsTurn`), and the call is kept (`TurnProperties.keep`), so her history has the words.
 `TtsService.speak` renders them in pieces of up to 400 characters, `ClipWriter` joins these, and `Ffmpeg` makes an MP3 of a WAV. The file is `/voice/voice-<random>`, one of the files she made in the turn. `VoiceTools.of` reads path and words from
-the calls of a message, for the pages, the API (`TalkFile.voice`), a group chat and the notifications. A reply that repeats the spoken words is emptied before it is stored. The page plays it with `VoiceMessage`: the audio is loaded whole
+the calls of a message, for the pages, the API (`TalkFile.voice`), a group chat and the notifications. A reply that repeats the spoken words is emptied before it is stored. `PrivateTalk` and `GroupTalkImpl` ask for turns without speech; only `VideoChats` turns it on, while a video chat is open. The page plays it with `VoiceMessage` and `spicy-voice-message.js`, which draws the loudness of the decoded audio as bars: the audio is loaded whole
 when it comes into view, as browsers on an iPhone play a link only from a server that answers ranges.
 
 `ProfilePhotoTools` offers `list_profile_photos` and `view_profile_photo` in private and group chats when the model of the turn is multimodal. A function's result is text only, so the photo follows in a message after the round

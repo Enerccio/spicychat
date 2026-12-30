@@ -436,7 +436,8 @@ public class PrivateTalk {
         List<String> files = batch.stream().flatMap(said -> said.paths().stream()).toList();
         List<SaidPart> parts = batch.stream().flatMap(said -> said.parts().stream()).toList();
         boolean plain = parts.size() == 1 && !parts.getFirst().action() && text.equals(parts.getFirst().text());
-        return new TurnInput(text, null, true, false, null, images).in(conversation).withFiles(files).shownAs(plain ? List.of() : parts);
+        // a written reply is not spoken: she sends a voice message when she wants to be heard, and the video chat speaks by itself
+        return new TurnInput(text, null, false, false, null, images).in(conversation).withFiles(files).shownAs(plain ? List.of() : parts);
     }
 
     private void takeOut(Joi joi, String scope, List<String> paths) {

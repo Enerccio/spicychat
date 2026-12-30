@@ -89,6 +89,8 @@ class RequestsTest extends PlatformTestBase {
         alex.setName("Alex");
         alex = profiles.save(alex);
         chat = chats.open(mira, alex);
+        // what comes in the millisecond the chat was opened in is not unread
+        Thread.sleep(2);
     }
 
     private PersonaCard persona(String name) throws Exception {

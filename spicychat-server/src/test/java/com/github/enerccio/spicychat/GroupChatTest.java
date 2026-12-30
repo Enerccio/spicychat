@@ -1,5 +1,8 @@
 package com.github.enerccio.spicychat;
 
+import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
+import com.github.enerccio.spicychat.domain.model.PersonaGroup;
+import com.github.enerccio.spicychat.defaults.SpicyPromptField;
 import com.github.enerccio.joi.domain.chat.ChatService;
 import com.github.enerccio.joi.domain.chat.turn.TurnInput;
 import com.github.enerccio.joi.domain.model.impl.ChatMessage;
@@ -153,6 +156,18 @@ class GroupChatTest extends PlatformTestBase {
 
     private static MockLLMResponse text(String text) {
         return MockLLMResponse.text(text);
+    }
+
+    @Test
+    void whoSpeaksIsAskedWithTheTemplateOfTheGroupOfTheChat() throws Exception {
+        chat = chat(SpeakerChoice.DIRECTOR, 1, mira, bram, lena);
+        PersonaGroup stage = groups.create("Stage", null);
+        stage.setTemplate(SpicyPromptField.GROUP_DIRECTOR, "WHO IS NEXT? {{people}}");
+        chat.setGroup(groups.save(stage));
+        chat = groupChats.save(chat);
+        say("Good evening", text("Lena"), text("Hi."));
+        assertThat(request(0).getPromptText()).contains("WHO IS NEXT? - ");
+        assertThat(lines()).endsWith("PERSONA Lena: Hi.");
     }
 
     @Test

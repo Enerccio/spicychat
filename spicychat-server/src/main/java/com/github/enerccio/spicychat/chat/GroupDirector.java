@@ -18,6 +18,7 @@ import com.github.enerccio.spicychat.domain.model.*;
 import com.github.enerccio.spicychat.domain.service.GroupChatService;
 import com.github.enerccio.spicychat.domain.service.PersonaCardService;
 import com.github.enerccio.spicychat.domain.templates.GroupDirectorTemplateData;
+import com.github.enerccio.spicychat.domain.world.GroupTemplates;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -60,6 +61,8 @@ public class GroupDirector {
     private InferenceServices inferenceServices;
     @Autowired
     private GroupPrompts groupPrompts;
+    @Autowired
+    private GroupTemplates groupTemplates;
 
     private volatile RandomGenerator random = RandomGenerator.getDefault();
 
@@ -187,7 +190,7 @@ public class GroupDirector {
         data.setPeople(String.join("\n", people));
         data.setLines(groupPrompts.text(joi, null, lines.subList(Math.max(0, lines.size() - MODEL_LINES), lines.size())));
         data.setMust(must ? "yes" : null);
-        String prompt = personaService.render(joi, SpicyPromptField.GROUP_DIRECTOR, data);
+        String prompt = personaService.render(joi, SpicyPromptField.GROUP_DIRECTOR, groupTemplates.of(chat.getGroup(), SpicyPromptField.GROUP_DIRECTOR), data);
         String answer = StringUtils.strip(round(chat, ai, prompt, token));
         if (StringUtils.isBlank(answer)) {
             return null;

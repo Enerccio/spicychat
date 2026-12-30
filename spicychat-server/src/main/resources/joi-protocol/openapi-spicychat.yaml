@@ -104,7 +104,7 @@ paths:
     parameters:
       - { name: chat, in: path, required: true, schema: { type: string } }
     get:
-      summary: "What happens in the chat, as it does: `busy` (Busy, also the first), `typing` (Typing), `text` (TalkText), `entries` (TalkEntries), `failed` (TalkFailed), `reload` (Nothing). Read the entries again after connecting"
+      summary: "What happens in the chat, as it does: `busy` (Busy, also the first), `typing` (Typing), `text` (TalkText), `entries` (TalkEntries), `failed` (TalkFailed), `reload` (Nothing). Read the entries again after connecting: a reply that is still being written then is told of with `typing` and `text`, after `busy`"
       responses:
         "200":
           description: The answer

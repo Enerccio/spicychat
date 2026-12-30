@@ -15,6 +15,7 @@ What you write in a group is known to every persona in it and in the groups insi
 - **What personas may do** counts for all personas in the group who have no choice of their own ([What personas may do](#what-personas-may-do)).
 - **Actions** are there for all personas and group chats in the group ([Actions](#actions)).
 - **Requests** can be made by all personas in the group ([Requests](#requests)).
+- **Templates**, the second tab, are the prompts of all personas in the group ([Templates](#templates)).
 - **Moving** asks where to, and whether the days of the story are counted as in the new place.
 - **Deleting** a group that is not empty asks whether its content moves one level up or is deleted with it.
 - **The wizard** writes a group with you: [The wizards](#the-wizards).
@@ -53,6 +54,22 @@ Write `{{char}}` for her and `{{user}}` for yourself, and the names are put in. 
 - Drag to turn her, or choose *Moves* and drag to move her in the frame. The wheel or two fingers zoom.
 
 *Take the picture* makes it her picture. A new picture shows in the open chats at once.
+
+## Templates
+
+The templates are the texts a persona is told: the master template with who she is, how summaries are written, what she is told when she writes on her own, and so on. You can change each of them in three places, and the nearest one counts:
+
+1. the persona's own, in the *Templates* tab of her window;
+2. the one of her group, then of the groups around that, in the *Templates* tab of the group;
+3. yours, in *User Settings → Prompts*. Without one there it is the built-in text.
+
+An empty template shows greyed out what is used instead; in a group it also says which group that comes from.
+
+- The [wizards](#the-wizards) use the templates of the group you make the persona or group in.
+- *Group chat: who speaks next* is taken from the group the chat is in.
+- The prompts that describe a 3D model are only in your User Settings.
+
+When you change a template or move a persona to a group with others, her model reads the whole prompt again, once.
 
 ## Lore she makes up
 

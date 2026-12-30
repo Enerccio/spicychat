@@ -1,5 +1,6 @@
 package com.github.enerccio.spicychat.domain.model;
 
+import com.github.enerccio.joi.domain.persona.PromptField;
 import com.github.enerccio.llm.commons.domain.model.ExtendableEntity;
 import com.github.enerccio.llm.commons.domain.traits.CleanupReference;
 import com.github.enerccio.llm.commons.domain.traits.CleanupReference.Policy;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * A group of personas and of other groups: a world, a place, a household. What is set here is inherited by the groups below it
@@ -102,6 +104,11 @@ public class PersonaGroup extends ExtendableEntity {
     @ExtendedAttribute(inject = true, injectPrefix = "categories")
     @Transient
     private List<NamedText> categories = new ArrayList<>();
+
+    /** The prompt templates of all in the group, by the name of the template; one that is missing is inherited. */
+    @ExtendedAttribute(inject = true, injectPrefix = "templates")
+    @Transient
+    private Map<String, String> templates = new LinkedHashMap<>();
 
     public String getName() {
         return name;
@@ -244,6 +251,31 @@ public class PersonaGroup extends ExtendableEntity {
             getAbilities().remove(ability.key());
         } else {
             getAbilities().put(ability.key(), allowed.toString());
+        }
+    }
+
+    public Map<String, String> getTemplates() {
+        if (templates == null) {
+            templates = new LinkedHashMap<>();
+        }
+        return templates;
+    }
+
+    public void setTemplates(Map<String, String> templates) {
+        this.templates = templates == null ? new LinkedHashMap<>() : new LinkedHashMap<>(templates);
+    }
+
+    /** What is set here for the template, null for the inherited one. */
+    public String template(PromptField field) {
+        return StringUtils.defaultIfBlank(getTemplates().get(field.templateName()), null);
+    }
+
+    /** Sets the template; a blank one is inherited. */
+    public void setTemplate(PromptField field, String text) {
+        if (StringUtils.isBlank(text)) {
+            getTemplates().remove(field.templateName());
+        } else {
+            getTemplates().put(field.templateName(), text);
         }
     }
 

@@ -5,7 +5,7 @@ import JoiKit
 enum Live {
     /// - Parameters:
     ///   - connected: told each time a connection stands; what was missed meanwhile is read there.
-    ///   - lost: told when it ended, before the wait.
+    ///   - lost: told when it ended, before the wait, and when the task is cancelled.
     ///   - event: told of each event, in turn.
     @MainActor static func run(_ api: any SpicyAPI, _ path: String, pause: Duration = .seconds(1), connected: () async -> Void,
                                lost: () -> Void = {}, event: (ServerEvent) -> Void) async {
@@ -25,8 +25,8 @@ enum Live {
             } catch {
                 // connects again below
             }
-            if Task.isCancelled { return }
             lost()
+            if Task.isCancelled { return }
             try? await Task.sleep(for: wait)
             wait = min(wait * 2, .seconds(30))
         }

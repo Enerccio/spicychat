@@ -91,6 +91,12 @@ public class GroupWizardImpl extends WizardBase implements GroupWizard {
     }
 
     @Override
+    protected PersonaGroup group(PersonaDraft draft) throws Exception {
+        PersonaGroup reworked = reworked(draft);
+        return reworked != null ? reworked : parent(draft);
+    }
+
+    @Override
     protected WizardTemplateData data(PersonaDraft draft) throws Exception {
         PersonaGroup reworked = reworked(draft);
         PersonaGroup parent = parent(draft);

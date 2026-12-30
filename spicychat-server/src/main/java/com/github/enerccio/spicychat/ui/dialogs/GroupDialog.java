@@ -1,13 +1,21 @@
 package com.github.enerccio.spicychat.ui.dialogs;
 
 import com.flowingcode.vaadin.addons.fontawesome.FontAwesome.Solid;
+import com.github.enerccio.joi.domain.persona.PromptField;
+import com.github.enerccio.joi.domain.persona.PromptFields;
+import com.github.enerccio.joi.domain.service.PersonaService;
+import com.github.enerccio.joi.loc.J_L;
+import com.github.enerccio.joi.ui.widgets.PromptAreas;
 import com.github.enerccio.llm.commons.CssStyles;
+import com.github.enerccio.llm.commons.domain.service.TemplateService;
 import com.github.enerccio.llm.commons.loc.L;
 import com.github.enerccio.llm.commons.loc.Localization;
 import com.github.enerccio.llm.commons.ui.widgets.DialogFocus;
 import com.github.enerccio.llm.commons.ui.widgets.DialogShortcuts;
 import com.github.enerccio.llm.commons.ui.widgets.Notification;
 import com.github.enerccio.llm.commons.ui.widgets.ResizableTextArea;
+import com.github.enerccio.llm.commons.ui.widgets.TemplateHints;
+import com.github.enerccio.llm.commons.ui.widgets.TextAreaPopoverComponent;
 import com.github.enerccio.llm.commons.utils.UIUtils;
 import com.github.enerccio.spicychat.domain.model.Ability;
 import com.github.enerccio.spicychat.domain.model.ChatAction;
@@ -17,6 +25,7 @@ import com.github.enerccio.spicychat.domain.model.PersonaRequest;
 import com.github.enerccio.spicychat.domain.service.PersonaGroupService;
 import com.github.enerccio.spicychat.domain.service.PictureService;
 import com.github.enerccio.spicychat.domain.world.GroupField;
+import com.github.enerccio.spicychat.domain.world.GroupTemplates;
 import com.github.enerccio.spicychat.domain.world.World;
 import com.github.enerccio.spicychat.loc.S_L;
 import com.github.enerccio.spicychat.ui.SpicyCssStyles;
@@ -32,17 +41,22 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Configurable;
 
-/** A group: its name, icon and properties. A property that is left empty shows what it inherits, and from which group. */
+/**
+ * A group: its name, icon and properties, and the prompt templates of those in it. What is left empty shows what it inherits, and from which group.
+ */
 @Configurable
 public class GroupDialog extends Dialog {
 
@@ -54,6 +68,14 @@ public class GroupDialog extends Dialog {
     private PersonaGroupService personaGroupService;
     @Autowired
     private PictureService pictureService;
+    @Autowired
+    private PersonaService personaService;
+    @Autowired
+    private TemplateService templateService;
+    @Autowired
+    private PromptFields promptFields;
+    @Autowired
+    private GroupTemplates groupTemplates;
 
     private final PersonaGroup group;
     private final Runnable onSave;
@@ -64,6 +86,10 @@ public class GroupDialog extends Dialog {
     private final List<OwnRow> rows = new ArrayList<>();
     private final Div categories = new Div();
     private final List<OwnRow> categoryRows = new ArrayList<>();
+    private final VerticalLayout templates = new VerticalLayout();
+    private final Map<PromptField, TextAreaPopoverComponent> templateAreas = new LinkedHashMap<>();
+    private TabSheet sheet;
+    private Tab templatesTab;
     private Button saveButton;
     private MediumSelect medium;
     private ActionsField actions;
@@ -133,7 +159,18 @@ public class GroupDialog extends Dialog {
         abilities = new AbilitiesField(group::ability, group.getParent(), (_, _) -> {
         });
         content.add(own, addButton, filledIn, abilities, actions, requests);
-        add(content);
+        TabSheet tabs = new TabSheet();
+        tabs.setSizeFull();
+        tabs.add(loc.getValue(S_L.LABEL_GROUP), content);
+        templatesTab = tabs.add(loc.getValue(J_L.LABEL_TEMPLATES), templates);
+        templates.setPadding(false);
+        tabs.addSelectedChangeListener(e -> {
+            if (e.getSelectedTab() == templatesTab) {
+                showTemplates();
+            }
+        });
+        sheet = tabs;
+        add(tabs);
 
         Button cancelButton = new Button(loc.getValue(L.LABEL_CANCEL), e -> close());
         saveButton = new Button(loc.getValue(L.LABEL_SAVE), e -> save());
@@ -141,6 +178,55 @@ public class GroupDialog extends Dialog {
         getFooter().add(cancelButton, saveButton);
         DialogFocus.onOpen(this, nameField);
         DialogShortcuts.submitWith(saveButton, nameField);
+    }
+
+    /** The templates, made when their tab is opened first: there are many. */
+    private void showTemplates() {
+        if (!templateAreas.isEmpty()) {
+            return;
+        }
+        try {
+            Span hint = new Span(loc.getValue(S_L.HELP_GROUP_TEMPLATES));
+            hint.addClassName(CssStyles.HINT_TEXT);
+            templates.add(hint);
+            List<PersonaGroup> above = personaGroupService.chain(group.getParent());
+            for (PromptField field : groupTemplates.fields()) {
+                GroupTemplates.Found found = GroupTemplates.nearest(above, field);
+                TextAreaPopoverComponent area = PromptAreas.create(loc, loc.getValue(field.label()), PromptAreas.TEMPLATE_HEIGHT, promptFields.dataClass(field),
+                        found == null ? personaService.resolve(field) : found.text());
+                area.setValue(StringUtils.defaultString(group.template(field)));
+                if (found != null) {
+                    area.setHelperText(String.format(loc.getValue(S_L.MSG_INHERITED_FROM), found.group().getName()));
+                }
+                templateAreas.put(field, area);
+                templates.add(area);
+            }
+        } catch (Exception e) {
+            UIUtils.internalServerError(loc, e);
+        }
+    }
+
+    /** Whether every template can be used; the first that can't is shown. */
+    private boolean templatesValid() throws Exception {
+        for (Map.Entry<PromptField, TextAreaPopoverComponent> entry : templateAreas.entrySet()) {
+            TextAreaPopoverComponent area = entry.getValue();
+            area.setInvalid(false);
+            if (StringUtils.isBlank(area.getValue())) {
+                TemplateHints.showWarnings(loc, area, null);
+                continue;
+            }
+            TemplateService.ValidationResult result = templateService.isValidTemplate(area.getValue(), entry.getKey().templateName(), promptFields.dataClass(entry.getKey()));
+            if (!result.isValid()) {
+                area.setErrorMessage(loc.getValue(J_L.MSG_TEMPLATE_INVALID).formatted(result.errorMessage()));
+                area.setInvalid(true);
+                sheet.setSelectedTab(templatesTab);
+                area.scrollIntoView();
+                Notification.error(loc.getValue(J_L.MSG_TEMPLATE_INVALID).formatted(result.errorMessage()));
+                return false;
+            }
+            TemplateHints.showWarnings(loc, area, result);
+        }
+        return true;
     }
 
     /** What the personas in the group fill in themselves. */
@@ -187,14 +273,19 @@ public class GroupDialog extends Dialog {
         if (StringUtils.isBlank(nameField.getValue())) {
             nameField.setErrorMessage(loc.getValue(S_L.ERROR_NAME_MISSING));
             nameField.setInvalid(true);
+            sheet.setSelectedIndex(0);
             return;
         }
         List<ChatAction> does = actions.allOrNull();
         List<PersonaRequest> asks = requests.allOrNull();
         if (does == null || asks == null) {
+            sheet.setSelectedIndex(0);
             return;
         }
         try {
+            if (!templatesValid()) {
+                return;
+            }
             PersonaGroup stored = group.getId() == null ? personaGroupService.create(nameField.getValue(), group.getParent()) : personaGroupService.findForUser(group.getUuid());
             if (stored == null) {
                 Notification.warning(loc.getValue(S_L.ERROR_GROUP_GONE));
@@ -210,6 +301,7 @@ public class GroupDialog extends Dialog {
             for (Ability ability : Ability.values()) {
                 stored.setAbility(ability, abilities.get(ability));
             }
+            templateAreas.forEach((field, area) -> stored.setTemplate(field, area.getValue()));
             areas.forEach((field, area) -> field.set(stored, StringUtils.trimToNull(area.getValue())));
             stored.setCustom(rows.stream().filter(row -> StringUtils.isNoneBlank(row.name().getValue(), row.text().getValue()))
                     .map(row -> new NamedText(row.name().getValue().strip(), row.text().getValue().strip())).toList());
@@ -227,6 +319,12 @@ public class GroupDialog extends Dialog {
     /** The area of a property, for tests. */
     public TextArea area(GroupField field) {
         return areas.get(field);
+    }
+
+    /** The area of a template, for tests: opens the tab. */
+    public TextAreaPopoverComponent template(PromptField field) {
+        sheet.setSelectedTab(templatesTab);
+        return templateAreas.get(field);
     }
 
     /** Adds a category, for tests. */

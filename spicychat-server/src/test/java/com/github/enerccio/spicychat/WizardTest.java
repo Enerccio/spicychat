@@ -1,5 +1,6 @@
 package com.github.enerccio.spicychat;
 
+import com.github.enerccio.spicychat.defaults.SpicyPromptField;
 import com.github.enerccio.joi.domain.service.PersonaService;
 import com.github.enerccio.llm.commons.domain.model.impl.OpenAICompatible;
 import com.github.enerccio.llm.commons.domain.service.AIService;
@@ -93,6 +94,16 @@ class WizardTest extends PlatformTestBase {
 
     private MockLLMRequest last() {
         return llm.getCompletionRequests().getLast();
+    }
+
+    @Test
+    void theTemplatesOfTheGroupCount() throws Exception {
+        world.setTemplate(SpicyPromptField.WIZARD_SYSTEM, "ONLY SAILORS HERE");
+        world.setTemplate(SpicyPromptField.WIZARD_ASK, "Ask about the sea.");
+        world = groups.save(world);
+        llm.enqueue(MockLLMResponse.text("Which ship?"));
+        run(wizard, wizard.ask(draft));
+        assertThat(last().getPromptText()).contains("ONLY SAILORS HERE", "Ask about the sea.");
     }
 
     @Test

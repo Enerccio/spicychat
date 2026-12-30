@@ -486,14 +486,83 @@
 }
 
 .spicy-voice-message {
-    width: 20rem;
+    width: 18rem;
     max-width: 100%;
 }
 
-.spicy-voice-message > audio {
+.spicy-voice-player {
+    display: grid;
+    grid-template-columns: 3rem 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.spicy-voice-play {
+    width: 3rem;
+    height: 3rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--lumo-primary-color);
+    color: var(--lumo-primary-contrast-color);
+    cursor: pointer;
+}
+
+.spicy-voice-play:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.spicy-voice-play:focus-visible, .spicy-voice-wave:focus-visible {
+    outline: 2px solid var(--lumo-primary-color-50pct);
+    outline-offset: 2px;
+}
+
+/* a triangle, a little to the right as its middle is seen there; two bars while it plays */
+.spicy-voice-play::before {
+    content: "";
     display: block;
-    width: 100%;
+    width: 1.1rem;
+    height: 1.25rem;
+    margin: auto;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    transform: translateX(0.15rem);
+}
+
+.spicy-voice-play.playing::before {
+    clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%);
+    transform: none;
+}
+
+.spicy-voice-wave {
+    display: flex;
+    align-items: center;
+    gap: 2px;
     height: 2.5rem;
+    min-width: 0;
+    border-radius: var(--lumo-border-radius-s);
+    cursor: pointer;
+    touch-action: pan-y;
+}
+
+.spicy-voice-wave > span {
+    flex: 1;
+    height: calc(12% + 88% * var(--loud, 0));
+    border-radius: 2px;
+    background: var(--lumo-contrast-40pct);
+}
+
+.spicy-voice-wave > span.played {
+    background: var(--lumo-primary-color);
+}
+
+.spicy-voice-time {
+    min-width: 2.2rem;
+    text-align: end;
+    font-size: var(--lumo-font-size-s);
+    font-variant-numeric: tabular-nums;
+    color: var(--lumo-secondary-text-color);
 }
 
 .spicy-voice-message > vaadin-details {

@@ -1,5 +1,8 @@
 package com.github.enerccio.spicychat;
 
+import com.github.enerccio.spicychat.defaults.SpicyPromptField;
+import com.github.enerccio.joi.ui.dialogs.JoiDialog;
+import com.github.enerccio.joi.domain.persona.JoiPromptField;
 import com.github.enerccio.llm.commons.utils.AppClock;
 import java.time.ZoneId;
 import java.time.Duration;
@@ -250,6 +253,45 @@ class PagesTest extends PlatformTestBase {
 
     private String html(PersonasPart part) {
         return part.getBrowse().getElement().getOuterHTML();
+    }
+
+    @Test
+    void aGroupHasTemplatesAndShowsThoseItInherits() throws Exception {
+        PersonaGroup world = groups.create("Aldermoor", null);
+        GroupDialog dialog = new GroupDialog(world, () -> {
+        });
+        dialog.create();
+        assertThat(dialog.template(JoiPromptField.MASTER_TEMPLATE).getPlaceholder()).isEqualTo(personaService.resolve(JoiPromptField.MASTER_TEMPLATE));
+        assertThat(dialog.template(JoiPromptField.SELF_IMAGE_PROMPT)).as("of a model, not of a group").isNull();
+        dialog.template(SpicyPromptField.WAKE).setValue("{{#if}");
+        dialog.saveForTest();
+        assertThat(dialog.template(SpicyPromptField.WAKE).isInvalid()).isTrue();
+        assertThat(groups.findForUser(world.getUuid()).getTemplates()).isEmpty();
+        dialog.template(SpicyPromptField.WAKE).setValue("Write, {{char}}!");
+        dialog.template(JoiPromptField.MASTER_TEMPLATE).setValue("You are {{char}}.");
+        dialog.saveForTest();
+        world = groups.findForUser(world.getUuid());
+        assertThat(world.getTemplates()).hasSize(2);
+
+        PersonaGroup inn = groups.create("The Inn", world);
+        dialog = new GroupDialog(inn, () -> {
+        });
+        dialog.create();
+        TextArea wake = dialog.template(SpicyPromptField.WAKE);
+        assertThat(wake.getValue()).isEmpty();
+        assertThat(wake.getPlaceholder()).isEqualTo("Write, {{char}}!");
+        assertThat(wake.getHelperText()).contains("Aldermoor");
+        // saved without opening the tab: they stay
+        dialog = new GroupDialog(world, () -> {
+        });
+        dialog.create();
+        dialog.saveForTest();
+        assertThat(groups.findForUser(world.getUuid()).getTemplates()).hasSize(2);
+
+        PersonaCard mira = persona("Mira", inn);
+        JoiDialog hers = new JoiDialog(joiService.find(mira.getJoi().getId()));
+        hers.create();
+        assertThat(hers.getTemplatesPart().getArea(SpicyPromptField.WAKE).getPlaceholder()).isEqualTo("Write, {{char}}!");
     }
 
     @Test

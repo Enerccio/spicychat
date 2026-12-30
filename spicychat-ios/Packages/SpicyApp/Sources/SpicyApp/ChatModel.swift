@@ -56,6 +56,7 @@ public final class ChatModel: Identifiable {
     /// She speaks in a video chat: no sounds beside that.
     @ObservationIgnored var speaks = false
     @ObservationIgnored private var seeing: Task<Void, Never>?
+    @ObservationIgnored private var following = 0
     /// The page is in front: what comes is read by that.
     @ObservationIgnored var visible = false
 
@@ -70,12 +71,19 @@ public final class ChatModel: Identifiable {
 
     /// Follows the chat until the task is cancelled.
     public func follow() async {
+        following += 1
+        let mine = following
         await Live.run(api, "chats/\(id)/events") {
             await self.reload()
+            // what was under way before may be over: the stream tells who writes now
+            self.turns = []
             self.online = true
         } lost: {
+            // a later one follows already
+            guard mine == self.following else { return }
             self.online = false
             self.turns = []
+            self.busy = false
         } event: { self.take($0) }
     }
 

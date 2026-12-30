@@ -112,11 +112,16 @@ public class PersonaWizardImpl extends WizardBase implements PersonaWizard {
     }
 
     @Override
+    protected PersonaGroup group(PersonaDraft draft) throws Exception {
+        return personaGroupService.findForUser(draft.getGroupUuid());
+    }
+
+    @Override
     protected WizardTemplateData data(PersonaDraft draft) throws Exception {
         WizardTemplateData data = new WizardTemplateData();
         List<Template> templates = templates();
         data.setKind(templates.stream().filter(template -> template.key().equals(draft.getTemplate())).findFirst().orElse(templates.getFirst()).text());
-        PersonaGroup group = personaGroupService.findForUser(draft.getGroupUuid());
+        PersonaGroup group = group(draft);
         World world = personaGroupService.world(group);
         data.setWorld(world.text());
         data.setLore(world.loreText());

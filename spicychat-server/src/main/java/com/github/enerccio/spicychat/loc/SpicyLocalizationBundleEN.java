@@ -127,6 +127,9 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.LABEL_FEATURE_PHOTOS, "Photos: a persona with a 3D body sends pictures of herself");
         setValue(S_L.LABEL_FEATURE_VOICE, "Voice messages: a persona with a voice sends what she says as sound");
         setValue(S_L.LABEL_VOICE_MESSAGE, "Voice message");
+        setValue(S_L.LABEL_VOICE_PLAY, "Play the voice message");
+        setValue(S_L.LABEL_VOICE_PAUSE, "Pause");
+        setValue(S_L.LABEL_VOICE_POSITION, "Position");
         setValue(S_L.LABEL_VOICE_TEXT, "Show as text");
         setValue(S_L.LABEL_PRONOUNS, "Pronouns");
         setValue(S_L.LABEL_PROPERTY_TEXT, "Text");
@@ -359,6 +362,8 @@ public class SpicyLocalizationBundleEN extends TextBundleBase<S_L> {
         setValue(S_L.HELP_CARD, "Write {{char}} for the persona and {{user}} for yourself; the names are put in. Changes are saved as you make them.");
         setValue(S_L.HELP_EXAMPLES, "A few lines as the persona would say them, one below the other.");
         setValue(S_L.HELP_FIRST_MESSAGE, "The message a new chat begins with. Empty: you begin.");
+        setValue(S_L.HELP_GROUP_TEMPLATES, "What the personas in the group and in the groups inside it are told. An empty template is taken from the group above, else from your User Settings, and shown greyed out. A persona's own template comes first.");
+        setValue(S_L.HELP_PERSONA_TEMPLATES, "An empty template is taken from the nearest group around her that has one, else from your User Settings, and shown greyed out.");
         setValue(S_L.HELP_GROUP, "What you write here is known to every persona in the group and in the groups inside it. A property that is empty is taken from the group above.");
         setValue(S_L.HELP_GROUP_CHAT_PROFILE, "Who you are in this chat. It stays so.");
         setValue(S_L.HELP_GROUP_MODEL, "Without thinking the personas answer several times faster. Copy your model in the settings, turn thinking off in the copy, and choose it here.");

@@ -94,6 +94,29 @@ private func page(_ entries: [TalkEntry], more: Bool = false) -> TalkPage {
         #expect(api.calls.filter { $0 == "events \(path)" }.count == 2)
     }
 
+    @Test func whatEndedWhileTheAppWasAwayIsNotShownAsGoingOn() async throws {
+        let api = FakeAPI(page([entry("a")]), page([entry("a"), entry("b.user", "user", "Hello", exchange: "b"), entry("b")]))
+        let (model, task) = try await following(api)
+        api.send(path, "typing", Typing(turn: "t", name: "Mira", said: entry("t", "user", "Hello")))
+        try await until { model.turns.count == 1 && model.busy }
+        // the app goes to the background
+        task.cancel()
+        try await until { !model.online }
+        #expect(model.turns.isEmpty && !model.busy)
+        // and is back: she has answered meanwhile, and nothing more is told of that turn
+        let again = Task { await model.follow() }
+        defer { again.cancel() }
+        try await until { model.online }
+        #expect(model.entries.map(\.id) == ["a", "b.user", "b"])
+        #expect(model.turns.isEmpty && !model.busy)
+        // one that is under way is told of anew
+        api.send(path, "busy", Busy(busy: true))
+        api.send(path, "typing", Typing(turn: "u", name: "Mira", said: entry("u", "user", "And now?")))
+        api.send(path, "text", TalkText(turn: "u", delta: "Now I"))
+        try await until { model.turns.first?.text == "Now I" }
+        #expect(model.turns.count == 1 && model.busy)
+    }
+
     @Test func aReplyIsTaggedWhereTheMediumHasIt() async throws {
         var first = page([entry("a.user", "user", exchange: "a"), entry("a"), entry("b")])
         let api = FakeAPI(first)
@@ -294,6 +317,13 @@ private func page(_ entries: [TalkEntry], more: Bool = false) -> TalkPage {
         wav += Data(repeating: 128, count: 4000)
         #expect(VoicePlayer.duration(wav) == 0.5)
         #expect(VoicePlayer.duration(Data()) == nil)
+        #expect(VoicePlayer.loudness(wav, bars: 4) == [0, 0, 0, 0] && VoicePlayer.loudness(Data(), bars: 4) == nil)
+        // loud in the second quarter, half as loud in the last
+        var said = wav
+        for index in 1000..<2000 { said[44 + index] = index % 2 == 0 ? 228 : 28 }
+        for index in 3000..<4000 { said[44 + index] = index % 2 == 0 ? 178 : 78 }
+        let loud = VoicePlayer.loudness(said, bars: 4) ?? []
+        #expect(loud.count == 4 && loud[0] < 0.01 && loud[1] == 1 && loud[2] < 0.01 && abs(loud[3] - 0.5) < 0.02)
         #expect(VoicePlayer.clock(75.4) == "1:15")
         let player = VoicePlayer()
         try player.toggle("a", wav)

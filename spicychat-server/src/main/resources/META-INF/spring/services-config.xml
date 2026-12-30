@@ -27,6 +27,8 @@
     <bean class="com.github.enerccio.spicychat.domain.service.impl.PersonaGroupServiceImpl">
         <property name="repository" ref="personaGroupRepository" />
     </bean>
+    <!-- the prompt templates a persona takes from the groups around her -->
+    <bean class="com.github.enerccio.spicychat.domain.world.GroupTemplates" />
     <bean id="personaCardRepository" class="com.github.enerccio.spicychat.domain.repository.impl.JpaPersonaCardRepository">
         <property name="entityManager" ref="em" />
     </bean>

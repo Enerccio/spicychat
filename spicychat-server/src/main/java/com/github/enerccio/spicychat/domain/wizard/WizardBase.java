@@ -23,6 +23,8 @@ import com.github.enerccio.llm.commons.domain.service.tool.ToolSet;
 import com.github.enerccio.spicychat.chat.NameTools;
 import com.github.enerccio.spicychat.defaults.SpicyPromptField;
 import com.github.enerccio.spicychat.domain.model.PersonaDraft;
+import com.github.enerccio.spicychat.domain.world.GroupTemplates;
+import com.github.enerccio.spicychat.domain.model.PersonaGroup;
 import com.github.enerccio.spicychat.domain.model.WizardCall;
 import com.github.enerccio.spicychat.domain.model.WizardMessage;
 import com.github.enerccio.spicychat.domain.model.WizardQuestion;
@@ -81,6 +83,8 @@ public abstract class WizardBase implements Wizard {
     protected PersonaDraftService personaDraftService;
 
     @Autowired
+    private GroupTemplates groupTemplates;
+    @Autowired
     private NameTools nameTools;
 
     private final FunctionSet functions = functions();
@@ -104,6 +108,13 @@ public abstract class WizardBase implements Wizard {
     /** The personas the model can read, by name, as they are now. */
     protected Map<String, String> people(PersonaDraft draft) throws Exception {
         return Map.of();
+    }
+
+    /** The group the draft belongs to, null for none: its templates count, before the user's. */
+    protected abstract PersonaGroup group(PersonaDraft draft) throws Exception;
+
+    private String render(PersonaDraft draft, SpicyPromptField field, WizardTemplateData data) throws Exception {
+        return personaService.render(null, field, groupTemplates.of(group(draft), field), data);
     }
 
     /** The persona whose model answers. */
@@ -184,7 +195,7 @@ public abstract class WizardBase implements Wizard {
 
     @Override
     public Request ask(PersonaDraft draft) throws Exception {
-        return request(draft, personaService.render(SpicyPromptField.WIZARD_ASK, new WizardTemplateData()).strip(), null);
+        return request(draft, render(draft, SpicyPromptField.WIZARD_ASK, new WizardTemplateData()).strip(), null);
     }
 
     @Override
@@ -192,7 +203,7 @@ public abstract class WizardBase implements Wizard {
         if (fixed().stream().allMatch(field -> draft.getLocked().contains(field.key()))) {
             throw new IllegalArgumentException("Every field is locked");
         }
-        return request(draft, personaService.render(SpicyPromptField.WIZARD_WRITE, new WizardTemplateData()).strip(), null);
+        return request(draft, render(draft, SpicyPromptField.WIZARD_WRITE, new WizardTemplateData()).strip(), null);
     }
 
     @Override
@@ -200,7 +211,7 @@ public abstract class WizardBase implements Wizard {
         WizardTemplateData data = new WizardTemplateData();
         data.setField(name(key));
         data.setWish(StringUtils.trimToNull(wish));
-        return request(draft, personaService.render(SpicyPromptField.WIZARD_REWRITE, data).strip(), Set.of(key));
+        return request(draft, render(draft, SpicyPromptField.WIZARD_REWRITE, data).strip(), Set.of(key));
     }
 
     /** A field as the model knows it. */
@@ -215,7 +226,7 @@ public abstract class WizardBase implements Wizard {
         }
         WizardTemplateData told = data(draft);
         told.setNames(StringUtils.trimToNull(nameTools.tools().hint()));
-        String system = personaService.render(system(), told);
+        String system = render(draft, system(), told);
         forget(draft, ai, system, words);
         WizardTemplateData data = new WizardTemplateData();
         data.setChanges(changes(draft));
@@ -226,7 +237,7 @@ public abstract class WizardBase implements Wizard {
         WizardMessage message = new WizardMessage();
         message.setFromUser(true);
         message.setText(words);
-        message.setSent(personaService.render(SpicyPromptField.WIZARD_TURN, data).strip());
+        message.setSent(render(draft, SpicyPromptField.WIZARD_TURN, data).strip());
         draft.getMessages().add(message);
         return new Request(draft.getUuid(), ai, system, List.copyOf(sent(draft)), Map.copyOf(draft.getFields()), Set.copyOf(draft.getLocked()), only, people(draft));
     }

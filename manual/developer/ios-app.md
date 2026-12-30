@@ -12,9 +12,9 @@
 | `project.yml` | the Xcode project as XcodeGen reads it; the `.xcodeproj` is not in Git |
 
 - **`AppModel`** has the connection, the first page and the stream of news. A link `spicychat://pair?server=…&offer=…` starts the pairing.
-- **`ChatModel`** has one open chat: it follows its stream and loads the lines that changed. **`VideoModel`** follows the video stream, loads the body and plays the speech.
+- **`ChatModel`** has one open chat: it follows its stream and loads the lines that changed. iOS ends the stream in the background: each new one reads the entries again and forgets who was writing, and the server tells of the replies that are still under way (`ChatService.unanswered`; one that is stored and only being spoken is not). **`VideoModel`** follows the video stream, loads the body and plays the speech.
 - **`Sounds`** plays the system's sounds for a sent and a received message, when `AppModel.sounds` is on. `ChatModel.onSound` says when; a chat whose video chat is open (`speaks`) is silent.
-- **`VoicePlayer`** plays the voice messages, one at a time, and **`VoiceView`** is one of them in a chat: a file of a message with `voice`, the words. It stops when the chat closes or a video chat opens.
+- **`VoicePlayer`** plays the voice messages, one at a time, and has their loudness for the bars. **`VoiceView`** is one of them in a chat: a file of a message with `voice`, the words. It stops when the chat closes or a video chat opens.
 - **`Clipboard`** finds the images and files among what was copied. Something with no file name that is not an image counts as words, which the text field pastes itself.
 - **Pushes:** the app makes a key, keeps it in the Keychain group it shares with the extension, and sends it with Apple's token. `NoticeService` puts name and words into the notification. When it cannot, "New message" stays.
 
